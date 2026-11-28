@@ -1,6 +1,6 @@
 self.addEventListener("install",e=>self.skipWaiting());
 self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));
-const C="eps-ops-v154";
+const C="eps-ops-v155";
 const CDN="eps-cdn-1"; /* bibliothèques versionnées : conservées d'une version de l'app à l'autre */
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!=C&&k!=CDN).map(k=>caches.delete(k))))));
 self.addEventListener("fetch",e=>{
@@ -23,7 +23,9 @@ self.addEventListener("push",e=>{
 self.addEventListener("notificationclick",e=>{
   e.notification.close();const d=e.notification.data||{},q=[];if(d.lien)q.push("p="+encodeURIComponent(d.lien));if(d.id)q.push("n="+d.id);
   e.waitUntil(self.clients.matchAll({type:"window",includeUncontrolled:true}).then(cs=>{
-    for(const c of cs){if("focus" in c){c.postMessage({nav:d.lien,id:d.id});return c.focus();}}
-    return self.clients.openWindow("/"+(q.length?"?"+q.join("&"):""));
+    const u="/"+(q.length?"?"+q.join("&"):"");
+    /* application déjà ouverte : on la recharge sur la page de la notification (fiable même si elle était en arrière-plan) */
+    for(const c of cs){if("focus" in c){return c.focus().then(w=>(w||c).navigate?(w||c).navigate(u).catch(()=>{c.postMessage({nav:d.lien,id:d.id});}):c.postMessage({nav:d.lien,id:d.id})).catch(()=>c.postMessage({nav:d.lien,id:d.id}));}}
+    return self.clients.openWindow(u);
   }));
 });

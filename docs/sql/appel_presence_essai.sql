@@ -932,3 +932,9 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 
 -- v154 (28/11/2026) : notification « PSM / LDM reçu » : texte « Ouvrez pour consulter et partager. » (nt_msg_vol) ;
 -- toucher la notification ouvre directement le message du vol (msgRefOuvrir, ref msg:<id>).
+
+-- v155 (28/11/2026) : notifications — un toucher ouvre la page et l'élément concerné (ntOuvrir : message de vol, signalement, zone, demande d'achat, expression de besoin, compte rendu) ;
+-- service worker : l'application déjà ouverte est rechargée sur la page de la notification (navigate), sinon message.
+-- PSM / LDM / CPM des départs : plus de notification (nt_msg_vol, msg_vol_notif), messages toujours enregistrés.
+-- Rapport de shift Manutention : PMR uniquement depuis les rapports Wheelchairs (plus jamais du PSM) ; vols spéciaux (privés, État, navettes, affrètements) comptés sans données ;
+-- observation « Total N vols (…), dont … » pré-remplie (saisissezUne15) ; vols sans LDM : saisie compacte pax / bagages / kg enregistrée au fil du shift (table shift_vols_saisie).

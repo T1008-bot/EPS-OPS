@@ -451,6 +451,7 @@ async function shiftRep() {
     sb.from("messages_vol").select("type,numero,jour,vol_id,part,recu_le,parse").in("jour", [ymd(s), ymd(en)]),
     sb.from("rapports_detail").select("*").gte("cree_le", fq(new Date(s.getTime() - 3 * H))).lt("cree_le", fq(new Date(en.getTime() + 3 * H))).order("cree_le", { ascending: false }).limit(40),
     sb.from("rapports_staff").select("numeros_vol,jour_vol,recu_le,brut").eq("categorie", "wheelchairs").gte("recu_le", iso(s)).lt("recu_le", iso(en))]);
+  const [RG, { data: msv }] = await Promise.all([vregData().catch(() => null), sb.from("shift_vols_saisie").select("*").gte("maj_le", iso(new Date(s.getTime() - 24 * H)))]), MSV = Object.fromEntries((msv || []).map(x => [x.vol_id, x]));
   await BOOT;
   const wn = x => { const m = String(x ?? "").match(/\d+/); return m ? +m[0] : 0; }, WC = { A: { d: 0, r: 0 }, D: { d: 0, r: 0 } };
   (rw.data || []).forEach(r => { const a = (r.brut && r.brut.answers) || {}, g = k => a[k] && a[k].answer; WC.A.d += wn(g("10")); WC.D.d += wn(g("11")); WC.A.r += wn(g("12")); WC.D.r += wn(g("13")); });
@@ -458,25 +459,31 @@ async function shiftRep() {
   const sum = (a, f) => a.reduce((t, p) => t + (+p[f] || 0), 0), wnum = new Set((rw.data || []).flatMap(r => (r.numeros_vol || []).map(nvol)));
   const F = (rv.data || []).filter(v => v.statut != "annule").map(v => {
     const L = msgOf(v, rm.data || []), pick = k => { const by = {}; L.filter(x => x.type == k && !(x.parse && x.parse.aucun)).sort((a, b) => new Date(a.recu_le) - new Date(b.recu_le)).forEach(x => by[x.part || "1"] = x.parse || {}); return Object.values(by); }, none = k => L.some(x => x.type == k && x.parse && x.parse.aucun);
-    const ldm = pick("LDM"), psm = pick("PSM"), cpm = pick("CPM"), due = mdue(v);
-    const bag = ldm.length ? sum(ldm, "bagages_pieces") : sum(cpm, "bagages_pieces"), kg = ldm.length ? sum(ldm, "bagages_kg") : sum(cpm, "bagages_kg");
-    const miss = []; if (due) { if (!ldm.length && !none("LDM")) miss.push(cpm.length ? "LDM (CPM utilisé pour les bagages)" : "LDM"); if (!psm.length && !none("PSM")) miss.push("PSM"); if (psm.length && sum(psm, "pmr") > 0 && !wnum.has(nvol(v.numero))) miss.push("rapport Wheelchair"); }
-    return { v, A: v.sens == "A", pax: sum(ldm, "pax"), bag, kg, pmr: sum(psm, "pmr"), miss, due };
+    const ldm = pick("LDM"), psm = pick("PSM"), cpm = pick("CPM"), due = mdue(v), spec = vSpecial(v, RG), ms = MSV[v.id];
+    /* vols spéciaux (privés, État, navettes, affrètements) : comptés dans le nombre de vols, pas dans les données */
+    if (spec) return { v, A: v.sens == "A", spec: true, cat: vCat(v), pax: 0, bag: 0, kg: 0, miss: [], due };
+    const man = !ldm.length && ms, bag = ldm.length ? sum(ldm, "bagages_pieces") : man ? +ms.bagages || 0 : sum(cpm, "bagages_pieces"), kg = ldm.length ? sum(ldm, "bagages_kg") : man ? +ms.kg || 0 : sum(cpm, "bagages_kg");
+    const miss = []; if (due) { if (!ldm.length && !none("LDM") && !ms) miss.push(cpm.length ? "LDM (CPM utilisé pour les bagages)" : "LDM"); if (psm.length && sum(psm, "pmr") > 0 && !wnum.has(nvol(v.numero))) miss.push("rapport Wheelchair"); }
+    return { v, A: v.sens == "A", pax: ldm.length ? sum(ldm, "pax") : man ? +ms.pax || 0 : 0, bag, kg, man: !!man, ms, saisir: due && !ldm.length && !none("LDM"), miss, due };
   });
   const tot = a => ({ n: a.length, pax: sum(a, "pax"), pmr: sum(a, "pmr"), bag: sum(a, "bag"), kg: sum(a, "kg") }), TA = tot(F.filter(x => x.A)), TD = tot(F.filter(x => !x.A));
-  const PA = TA.pmr, PD = TD.pmr; if (nWC) { TA.pmr = WC.A.r; TD.pmr = WC.D.r; }
+  /* PMR : uniquement les rapports Wheelchairs (jamais le PSM) */
+  TA.pmr = WC.A.r; TD.pmr = WC.D.r;
+  const SPC = F.filter(x => x.spec), spl = Object.entries(SPC.reduce((o, x) => (o[x.cat] = (o[x.cat] || 0) + 1, o), {})).map(([c, n]) => n + " " + ({ prv: "vol(s) privé(s) / État", nav: "navette(s) MSS", aut: "affrètement(s) / cargo", occ: "vol(s) occasionnel(s)" }[c] || c)).join(", ");
+  const OBS = `Total ${F.length} vols (${TA.n} arrivées, ${TD.n} départs)${spl ? ", dont " + spl : ""}.`;
   const rb = (rr.data || []).find(x => x.service == "bagages"), mat = n => (AG.find(a => sn(a.nom).toLowerCase() == sn(n).toLowerCase()) || {}).matricule || "", f1 = x => sn(nl(x).split(/[,;]/)[0]);
   const pr = rb ? rb.present : null, eff = pr != null ? pr : team("Manutention " + g).c.p, ren = rb ? rb.renforts : null, sp = sn(nl(((rr.data || []).find(x => x.sup_principal) || {}).sup_principal)), su = f1(rb && rb.superviseurs), ch = f1(rb && rb.chefs);
   const o = { "de[day]": p2(s.getUTCDate()), "de[month]": p2(s.getUTCMonth() + 1), "de[year]": s.getUTCFullYear(), "au[day]": p2(en.getUTCDate()), "au[month]": p2(en.getUTCMonth() + 1), "au[year]": en.getUTCFullYear(), "a[hourSelect]": "08", "a[minuteSelect]": "00", "a31[hourSelect]": "08", "a31[minuteSelect]": "00",
     superviseurPrincipal: jpick(JSUP, sp) || sp, "superviseur18[first]": su, "chefDequipe[first]": ch, faitPar: sn(ME.nom), "a[timeInput]": "08:00", "a31[timeInput]": "08:00",
-    "situationDu[0][0]": "Equipe M" + g, "situationDu[0][1]": eff ? p2(eff) : "", "situationDu[0][2]": +ren ? String(+ren) : "" };
+    saisissezUne15: OBS, "situationDu[0][0]": "Equipe M" + g, "situationDu[0][1]": eff ? p2(eff) : "", "situationDu[0][2]": +ren ? String(+ren) : "" };
   [["0", TA], ["1", TD]].forEach(([r, t]) => { ["n", "pax", "pmr", "bag", "kg"].forEach((k, i) => { o[`operationsEffectuees[${r}][${i}]`] = String(t[k]); }); });
   SHRURL = "https://form.jotform.com/250364290148051?" + Object.entries(o).filter(([, x]) => x !== "" && x != null).map(([k, x]) => k + "=" + encodeURIComponent(x)).join("&");
-  const bad = F.filter(x => x.miss.length), late = F.filter(x => !x.due).length;
+  const bad = F.filter(x => x.miss.length), late = F.filter(x => !x.due).length, SA = F.filter(x => x.saisir);
   return `<div class="card"><div class="row"><h2>Rapport du shift Ops (manutention)</h2>${SHV ? "" : `<button class="btn" data-a="shrsw">${SHO ? "← Shift en cours" : "Shift précédent"}</button>`}</div>
 <div class="m">Shift du ${dmy(s)} ${hm(s)} au ${dmy(en)} ${hm(en)} · équipe M${g} · données consolidées depuis les vols, LDM/CPM, PSM et rapports Wheelchairs.</div>
-<div class="tsc"><table style="margin-top:8px"><tr><th></th><th>Vols</th><th>Pax</th><th>PMR réels</th><th>PMR déclarés (PSM)</th><th>Bagages</th><th>Tonnage (kg)</th></tr>${[["Arrivées", TA], ["Départs", TD]].map(([l, t]) => `<tr><td><b>${l}</b></td><td>${t.n}</td><td>${t.pax}</td><td>${t.pmr}</td><td>${l == "Arrivées" ? PA : PD}</td><td>${t.bag}</td><td>${t.kg}</td></tr>`).join("")}<tr><td><b>Total</b></td><td>${TA.n + TD.n}</td><td>${TA.pax + TD.pax}</td><td>${TA.pmr + TD.pmr}</td><td>${PA + PD}</td><td>${TA.bag + TD.bag}</td><td>${TA.kg + TD.kg}</td></tr></table></div>
-<div class="m" style="margin-top:6px">PMR réels : ${nWC} rapport(s) Wheelchairs du shift (déclarés dans les rapports : arr. ${WC.A.d} · dép. ${WC.D.d}).${nWC ? "" : " Aucun rapport reçu : PMR repris des PSM."}</div>
+<div class="tsc"><table style="margin-top:8px"><tr><th></th><th>Vols</th><th>Pax</th><th>PMR</th><th>Bagages</th><th>Tonnage (kg)</th></tr>${[["Arrivées", TA], ["Départs", TD]].map(([l, t]) => `<tr><td><b>${l}</b></td><td>${t.n}</td><td>${t.pax}</td><td>${t.pmr}</td><td>${t.bag}</td><td>${t.kg}</td></tr>`).join("")}<tr><td><b>Total</b></td><td>${TA.n + TD.n}</td><td>${TA.pax + TD.pax}</td><td>${TA.pmr + TD.pmr}</td><td>${TA.bag + TD.bag}</td><td>${TA.kg + TD.kg}</td></tr></table></div>
+<div class="m" style="margin-top:6px">Observation : ${E(OBS)} Les vols spéciaux sont comptés mais sans données.<br>PMR : ${nWC} rapport(s) Wheelchairs du shift${nWC ? "" : " — aucun reçu : PMR à 0 (jamais repris du PSM)"}.</div>
+${SA.length ? `<div style="margin-top:10px"><b>Vols sans LDM : saisir les données (${SA.length})</b><div class="m">Enregistré à chaque saisie : vous pouvez compléter au fil du shift et reprendre plus tard.</div><div class="tsc"><table class="shs" style="margin-top:6px"><tr><th>Vol</th><th>Heure</th><th>Pax</th><th>Bagages</th><th>Kg</th></tr>${SA.map(x => `<tr><td><a class="lk" data-a="volfiche" data-i="${E(x.v.id)}">${E(x.v.numero)}</a> <span class="m">${x.A ? "Arr." : "Dép."}</span></td><td>${hm(new Date(x.v.heure_estimee || x.v.heure_prevue))}</td>${["pax", "bagages", "kg"].map(k => `<td><input class="shsi" data-v="${E(x.v.id)}" data-k="${k}" type="number" inputmode="numeric" min="0" value="${x.ms && x.ms[k] != null ? x.ms[k] : ""}" style="width:72px;padding:4px 6px"></td>`).join("")}</tr>`).join("")}</table></div></div>` : ""}
 <div class="li g4"><div><div class="m">Superviseur principal</div><b>${E(sp) || "—"}</b></div><div><div class="m">Superviseur</div><b>${E(su) || "—"}</b></div><div><div class="m">Chef d’équipe</div><b>${E(ch) || "—"}</b></div><div><div class="m">Équipe · effectif · renforts</div><b>M${g} · ${eff || "?"} · ${+ren || 0}</b></div></div>
 ${rb ? "" : `<div class="m"><span class="bd warn">Aucun rapport de situation Manutention reçu pour ce shift : effectif, chef et superviseurs à compléter.</span></div>`}
 ${bad.length ? `<div style="margin-top:10px"><span class="bd bad">${bad.length} vol(s) avec information manquante</span><div class="tsc"><table style="margin-top:6px"><tr><th>Vol</th><th>Sens</th><th>Heure</th><th>Manque</th></tr>${bad.map(x => `<tr><td><a class="lk" data-a="volfiche" data-i="${E(x.v.id)}">${E(x.v.numero)}</a></td><td>${x.A ? "Arr." : "Dép."}</td><td>${hm(new Date(x.v.heure_estimee || x.v.heure_prevue))}</td><td>${x.miss.map(E).join(", ")}</td></tr>`).join("")}</table></div><div class="m">Ouvrez la fiche du vol pour coller ou confirmer le message. Les totaux ci-dessus seront alors mis à jour ; ils restent modifiables dans le formulaire.</div></div>` : `<div style="margin-top:8px"><span class="bd ok">Aucune information manquante</span></div>`}
@@ -488,6 +495,9 @@ ${late ? `<div class="m">${late} vol(s) pas encore échu(s) (messages non encore
 function shLab(o, s) { return o == 0 ? "Shift en cours" : o == 1 ? "Shift d’hier" : o == -1 ? "Shift de demain" : `Shift du ${WD[s.getUTCDay()].toLowerCase()}. ${dmy(s)}${o < 0 ? " (à venir)" : ""}`; }
 function shStrip() { const r = []; for (let o = SHV + 7; o >= SHV - 7; o--) { const d = new Date(shiftStart().getTime() - o * 24 * H); r.push(`<button class="dy ${o == SHV ? "on" : ""} ${o == 0 ? "td" : ""} ${o < 0 ? "fut" : ""}" data-a="shv" data-i="${o}">${o == 0 ? "Auj." : WD[d.getUTCDay()]}<b>${p2(d.getUTCDate())}</b><small>Éq. ${garde(d)}</small></button>`); } return r.join(""); }
 function shGo(o) { SHV = o; SHO = o; VD = -o; const s = new Date(shiftStart().getTime() - o * 24 * H), t = Math.round((Date.parse(ymd(s)) - Date.parse(ymd(shiftStart()))) / 864e5); if (t >= -1 && t <= 6) TD = t; draw(); }
+/* rapport de shift : données d'un vol sans LDM, enregistrées à chaque saisie */
+document.addEventListener("change", async e => { const i = e.target; if (!i.classList || !i.classList.contains("shsi")) return; const v = i.dataset.v, row = {}; document.querySelectorAll(`.shsi[data-v="${v}"]`).forEach(x => row[x.dataset.k] = x.value === "" ? null : +x.value);
+  const { error } = await sb.from("shift_vols_saisie").upsert({ vol_id: v, ...row, saisi_par: ME.nom, maj_le: new Date().toISOString() }); toast(error ? "Refusé : " + error.message : "Enregistré"); });
 document.addEventListener("change", e => { if (e.target.id != "shd" || !e.target.value) return; shGo(Math.round((shiftStart().getTime() - Date.parse(e.target.value + "T08:00:00Z")) / 864e5)); });
 V.shift = async () => {
   const TBP = sxHost("tach") && !SHV ? V.tach(1).catch(() => "") : Promise.resolve("");
@@ -3089,8 +3099,8 @@ async function ntInit() {
   await ntCount();
   sb.channel("notif").on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: "user_id=eq." + ME.id }, p => { NTU++; setB(); toast((p.new.titre || "Nouvelle notification")); }).subscribe();
   try { if (pushOK() && Notification.permission == "granted") await pushSub(); } catch (e) { }
-  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", async e => { const d = e.data || {}; if (d.id) { await sb.from("notifications").update({ lu: true }).eq("id", d.id); ntCount(); } if (d.nav && P[d.nav]) { await navGo(d.nav); } if (d.id) ntRef(d.id); });
-  const qn = new URLSearchParams(location.search).get("n"); if (qn) { await sb.from("notifications").update({ lu: true }).eq("id", +qn); ntCount(); setTimeout(() => ntRef(+qn), 800); }
+  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", async e => { const d = e.data || {}; if (d.id) { await sb.from("notifications").update({ lu: true }).eq("id", d.id); ntCount(); } if (d.id) ntRef(d.id); else if (d.nav && P[d.nav]) navGo(d.nav); });
+  const qn = new URLSearchParams(location.search).get("n"); if (qn) { await sb.from("notifications").update({ lu: true }).eq("id", +qn); ntCount(); setTimeout(() => ntRef(+qn), 800); try { history.replaceState(null, "", location.pathname); } catch (e) { } }
   if (location.search) history.replaceState(null, "", "/");
   try { if (pushOK() && Notification.permission == "default" && !localStorage.getItem("ntp")) { localStorage.setItem("ntp", "1"); setTimeout(() => toast("Activez les notifications push : ⚙️ Réglages → Notifications"), 2500); } } catch (e) { }
 }
@@ -3139,7 +3149,7 @@ ${NTL.map(n => `<div class="li" data-a="ntgo" data-i="${n.id}" style="cursor:poi
 <div class="m">Les 100 dernières notifications sont conservées ici.</div>`);
   },
   async ntall() { await sb.from("notifications").update({ lu: true }).eq("lu", false); await ntCount(); ACT.nthist(); },
-  async ntgo(b) { const n0 = NTL.find(x => x.id == b.dataset.i); if (n0 && /^msg:\d+$/.test(n0.ref || "")) { if (!n0.lu) { await sb.from("notifications").update({ lu: true }).eq("id", n0.id); ntCount(); } mdClose(); return msgRefOuvrir(n0.ref); } const n = NTL.find(x => x.id == b.dataset.i); if (!n) return; if (!n.lu) { await sb.from("notifications").update({ lu: true }).eq("id", n.id); ntCount(); } mdClose(); if (n.lien && (ACC[ME.role] || []).includes(n.lien)) { await navGo(n.lien); if (n.lien == "mag" && n.ref) besoinOuvrir(n.ref); } if (/^cr:\d+$/.test(n.ref || "")) crOpen(+n.ref.slice(3)); },
+  async ntgo(b) { const n0 = NTL.find(x => x.id == b.dataset.i); if (n0) { if (!n0.lu) { await sb.from("notifications").update({ lu: true }).eq("id", n0.id); ntCount(); } mdClose(); return ntOuvrir(n0); } const n = NTL.find(x => x.id == b.dataset.i); if (!n) return; if (!n.lu) { await sb.from("notifications").update({ lu: true }).eq("id", n.id); ntCount(); } mdClose(); if (n.lien && (ACC[ME.role] || []).includes(n.lien)) { await navGo(n.lien); if (n.lien == "mag" && n.ref) besoinOuvrir(n.ref); } if (/^cr:\d+$/.test(n.ref || "")) crOpen(+n.ref.slice(3)); },
   async ntpar() {
     const { data } = await sb.from("notif_prefs").select("*").eq("user_id", ME.id).maybeSingle(), c = (data && data.categories) || {}, pu = data ? data.push : true;
     mdOpen(`<div class="row"><h2>🎛 Paramètres des notifications</h2><button type="button" class="btn" data-a="rgl">← Réglages</button></div>
@@ -3844,7 +3854,17 @@ V.msg = async () => { await msgLoad(); let k = 0; const go = () => $("#mpage") ?
 /* autorisation des notifications : demandée dès l'ouverture tant qu'elle n'est pas accordée */
 /* notification « PSM / LDM reçu » : ouvre directement le message à consulter et partager */
 async function msgRefOuvrir(ref) { const m = String(ref || "").match(/^msg:(\d+)$/); if (!m) return; const { data: x } = await sb.from("messages_vol").select("vol_id,type").eq("id", +m[1]).maybeSingle(); if (!x || !x.vol_id) return; ACT.msgchip({ dataset: { i: x.vol_id, g: x.type == "PSM" ? "PSM" : "LDM/CPM" } }); }
-async function ntRef(id) { try { const { data: n } = await sb.from("notifications").select("ref").eq("id", id).maybeSingle(); if (n) msgRefOuvrir(n.ref); } catch (e) { } }
+/* ouverture d'une notification : la page indiquée, puis l'élément concerné (message de vol, signalement, demande, compte rendu…) */
+async function ntOuvrir(n) { if (!n) return; const r = String(n.ref || ""), ok = (ACC[ME.role] || []).includes(n.lien) || n.lien == "msg";
+  try { if (/^msg:\d+$/.test(r)) return msgRefOuvrir(r);
+    if (n.lien && ok && NAV != n.lien) await navGo(n.lien);
+    if (/^cr:\d+$/.test(r)) return crOpen(+r.slice(3));
+    if (n.lien == "mag" && r) return besoinOuvrir(r);
+    if (n.lien == "sig" && /^\d+$/.test(r)) return sigF(+r);
+    if (n.lien == "zon" && /^\d+$/.test(r) && ACT.zso) return ACT.zso({ dataset: { i: r } });
+    if (n.lien == "cmd" && /^\d+$/.test(r)) { await cmLoad().catch(() => { }); return ACT.cmo({ dataset: { i: r } }); }
+  } catch (e) { } }
+async function ntRef(id) { try { const { data: n } = await sb.from("notifications").select("lien,ref").eq("id", id).maybeSingle(); if (n) await ntOuvrir(n); } catch (e) { } }
 function ntDemande() {
   if (!ME) return; let deja = false; try { deja = sessionStorage.getItem("ntd") == "1"; } catch (e) { }
   if (deja) return; try { sessionStorage.setItem("ntd", "1"); } catch (e) { }
