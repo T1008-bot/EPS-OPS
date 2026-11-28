@@ -891,3 +891,8 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- (annuaire agents.zone = postes.agents_zone : FRET, Mosquée et Devanture) sont responsables s'ils sont présents (statuts_jour) ; absents listés (resp_absents).
 -- poste_agents_equipe(poste, jour, garde) ; sigz_avant complété ; rattrapage 2026/0002 → Issa Amadou Diallo / Sabar El Hadramy Aleyatt (équipe 3).
 -- Dispatching : sous « Non affecté », agents désignés de l'équipe avec présent / absent.
+
+-- v147 (28/11/2026) : planning des congés AINO (modèle Excel validé par El Moustapha) : bouton « ⬇ Planning Excel AINO » sur la page Congés (ExcelJS, logo modeles/logo_eps_conges.png),
+-- sections Manutention bagages / Nettoyage, Encadrement / Agents, équipes N1…N4, M1…M3, N/A ; lignes Manutention vides conservées (M1, M1, M2, M2, M3, M3).
+-- conges : paiement_le, jours, nom_libre (personne sans matricule), fonction_libelle, section ; matricule facultatif si nom_libre.
+-- 13 congés de décembre 2026 enregistrés (validés) d'après le fichier validé.

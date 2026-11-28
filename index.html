@@ -5310,6 +5310,49 @@ Object.assign(ACT, {
   cptpaye(b) { ask("Facture payée", [{ k: "d", l: "Date de paiement", t: "date", v: today() }, { k: "mo", l: "Mode de paiement", o: ["Virement", "Chèque", "Espèces", "Mobile money"] }],
     async x => { const { error } = await sb.from("factures").update({ statut: "payee", paye_le: x.d, mode_paiement: x.mo }).eq("id", b.dataset.i); if (error) return toast("Refusé : " + error.message); toast("Facture payée"); draw(); }); }
 });
+/* Planning des congés AINO (modèle Excel validé) : Manutention bagages puis Nettoyage, encadrement puis agents */
+function cgXlsx(ExcelJS, P, logo) {
+  const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet("Congés AINO " + P.court, { views: [{ showGridLines: false }], pageSetup: { orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
+  [13.44, 10, 26.78, 15.55, 7.22, 8.78, 8.78, 5.55, 7, 11.22].forEach((w, i) => ws.getColumn(i + 1).width = w);
+  if (logo) { const id = wb.addImage({ buffer: logo, extension: "png" }); ws.addImage(id, { tl: { col: 0, row: 0 }, ext: { width: 245, height: 77 } }); }
+  ws.getRow(1).height = 60;
+  const th = { style: "thin" }, md = { style: "medium" }, F = (b = true) => ({ name: "Calibri", size: 12, bold: b }), C = { vertical: "middle", horizontal: "center", wrapText: true };
+  const box = (r1, r2, c1, c2) => { for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) { const x = ws.getCell(r, c); x.border = { top: r == r1 ? md : th, bottom: r == r2 ? md : th, left: c == c1 ? md : th, right: c == c2 ? md : th }; } };
+  let r = 2;
+  const section = (titre, S, vides) => {
+    ws.mergeCells(r, 2, r + 1, 10); const t = ws.getCell(r, 2); t.value = titre; t.font = F(); t.alignment = C; box(r, r + 1, 2, 10); ws.getRow(r).height = 18.6; ws.getRow(r + 1).height = 4.2; r += 2;
+    ["Matricule", "Nom de l’agent", "Fonction", "Equipe", "DU", "AU", "Jours", "Validé", "Paiement"].forEach((h, i) => { ws.mergeCells(r, i + 2, r + 1, i + 2); const x = ws.getCell(r, i + 2); x.value = h; x.font = F(); x.alignment = C; x.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFDCE6F1" } }; });
+    box(r, r + 1, 2, 10); ws.getRow(r).height = 15.6; ws.getRow(r + 1).height = 3; r += 2; const d0 = r;
+    [["Encadrement", S.filter(x => x.enc), [{}]], ["Agents", S.filter(x => !x.enc), vides]].forEach(([g, L, vd]) => {
+      if (!L.length) L = vd; const g0 = r;
+      L.forEach(x => { const R = ws.getRow(r); R.height = 16.2;
+        [x.mat ? (isNaN(+x.mat) ? x.mat : +x.mat) : null, x.nom || null, x.fonc || null, x.eq || null, x.du || null, x.au || null, x.jours ?? null, x.val ? "✔" : null, x.pay || null].forEach((v, i) => { const c = R.getCell(i + 2); c.value = v; c.font = F(!(i == 2 && !x.enc)); c.alignment = { ...C, horizontal: i == 6 ? "right" : "center" }; if (i == 4 || i == 5) c.numFmt = "d.m.yy"; if (i == 8) c.numFmt = "mmm-yy"; });
+        r++; });
+      ws.mergeCells(g0, 1, r - 1, 1); const a = ws.getCell(g0, 1); a.value = g; a.font = F(); a.alignment = C; box(g0, r - 1, 1, 1);
+    });
+    box(d0, r - 1, 2, 10); for (let k = d0; k < r; k++) for (let c = 2; c <= 10; c++) { const x = ws.getCell(k, c), b = x.border; x.border = { ...b, top: k == d0 ? md : th, left: c == 2 ? md : th }; }
+    r++; ws.getRow(r - 1).height = 16.2;
+  };
+  section(`Planning Congés annuels des équipes de Manutention bagages (AINO) - ${P.mois}`, P.man, [["M1"], ["M1"], ["M2"], ["M2"], ["M3"], ["M3"]].map(([e]) => ({ fonc: "Agent Manut", eq: e })));
+  section(`Planning Congés annuels des équipes de Nettoyage (AINO) - ${P.mois}`, P.net, [{ fonc: "Agent Nett" }]);
+  return wb;
+}
+const EJS = "https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js";
+const loadEJS = () => window.ExcelJS ? Promise.resolve() : new Promise((ok, ko) => { const s = document.createElement("script"); s.src = EJS; s.onload = ok; s.onerror = () => ko(new Error("Bibliothèque Excel indisponible")); document.head.appendChild(s); });
+/* données du planning AINO d'un mois : section (Manutention bagages / Nettoyage), encadrement ou agent, équipe N1…N4 / M1…M3 / N/A */
+function cgPlan(L, a, m) {
+  const nm = Object.fromEntries(AG.map(x => [x.matricule, x])), D = s => { const [y, mo, d] = String(s).slice(0, 10).split("-").map(Number); return new Date(Date.UTC(y, mo - 1, d)); };
+  const man = [], net = [];
+  L.forEach(c => { const g = nm[c.matricule] || {}, eq = g.equipe || "", sv = g.service || "", fo = g.fonction || "";
+    const sec = c.section || (/^Manutention/.test(eq) || /manut/i.test(sv) ? "manutention" : /^Équipe [1-4]$/.test(eq) || /nettoy/i.test(sv) ? "nettoyage" : null); if (!sec) return;
+    const enc = !!c.nom_libre || /chef|sup|respons|coord/i.test(fo + " " + (c.fonction_libelle || "")), na = !!c.nom_libre || /^Encadrement/.test(sv);
+    const fonc = c.fonction_libelle || (fo ? fo.replace("Superviseur Principal", "Sup. Principal") : /CAFM/.test(sv) ? "Agent CAFM" : sec == "manutention" ? "Agent Manut" : "Agent Nett");
+    const e = na ? "N/A" : (eq.match(/^Équipe (\d)/) ? "N" + RegExp.$1 : eq.match(/^Manutention (\d)/) ? "M" + RegExp.$1 : eq || "");
+    const n = Math.round((D(c.date_fin) - D(c.date_debut)) / 864e5) + 1;
+    (sec == "manutention" ? man : net).push({ enc, mat: c.matricule || "", nom: g.nom || c.nom_libre || c.matricule, fonc, eq: e, du: D(c.date_debut), au: D(c.date_fin), jours: c.jours ?? Math.min(30, n), val: c.statut == "valide", pay: c.paiement_le ? D(c.paiement_le) : null }); });
+  const tri = (x, y) => (y.enc - x.enc) || String(x.eq).localeCompare(String(y.eq)) || String(x.nom).localeCompare(String(y.nom));
+  return { mois: MOIS[m - 1] + " " + a, court: String(m).padStart(2, "0") + "." + String(a).slice(2), man: man.sort(tri), net: net.sort(tri) };
+}
 /* ===== Congés planifiés (Suivi présence → Congés) ===== */
 const CGW = ["direction", "responsable_ops", "coordinateur_ops", "responsable_rh", "assistante_rh", "approvisionnement"], CGT = { annuel: "Congé annuel", exceptionnel: "Congé exceptionnel", maladie: "Maladie", maternite: "Maternité", sans_solde: "Sans solde", autre: "Autre" };
 let CGM = null;
@@ -5318,24 +5361,30 @@ async function presConges() {
   const d0 = ymd(new Date(Date.UTC(CGM.a, CGM.m - 1, 1))), d1 = ymd(new Date(Date.UTC(CGM.a, CGM.m, 0)));
   const { data, error } = await sb.from("conges").select("*").lte("date_debut", d1).gte("date_fin", d0).neq("statut", "annule").order("date_debut"); if (error) throw error;
   const nm = Object.fromEntries(AG.map(a => [a.matricule, a])), w = CGW.includes(ME.role), L = (data || []).filter(c => !svcRole() || (svcRole() == "M") == /^Manut/.test(nm[c.matricule]?.equipe || ""));
-  const G = {}; L.forEach(c => (G[nm[c.matricule]?.equipe || "—"] = G[nm[c.matricule]?.equipe || "—"] || []).push(c));
+  const G = {}; L.forEach(c => { const k = nm[c.matricule]?.equipe || (c.nom_libre ? "Encadrement" : "—"); (G[k] = G[k] || []).push(c); });
   const mo = []; for (let i = -2; i <= 3; i++) { const x = new Date(Date.UTC(CGM.a, CGM.m - 1 + i, 1)); mo.push([x.getUTCFullYear(), x.getUTCMonth() + 1]); }
   const nj = c => Math.round((Date.parse(c.date_fin) - Date.parse(c.date_debut)) / 864e5) + 1, avant = Date.parse(d0) > Date.now();
-  return head("Congés", `${MOIS[CGM.m - 1]} ${CGM.a} · ${L.length} congé(s) planifié(s)${avant ? " · à planifier avant le 1er du mois" : ""}`, `<div class="row" style="gap:6px"><button class="btn" data-a="pmode" data-v="">← Suivi présence</button>${w ? `<button class="btn p" data-a="cgnew">+ Planifier un congé</button>` : ""}</div>`)
+  return head("Congés", `${MOIS[CGM.m - 1]} ${CGM.a} · ${L.length} congé(s) planifié(s)${avant ? " · à planifier avant le 1er du mois" : ""}`, `<div class="row" style="gap:6px"><button class="btn" data-a="pmode" data-v="">← Suivi présence</button><button class="btn" data-a="cgxl">⬇ Planning Excel AINO</button>${w ? `<button class="btn p" data-a="cgnew">+ Planifier un congé</button>` : ""}</div>`)
    + `<div class="card row" style="justify-content:flex-start;gap:6px;flex-wrap:wrap">${mo.map(([a, m]) => `<button class="btn ${a == CGM.a && m == CGM.m ? "p" : ""}" data-a="cgm" data-a2="${a}" data-m="${m}">${MOIS[m - 1]} ${a}</button>`).join("")}</div>`
-   + (Object.keys(G).length ? Object.entries(G).sort().map(([e, A]) => `<div class="card"><div class="row"><h2>${E(e)}</h2><span class="m">${A.length} agent(s) en congé sur le mois</span></div>${A.map(c => `<div class="li" style="flex-wrap:wrap"><div><span class="lk" data-a="fiche" data-m="${E(c.matricule)}">${E(nm[c.matricule]?.nom || c.matricule)}</span> <span class="m">ID ${E(c.matricule)}</span><div class="m">du ${fd(c.date_debut)} au ${fd(c.date_fin)} · ${nj(c)} jour(s) · ${CGT[c.type] || c.type}${c.motif ? " · " + E(c.motif) : ""} · planifié par ${E(c.cree_nom || "")}</div></div><div class="row" style="gap:6px"><span class="bd ${c.statut == "valide" ? "ok" : "warn"}">${c.statut == "valide" ? "Validé" : "Planifié"}</span>${w && c.statut == "planifie" ? `<button class="btn w" data-a="cgst" data-i="${c.id}" data-v="valide">Valider</button>` : ""}${w ? `<button class="btn" data-a="cgst" data-i="${c.id}" data-v="annule">Annuler</button>` : ""}</div></div>`).join("")}</div>`).join("") : `<div class="card m">Aucun congé planifié pour ${MOIS[CGM.m - 1]} ${CGM.a}.${w ? " Planifiez les congés du mois avant le 1er : un rappel est envoyé aux RH à partir du 20." : ""}</div>`)
+   + (Object.keys(G).length ? Object.entries(G).sort().map(([e, A]) => `<div class="card"><div class="row"><h2>${E(e)}</h2><span class="m">${A.length} agent(s) en congé sur le mois</span></div>${A.map(c => `<div class="li" style="flex-wrap:wrap"><div>${c.matricule ? `<span class="lk" data-a="fiche" data-m="${E(c.matricule)}">${E(nm[c.matricule]?.nom || c.matricule)}</span> <span class="m">ID ${E(c.matricule)}</span>` : `<b>${E(c.nom_libre || "—")}</b>`}${c.fonction_libelle ? ` <span class="m">· ${E(c.fonction_libelle)}</span>` : ""}<div class="m">du ${fd(c.date_debut)} au ${fd(c.date_fin)} · ${nj(c)} jour(s) · ${CGT[c.type] || c.type}${c.motif ? " · " + E(c.motif) : ""} · planifié par ${E(c.cree_nom || "")}</div></div><div class="row" style="gap:6px"><span class="bd ${c.statut == "valide" ? "ok" : "warn"}">${c.statut == "valide" ? "Validé" : "Planifié"}</span>${w && c.statut == "planifie" ? `<button class="btn w" data-a="cgst" data-i="${c.id}" data-v="valide">Valider</button>` : ""}${w ? `<button class="btn" data-a="cgst" data-i="${c.id}" data-v="annule">Annuler</button>` : ""}</div></div>`).join("")}</div>`).join("") : `<div class="card m">Aucun congé planifié pour ${MOIS[CGM.m - 1]} ${CGM.a}.${w ? " Planifiez les congés du mois avant le 1er : un rappel est envoyé aux RH à partir du 20." : ""}</div>`)
    + `<div class="m">Pendant un congé planifié, l’agent est marqué « C » d’office dans l’appel de son équipe.</div>`;
 }
 Object.assign(ACT, {
   cgm(b) { CGM = { a: +b.dataset.a2, m: +b.dataset.m }; draw(); },
+  async cgxl() { try { toast("Préparation du planning…"); const d0 = ymd(new Date(Date.UTC(CGM.a, CGM.m - 1, 1))), d1 = ymd(new Date(Date.UTC(CGM.a, CGM.m, 0)));
+      const [{ data, error }] = await Promise.all([sb.from("conges").select("*").lte("date_debut", d1).gte("date_fin", d0).neq("statut", "annule").order("date_debut"), loadEJS(), AG.length ? null : loadAG()]); if (error) throw error;
+      const lg = await fetch("/modeles/logo_eps_conges.png").then(r => r.ok ? r.arrayBuffer() : null).catch(() => null), P = cgPlan(data || [], CGM.a, CGM.m);
+      const buf = await cgXlsx(window.ExcelJS, P, lg).xlsx.writeBuffer(), u = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" })), l = document.createElement("a");
+      l.href = u; l.download = `Planning_conges_AINO_${MOIS[CGM.m - 1]}_${CGM.a}.xlsx`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); toast("Planning téléchargé"); } catch (e) { toast("Échec : " + (e.message || e)); } },
   cgnew() {
     const d0 = ymd(new Date(Date.UTC(CGM.a, CGM.m - 1, 1)));
     mdOpen(`<div class="row"><h2>Planifier un congé</h2><button type="button" class="btn" id="no">✕</button></div><div><label>Agent</label><input id="cga" placeholder="Nom ou matricule…" autocomplete="off">${PKBOX("cgab")}</div>
 <div class="fc"><div><label>Du</label><input id="cgd" type="date" value="${d0}"></div><div><label>Au (inclus)</label><input id="cgf" type="date" value="${d0}"></div></div>
-<div><label>Type</label><select id="cgt">${Object.entries(CGT).map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></div><div><label>Motif / note</label><input id="cgo"></div><div class="row" style="justify-content:flex-end"><button type="button" class="btn p" id="cggo">Planifier</button></div>`);
+<div><label>Type</label><select id="cgt">${Object.entries(CGT).map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></div>
+<div class="fc"><div><label>Jours de congé (facultatif)</label><input id="cgj" type="number" min="1" max="60" placeholder="ex. 30"></div><div><label>Paiement (mois)</label><input id="cgp" type="month"></div></div><div><label>Motif / note</label><input id="cgo"></div><div class="row" style="justify-content:flex-end"><button type="button" class="btn p" id="cggo">Planifier</button></div>`);
     $("#no").onclick = mdClose; agPick("#cga", "#cgab");
     $("#cggo").onclick = async () => { const m = $("#cga").dataset.m, d = $("#cgd").value, f = $("#cgf").value; if (!m) return toast("Choisissez l’agent dans la liste"); if (!d || !f || f < d) return toast("Dates invalides");
-      const { error } = await sb.from("conges").insert({ matricule: m, date_debut: d, date_fin: f, type: $("#cgt").value, motif: $("#cgo").value.trim() || null, cree_nom: ME.nom }); if (error) return toast("Refusé : " + error.message); mdClose(); toast("Congé planifié"); draw(); };
+      const { error } = await sb.from("conges").insert({ matricule: m, date_debut: d, date_fin: f, type: $("#cgt").value, motif: $("#cgo").value.trim() || null, cree_nom: ME.nom, jours: +$("#cgj").value || null, paiement_le: $("#cgp").value ? $("#cgp").value + "-01" : null }); if (error) return toast("Refusé : " + error.message); mdClose(); toast("Congé planifié"); draw(); };
   },
   async cgst(b) { const v = b.dataset.v; if (v == "annule" && !confirm("Annuler ce congé ?")) return; const { error } = await sb.from("conges").update(v == "valide" ? { statut: v, valide_par: UID, valide_nom: ME.nom, valide_le: new Date().toISOString() } : { statut: v }).eq("id", b.dataset.i); if (error) return toast("Refusé : " + error.message); draw(); }
 });
