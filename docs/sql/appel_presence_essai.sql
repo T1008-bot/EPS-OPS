@@ -907,3 +907,6 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- Chefs Nettoyage : + Technique. Carte des ruptures / DA : comptabilité, approvisionnement, équipe opération, superviseurs principaux.
 -- Effectifs et Discipline : service de la personne ; chefs : leur équipe. nt_sig : signalement envoyé au seul service concerné.
 -- Edge function domaine-ia : classement IA des saisies libres classées « commun ».
+
+-- v150 (28/11/2026) : Discipline — superviseurs et chefs d'équipe voient la discipline de leur service (Nettoyage ou Manutention bagages) ;
+-- chefs d'équipe en lecture seule (boutons d'action retirés et bloqués, consultation des documents conservée).

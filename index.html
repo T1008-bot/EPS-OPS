@@ -921,7 +921,8 @@ V.vols = async () => {
 };
 
 /* Nettoyage / Manutention : seulement les agents de leur service ; chefs d'équipe : seulement leur équipe */
-const agVis = a => { const s = svcRole(); if (!s || !a) return true; const man = /^Manut/.test(a.equipe || "") || /manut/i.test(a.service || ""); if (s == "M" ? !man : man) return false; if (/^chef_/.test(ME.role)) { const moi = AG.find(x => x.matricule == ME.matricule); return !moi || !moi.equipe || a.equipe == moi.equipe; } return true; };
+const agSvc = a => { const s = svcRole(); if (!s || !a) return true; const man = /^Manut/.test(a.equipe || "") || /manut/i.test(a.service || ""); return s == "M" ? man : !man; };
+const agVis = a => { if (!agSvc(a)) return false; if (/^chef_/.test(ME.role)) { const moi = AG.find(x => x.matricule == ME.matricule); return !moi || !moi.equipe || a.equipe == moi.equipe; } return true; };
 const flt = () => { const T0 = N(F.q).split(/\s+/).filter(Boolean); return AG.filter(agVis).filter(a => { const h = N([a.matricule, a.badge, a.tel, (a.tel || "").replace(/\s/g, ""), a.nom, a.equipe, a.service, a.fonction, a.zone].join(" ")); return T0.every(x => h.includes(x)) && (!F.eq || a.equipe == F.eq) && (!F.sv || (F.sv == "@N" ? !/^Manut/.test(a.equipe || "") && a.equipe != "Chauffeurs" : F.sv == "@M" ? /^Manut/.test(a.equipe || "") : a.service == F.sv)) && (!F.st || (F.st == "a" ? !!ST[a.matricule] : F.st == "h" ? stt(a) == "h" : stt(a) == "p")) && (!F.bd || (F.bd == "a") == aBadge(a)); }); };
 const aBadge = a => !!a.badge && !/^sans/i.test(String(a.badge).trim());
 function eT() {
@@ -1335,7 +1336,7 @@ V.disc = async () => {
   if (DSEC && NAVH[NAVH.length - 1] != "disc") DSEC = "";
   const { data, error } = await sb.from("discipline").select("*, agents(nom,equipe,service,badge,zone,fonction)").order("created_at", { ascending: false });
   if (error) throw error;
-  DL = (data || []).filter(d => agVis(d.agents));
+  DL = (data || []).filter(d => agSvc(d.agents));
   const L = DL.filter(d => d.type == DSEC && (DSF == "tout" || dEtape(d)[2])), val = DV.includes(ME.role);
   const fb = (k, v, l) => `<button class="btn ${DF[k] == v ? "p" : ""}" data-a="df" data-k="${k}" data-v="${v}">${l}</button>`;
   const avm = DL.filter(d => d.type == "DE" && ["signee", "refus"].includes(d.de_etape) && !d.avis_mesure && d.etabli_par == UID).length, dcm = DL.filter(d => d.suite == "transmis" && (d.transmis_a || []).includes(UID)).length;
@@ -1353,6 +1354,9 @@ ${d.de_etape ? `<div class="m">Établie par <b>${E(d.etabli_nom || "")}</b>${d.e
 <div class="row" style="justify-content:flex-start;gap:6px;margin-top:8px">${admB("disc", d)}${d.de_etape ? (d.de_etape == "redigee" ? `<button class="btn" data-a="deprev" data-i="${d.id}">Aperçu</button>${[d.etabli_par, d.delegue_uid].includes(UID) || DE_ETAB.slice(0, 3).includes(ME.role) || (d.delegue_dir && ["direction", "responsable_ops", "coordinateur_ops", ...DE_DIRN].includes(ME.role)) ? `<button class="btn p" data-a="deremise" data-i="${d.id}">Remettre à l’agent</button>` : ""}` : `<button class="btn p" data-a="depdf" data-i="${d.id}">📄 PDF signé</button><button class="btn" data-a="deshare" data-i="${d.id}">📤 Partager</button>${d.type == "DE" && !d.avis_mesure && (d.etabli_par == UID || DE_AV.includes(ME.role)) ? `<button class="btn w" data-a="deavis" data-i="${d.id}">🧭 Avis et suite</button>` : ""}${d.type == "DE" && ["avertissement", "map", "convocation", "licenciement"].includes(d.avis_mesure) && d.suite != "decide" && ((d.suite != "transmis" && d.etabli_par == UID && ["avertissement", "map"].includes(d.avis_mesure)) || (d.transmis_a || []).includes(UID) || DE_DEC.includes(ME.role)) ? `<button class="btn w" data-a="dedec" data-i="${d.id}">⚖️ Décider</button>` : ""}`) : `<button class="btn" data-a="ddoc" data-i="${d.id}">${d.statut == "propose" ? "Aperçu du document" : "Document / PDF"}</button>`}${!d.de_etape && val && d.statut == "propose" ? `<button class="btn p" data-a="dval" data-i="${d.id}">Valider</button><button class="btn d" data-a="dref" data-i="${d.id}">Refuser</button>` : ""}${!d.de_etape && val && d.statut == "valide" ? `<button class="btn p" data-a="dnot" data-i="${d.id}">Marquer comme remis à l’agent</button>` : ""}</div></div>`; }).join("") || `<div class="card m">Aucun dossier.</div>`)
     + `<div class="m">Les documents suivent le modèle EPS (références EPS/OPS/DISC/DE-ou-MAP-ID/année). La sanction, la durée et les dates sont toujours saisies et validées par une personne. À la validation d’une mise à pied, les jours concernés apparaissent automatiquement comme « Mise à pied » dans le suivi de présence.</div>`;
 };
+/* chefs d'équipe : discipline de leur service en lecture seule (consultation des documents uniquement) */
+queueMicrotask(() => ["dnouv", "deavis", "dedec", "deremise", "dnot", "dval", "dref", "denew"].forEach(k => { const f = ACT[k]; if (f) ACT[k] = (...x) => /^chef_/.test(ME.role) && NAV == "disc" ? toast("Discipline : consultation seule pour les chefs d’équipe") : f(...x); }));
+{ const vd = V.disc; V.disc = async () => { const h = await vd(); return /^chef_/.test(ME.role) ? h.replace(/<button[^>]*data-a="(dnouv|deavis|dedec|deremise|dnot|dval|dref|msig|deshare)"[^>]*>[\s\S]*?<\/button>/g, "") : h; }; }
 
 
 /* ---------- Magasin ---------- */
