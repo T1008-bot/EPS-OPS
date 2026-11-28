@@ -910,3 +910,7 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 
 -- v150 (28/11/2026) : Discipline — superviseurs et chefs d'équipe voient la discipline de leur service (Nettoyage ou Manutention bagages) ;
 -- chefs d'équipe en lecture seule (boutons d'action retirés et bloqués, consultation des documents conservée).
+
+-- v151 (28/11/2026) : PDF des rapports Jotform ouverts directement (edge function rapport-pdf avec JOTFORM_API_KEY, generatePDF ; le lien pdf-submission donnait 404) ;
+-- PSM : image du message tel que reçu (noms, sièges, type de fauteuil surligné) jointe au partage WhatsApp (Web Share, sinon téléchargement + wa.me),
+-- ligne « Vérifier l’image jointe pour les détails (noms, sièges, type de fauteuil…) ».
