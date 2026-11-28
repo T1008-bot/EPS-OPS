@@ -914,3 +914,10 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- v151 (28/11/2026) : PDF des rapports Jotform ouverts directement (edge function rapport-pdf avec JOTFORM_API_KEY, generatePDF ; le lien pdf-submission donnait 404) ;
 -- PSM : image du message tel que reçu (noms, sièges, type de fauteuil surligné) jointe au partage WhatsApp (Web Share, sinon téléchargement + wa.me),
 -- ligne « Vérifier l’image jointe pour les détails (noms, sièges, type de fauteuil…) ».
+
+-- v152 (28/11/2026) : maquettes validées par El Moustapha.
+-- Messagerie & Alertes : un seul onglet (messagerie puis alertes classées par urgence : à traiter maintenant / suivi / traitées) ; entrée « Alertes » retirée du menu.
+-- Groupes : conversations.cree_par/photo_chemin/description/ecriture_admins/archive, conv_membres.admin ; msg_ops, msg_admin (créateur, admins, équipe opération d'office),
+-- msg_groupe_reglages, msg_membres_det ; msg_groupe_modifier ouvert aux administrateurs ; msg_envoyer refuse si écriture réservée aux admins ; msg_liste masque les groupes archivés.
+-- Page Rapports (rap) : service puis catégories (Présence & effectif, Bilans d'activité shift et semaine, Vols, Incidents & signalements, Interventions), 7 jours puis Voir plus (30, 90) ;
+-- PDF Jotform ouverts directement ; Ismail Niass voit les deux services (cette page seulement) ; « Rapports d'incident » → « Incidents » ; Incidents et Fauteuils retirés du menu (accessibles via Rapports).
