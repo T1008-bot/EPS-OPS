@@ -938,3 +938,8 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- PSM / LDM / CPM des départs : plus de notification (nt_msg_vol, msg_vol_notif), messages toujours enregistrés.
 -- Rapport de shift Manutention : PMR uniquement depuis les rapports Wheelchairs (plus jamais du PSM) ; vols spéciaux (privés, État, navettes, affrètements) comptés sans données ;
 -- observation « Total N vols (…), dont … » pré-remplie (saisissezUne15) ; vols sans LDM : saisie compacte pax / bagages / kg enregistrée au fil du shift (table shift_vols_saisie).
+
+-- v156 (28/11/2026) : vols cargo — rapports_staff cargo : numeros_vol tirés de « Vol N » (cargo_numeros, trigger rapports_cargo_num, rattrapage) ;
+-- vol_est_cargo (DHL D0…, Swiftair WT/SWT, SET, SIV, DHK, DHX, BCS, FDX, UPS, ou numéro déjà vu dans un rapport cargo) ;
+-- cron cargo-rappels (h:07 et h:37) : tâche « Rapport Cargo — <vol> » à l'équipe Manutention de garde (échéance 09h le lendemain) + notification, close à réception du rapport ;
+-- modèle hebdomadaire rapport_cargo désactivé (remplacé). Rapport de shift : vols cargo comptés dans l'observation, fret des LDM → Tonage Fret.

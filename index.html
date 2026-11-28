@@ -459,23 +459,24 @@ async function shiftRep() {
   const sum = (a, f) => a.reduce((t, p) => t + (+p[f] || 0), 0), wnum = new Set((rw.data || []).flatMap(r => (r.numeros_vol || []).map(nvol)));
   const F = (rv.data || []).filter(v => v.statut != "annule").map(v => {
     const L = msgOf(v, rm.data || []), pick = k => { const by = {}; L.filter(x => x.type == k && !(x.parse && x.parse.aucun)).sort((a, b) => new Date(a.recu_le) - new Date(b.recu_le)).forEach(x => by[x.part || "1"] = x.parse || {}); return Object.values(by); }, none = k => L.some(x => x.type == k && x.parse && x.parse.aucun);
-    const ldm = pick("LDM"), psm = pick("PSM"), cpm = pick("CPM"), due = mdue(v), spec = vSpecial(v, RG), ms = MSV[v.id];
+    const ldm = pick("LDM"), psm = pick("PSM"), cpm = pick("CPM"), due = mdue(v), cargo = vCargo(v), spec = !cargo && vSpecial(v, RG), ms = MSV[v.id];
     /* vols spéciaux (privés, État, navettes, affrètements) : comptés dans le nombre de vols, pas dans les données */
     if (spec) return { v, A: v.sens == "A", spec: true, cat: vCat(v), pax: 0, bag: 0, kg: 0, miss: [], due };
     const man = !ldm.length && ms, bag = ldm.length ? sum(ldm, "bagages_pieces") : man ? +ms.bagages || 0 : sum(cpm, "bagages_pieces"), kg = ldm.length ? sum(ldm, "bagages_kg") : man ? +ms.kg || 0 : sum(cpm, "bagages_kg");
     const miss = []; if (due) { if (!ldm.length && !none("LDM") && !ms) miss.push(cpm.length ? "LDM (CPM utilisé pour les bagages)" : "LDM"); if (psm.length && sum(psm, "pmr") > 0 && !wnum.has(nvol(v.numero))) miss.push("rapport Wheelchair"); }
-    return { v, A: v.sens == "A", pax: ldm.length ? sum(ldm, "pax") : man ? +ms.pax || 0 : 0, bag, kg, man: !!man, ms, saisir: due && !ldm.length && !none("LDM"), miss, due };
+    return { v, A: v.sens == "A", cargo, fret: sum(ldm, "fret_kg"), pax: ldm.length ? sum(ldm, "pax") : man ? +ms.pax || 0 : 0, bag, kg, man: !!man, ms, saisir: due && !ldm.length && !none("LDM"), miss, due };
   });
   const tot = a => ({ n: a.length, pax: sum(a, "pax"), pmr: sum(a, "pmr"), bag: sum(a, "bag"), kg: sum(a, "kg") }), TA = tot(F.filter(x => x.A)), TD = tot(F.filter(x => !x.A));
   /* PMR : uniquement les rapports Wheelchairs (jamais le PSM) */
   TA.pmr = WC.A.r; TD.pmr = WC.D.r;
   const SPC = F.filter(x => x.spec), spl = Object.entries(SPC.reduce((o, x) => (o[x.cat] = (o[x.cat] || 0) + 1, o), {})).map(([c, n]) => n + " " + ({ prv: "vol(s) privé(s) / État", nav: "navette(s) MSS", aut: "affrètement(s) / cargo", occ: "vol(s) occasionnel(s)" }[c] || c)).join(", ");
-  const OBS = `Total ${F.length} vols (${TA.n} arrivées, ${TD.n} départs)${spl ? ", dont " + spl : ""}.`;
+  const NC = F.filter(x => x.cargo).length, FRET = sum(F, "fret"), spl2 = [NC ? NC + " vol(s) cargo" : "", spl].filter(Boolean).join(", ");
+  const OBS = `Total ${F.length} vols (${TA.n} arrivées, ${TD.n} départs)${spl2 ? ", dont " + spl2 : ""}.${FRET ? ` Fret (LDM) : ${FRET} kg.` : ""}`;
   const rb = (rr.data || []).find(x => x.service == "bagages"), mat = n => (AG.find(a => sn(a.nom).toLowerCase() == sn(n).toLowerCase()) || {}).matricule || "", f1 = x => sn(nl(x).split(/[,;]/)[0]);
   const pr = rb ? rb.present : null, eff = pr != null ? pr : team("Manutention " + g).c.p, ren = rb ? rb.renforts : null, sp = sn(nl(((rr.data || []).find(x => x.sup_principal) || {}).sup_principal)), su = f1(rb && rb.superviseurs), ch = f1(rb && rb.chefs);
   const o = { "de[day]": p2(s.getUTCDate()), "de[month]": p2(s.getUTCMonth() + 1), "de[year]": s.getUTCFullYear(), "au[day]": p2(en.getUTCDate()), "au[month]": p2(en.getUTCMonth() + 1), "au[year]": en.getUTCFullYear(), "a[hourSelect]": "08", "a[minuteSelect]": "00", "a31[hourSelect]": "08", "a31[minuteSelect]": "00",
     superviseurPrincipal: jpick(JSUP, sp) || sp, "superviseur18[first]": su, "chefDequipe[first]": ch, faitPar: sn(ME.nom), "a[timeInput]": "08:00", "a31[timeInput]": "08:00",
-    saisissezUne15: OBS, "situationDu[0][0]": "Equipe M" + g, "situationDu[0][1]": eff ? p2(eff) : "", "situationDu[0][2]": +ren ? String(+ren) : "" };
+    saisissezUne15: OBS, tonageFret: FRET ? String(FRET) : "", "situationDu[0][0]": "Equipe M" + g, "situationDu[0][1]": eff ? p2(eff) : "", "situationDu[0][2]": +ren ? String(+ren) : "" };
   [["0", TA], ["1", TD]].forEach(([r, t]) => { ["n", "pax", "pmr", "bag", "kg"].forEach((k, i) => { o[`operationsEffectuees[${r}][${i}]`] = String(t[k]); }); });
   SHRURL = "https://form.jotform.com/250364290148051?" + Object.entries(o).filter(([, x]) => x !== "" && x != null).map(([k, x]) => k + "=" + encodeURIComponent(x)).join("&");
   const bad = F.filter(x => x.miss.length), late = F.filter(x => !x.due).length, SA = F.filter(x => x.saisir);
