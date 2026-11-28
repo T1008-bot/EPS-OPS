@@ -921,3 +921,11 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- msg_groupe_reglages, msg_membres_det ; msg_groupe_modifier ouvert aux administrateurs ; msg_envoyer refuse si écriture réservée aux admins ; msg_liste masque les groupes archivés.
 -- Page Rapports (rap) : service puis catégories (Présence & effectif, Bilans d'activité shift et semaine, Vols, Incidents & signalements, Interventions), 7 jours puis Voir plus (30, 90) ;
 -- PDF Jotform ouverts directement ; Ismail Niass voit les deux services (cette page seulement) ; « Rapports d'incident » → « Incidents » ; Incidents et Fauteuils retirés du menu (accessibles via Rapports).
+
+-- v153 (28/11/2026) : reprise du travail de l'autre session (en pause) et finition.
+-- Flight Allocation automatique : edge function alloc-ingest v2 (docs/functions/alloc-ingest) — mode { etat } : chercher de 23h30 (planning du lendemain) jusqu'à 12h tant que non reçu ;
+-- Excel joint lu et importé (allocation_vol, alloc_ingest_journal). Script du relais Gmail : fonction allocation() appelée toutes les 5 min (à réinstaller une fois).
+-- Import manuel du Flight Allocation conservé. Carte relais : date du dernier Flight Allocation reçu par e-mail.
+-- PSM / LDM / CPM non reçus : badge cliquable → saisie (texte et/ou photo de la capture, heure de réception) ; messages_vol.photo_chemin (bucket messages-vol),
+-- traçabilité « ajouté par … le … » sur la fiche du vol ; la photo est jointe au partage WhatsApp du PSM.
+-- Rapports › Bilans d'activité : comptes rendus (shift, semaine, mois) pour la direction des opérations.
