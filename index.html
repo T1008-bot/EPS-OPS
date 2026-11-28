@@ -5312,29 +5312,34 @@ Object.assign(ACT, {
 });
 /* Planning des congés AINO (modèle Excel validé) : Manutention bagages puis Nettoyage, encadrement puis agents */
 function cgXlsx(ExcelJS, P, logo) {
-  const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet("Congés AINO " + P.court, { views: [{ showGridLines: false }], pageSetup: { orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
-  [13.44, 10, 26.78, 15.55, 7.22, 8.78, 8.78, 5.55, 7, 11.22].forEach((w, i) => ws.getColumn(i + 1).width = w);
-  if (logo) { const id = wb.addImage({ buffer: logo, extension: "png" }); ws.addImage(id, { tl: { col: 0, row: 0 }, ext: { width: 245, height: 77 } }); }
-  ws.getRow(1).height = 60;
-  const th = { style: "thin" }, md = { style: "medium" }, F = (b = true) => ({ name: "Calibri", size: 12, bold: b }), C = { vertical: "middle", horizontal: "center", wrapText: true };
+  const wb = new ExcelJS.Workbook(); wb.creator = "EPS OPS"; wb.created = new Date();
+  const ws = wb.addWorksheet("Congés AINO " + P.court, { views: [{ showGridLines: false }], pageSetup: { paperSize: 9, orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: true, margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.6, header: 0.3, footer: 0.3 } }, headerFooter: { oddFooter: "&L&8EPS — El Baraka Prestations de Services&C&8Planning des congés AINO — " + P.mois + "&R&8Page &P / &N" } });
+  [13.5, 10.5, 32, 16, 8, 10, 10, 7, 8, 12].forEach((w, i) => ws.getColumn(i + 1).width = w);
+  const BL = "FF1F4E79", BC = "FFDCE6F1", ZB = "FFF5F8FC", GR = "FF1E7B34", th = { style: "thin", color: { argb: "FF8EA9C8" } }, md = { style: "medium", color: { argb: BL } };
+  const F = (b = true, c) => ({ name: "Calibri", size: 11, bold: b, color: c ? { argb: c } : undefined }), C = { vertical: "middle", horizontal: "center", wrapText: true }, fill = c => ({ type: "pattern", pattern: "solid", fgColor: { argb: c } });
+  if (logo) { const id = wb.addImage({ buffer: logo, extension: "png" }); ws.addImage(id, { tl: { col: 0.1, row: 0.15 }, ext: { width: 230, height: 72 } }); }
+  ws.getRow(1).height = 62; ws.mergeCells(1, 5, 1, 10); const ed = ws.getCell(1, 5);
+  ed.value = "Édité le " + new Date().toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" }) + " — EPS OPS"; ed.font = { name: "Calibri", size: 9, italic: true, color: { argb: "FF6B7A90" } }; ed.alignment = { vertical: "bottom", horizontal: "right" };
   const box = (r1, r2, c1, c2) => { for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) { const x = ws.getCell(r, c); x.border = { top: r == r1 ? md : th, bottom: r == r2 ? md : th, left: c == c1 ? md : th, right: c == c2 ? md : th }; } };
-  let r = 2;
+  let r = 3;
   const section = (titre, S, vides) => {
-    ws.mergeCells(r, 2, r + 1, 10); const t = ws.getCell(r, 2); t.value = titre; t.font = F(); t.alignment = C; box(r, r + 1, 2, 10); ws.getRow(r).height = 18.6; ws.getRow(r + 1).height = 4.2; r += 2;
-    ["Matricule", "Nom de l’agent", "Fonction", "Equipe", "DU", "AU", "Jours", "Validé", "Paiement"].forEach((h, i) => { ws.mergeCells(r, i + 2, r + 1, i + 2); const x = ws.getCell(r, i + 2); x.value = h; x.font = F(); x.alignment = C; x.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFDCE6F1" } }; });
-    box(r, r + 1, 2, 10); ws.getRow(r).height = 15.6; ws.getRow(r + 1).height = 3; r += 2; const d0 = r;
+    ws.mergeCells(r, 2, r, 10); const t = ws.getCell(r, 2); t.value = titre; t.font = { name: "Calibri", size: 12, bold: true, color: { argb: "FFFFFFFF" } }; t.alignment = C; t.fill = fill(BL); box(r, r, 2, 10); ws.getRow(r).height = 24; r++;
+    ["Matricule", "Nom de l’agent", "Fonction", "Équipe", "Du", "Au", "Jours", "Validé", "Paiement"].forEach((h, i) => { const x = ws.getCell(r, i + 2); x.value = h; x.font = F(true, BL); x.alignment = C; x.fill = fill(BC); });
+    box(r, r, 2, 10); ws.getRow(r).height = 20; r++; const d0 = r; let tot = 0, k = 0;
     [["Encadrement", S.filter(x => x.enc), [{}]], ["Agents", S.filter(x => !x.enc), vides]].forEach(([g, L, vd]) => {
       if (!L.length) L = vd; const g0 = r;
-      L.forEach(x => { const R = ws.getRow(r); R.height = 16.2;
-        [x.mat ? (isNaN(+x.mat) ? x.mat : +x.mat) : null, x.nom || null, x.fonc || null, x.eq || null, x.du || null, x.au || null, x.jours ?? null, x.val ? "✔" : null, x.pay || null].forEach((v, i) => { const c = R.getCell(i + 2); c.value = v; c.font = F(!(i == 2 && !x.enc)); c.alignment = { ...C, horizontal: i == 6 ? "right" : "center" }; if (i == 4 || i == 5) c.numFmt = "d.m.yy"; if (i == 8) c.numFmt = "mmm-yy"; });
+      L.forEach(x => { const R = ws.getRow(r); R.height = 18; const z = k++ % 2 ? fill(ZB) : undefined; tot += +x.jours || 0;
+        [x.mat ? (isNaN(+x.mat) ? x.mat : +x.mat) : null, x.nom || null, x.fonc || null, x.eq || null, x.du || null, x.au || null, x.jours ?? null, x.val ? "✔" : null, x.pay ? ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."][x.pay.getUTCMonth()] + " " + x.pay.getUTCFullYear() : null].forEach((v, i) => { const c = R.getCell(i + 2); c.value = v; c.font = i == 7 ? F(true, GR) : F(i == 1 || (i == 2 && x.enc) || i == 3); c.alignment = { ...C, horizontal: i == 1 ? "left" : "center", indent: i == 1 ? 1 : 0 }; if (z) c.fill = z; if (i == 4 || i == 5) c.numFmt = "dd/mm/yy";  });
         r++; });
-      ws.mergeCells(g0, 1, r - 1, 1); const a = ws.getCell(g0, 1); a.value = g; a.font = F(); a.alignment = C; box(g0, r - 1, 1, 1);
+      ws.mergeCells(g0, 1, r - 1, 1); const a = ws.getCell(g0, 1); a.value = g; a.font = F(true, BL); a.alignment = C; a.fill = fill(BC); box(g0, r - 1, 1, 1);
     });
-    box(d0, r - 1, 2, 10); for (let k = d0; k < r; k++) for (let c = 2; c <= 10; c++) { const x = ws.getCell(k, c), b = x.border; x.border = { ...b, top: k == d0 ? md : th, left: c == 2 ? md : th }; }
-    r++; ws.getRow(r - 1).height = 16.2;
+    const R = ws.getRow(r); R.height = 18; ws.mergeCells(r, 2, r, 7); const tl = ws.getCell(r, 2); tl.value = "Total des jours de congé"; tl.font = F(true, BL); tl.alignment = { vertical: "middle", horizontal: "right", indent: 1 };
+    const tc = ws.getCell(r, 8); tc.value = tot || null; tc.font = F(true, BL); tc.alignment = C; for (let c = 2; c <= 10; c++) ws.getCell(r, c).fill = fill(BC);
+    box(d0, r, 2, 10); r += 2;
   };
-  section(`Planning Congés annuels des équipes de Manutention bagages (AINO) - ${P.mois}`, P.man, [["M1"], ["M1"], ["M2"], ["M2"], ["M3"], ["M3"]].map(([e]) => ({ fonc: "Agent Manut", eq: e })));
-  section(`Planning Congés annuels des équipes de Nettoyage (AINO) - ${P.mois}`, P.net, [{ fonc: "Agent Nett" }]);
+  section(`Planning des congés annuels — Manutention bagages (AINO) — ${P.mois}`, P.man, [["M1"], ["M1"], ["M2"], ["M2"], ["M3"], ["M3"]].map(([e]) => ({ fonc: "Agent Manut", eq: e })));
+  section(`Planning des congés annuels — Nettoyage (AINO) — ${P.mois}`, P.net, [{ fonc: "Agent Nett" }]);
+  ws.getCell(r, 2).value = "Jours calculés automatiquement, du premier au dernier jour inclus."; ws.getCell(r, 2).font = { name: "Calibri", size: 9, italic: true, color: { argb: "FF6B7A90" } };
   return wb;
 }
 const EJS = "https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js";
@@ -5349,8 +5354,8 @@ function cgPlan(L, a, m) {
     const fonc = c.fonction_libelle || (fo ? fo.replace("Superviseur Principal", "Sup. Principal") : /CAFM/.test(sv) ? "Agent CAFM" : sec == "manutention" ? "Agent Manut" : "Agent Nett");
     const e = na ? "N/A" : (eq.match(/^Équipe (\d)/) ? "N" + RegExp.$1 : eq.match(/^Manutention (\d)/) ? "M" + RegExp.$1 : eq || "");
     const n = Math.round((D(c.date_fin) - D(c.date_debut)) / 864e5) + 1;
-    (sec == "manutention" ? man : net).push({ enc, mat: c.matricule || "", nom: g.nom || c.nom_libre || c.matricule, fonc, eq: e, du: D(c.date_debut), au: D(c.date_fin), jours: c.jours ?? Math.min(30, n), val: c.statut == "valide", pay: c.paiement_le ? D(c.paiement_le) : null }); });
-  const tri = (x, y) => (y.enc - x.enc) || String(x.eq).localeCompare(String(y.eq)) || String(x.nom).localeCompare(String(y.nom));
+    (sec == "manutention" ? man : net).push({ enc, mat: c.matricule || "", nom: g.nom || c.nom_libre || c.matricule, fonc, eq: e, du: D(c.date_debut), au: D(c.date_fin), jours: n, val: c.statut == "valide", pay: c.paiement_le ? D(c.paiement_le) : null }); });
+  const rg = x => /princ/i.test(x.fonc) ? 0 : /R\. Op|respons/i.test(x.fonc) ? 1 : /sup/i.test(x.fonc) ? 2 : 3, tri = (x, y) => (y.enc - x.enc) || rg(x) - rg(y) || String(x.eq).localeCompare(String(y.eq)) || String(x.nom).localeCompare(String(y.nom));
   return { mois: MOIS[m - 1] + " " + a, court: String(m).padStart(2, "0") + "." + String(a).slice(2), man: man.sort(tri), net: net.sort(tri) };
 }
 /* ===== Congés planifiés (Suivi présence → Congés) ===== */
@@ -5381,10 +5386,10 @@ Object.assign(ACT, {
     mdOpen(`<div class="row"><h2>Planifier un congé</h2><button type="button" class="btn" id="no">✕</button></div><div><label>Agent</label><input id="cga" placeholder="Nom ou matricule…" autocomplete="off">${PKBOX("cgab")}</div>
 <div class="fc"><div><label>Du</label><input id="cgd" type="date" value="${d0}"></div><div><label>Au (inclus)</label><input id="cgf" type="date" value="${d0}"></div></div>
 <div><label>Type</label><select id="cgt">${Object.entries(CGT).map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></div>
-<div class="fc"><div><label>Jours de congé (facultatif)</label><input id="cgj" type="number" min="1" max="60" placeholder="ex. 30"></div><div><label>Paiement (mois)</label><input id="cgp" type="month"></div></div><div><label>Motif / note</label><input id="cgo"></div><div class="row" style="justify-content:flex-end"><button type="button" class="btn p" id="cggo">Planifier</button></div>`);
+<div><label>Paiement (mois)</label><input id="cgp" type="month"></div><div><label>Motif / note</label><input id="cgo"></div><div class="row" style="justify-content:flex-end"><button type="button" class="btn p" id="cggo">Planifier</button></div>`);
     $("#no").onclick = mdClose; agPick("#cga", "#cgab");
     $("#cggo").onclick = async () => { const m = $("#cga").dataset.m, d = $("#cgd").value, f = $("#cgf").value; if (!m) return toast("Choisissez l’agent dans la liste"); if (!d || !f || f < d) return toast("Dates invalides");
-      const { error } = await sb.from("conges").insert({ matricule: m, date_debut: d, date_fin: f, type: $("#cgt").value, motif: $("#cgo").value.trim() || null, cree_nom: ME.nom, jours: +$("#cgj").value || null, paiement_le: $("#cgp").value ? $("#cgp").value + "-01" : null }); if (error) return toast("Refusé : " + error.message); mdClose(); toast("Congé planifié"); draw(); };
+      const { error } = await sb.from("conges").insert({ matricule: m, date_debut: d, date_fin: f, type: $("#cgt").value, motif: $("#cgo").value.trim() || null, cree_nom: ME.nom, paiement_le: $("#cgp").value ? $("#cgp").value + "-01" : null }); if (error) return toast("Refusé : " + error.message); mdClose(); toast("Congé planifié"); draw(); };
   },
   async cgst(b) { const v = b.dataset.v; if (v == "annule" && !confirm("Annuler ce congé ?")) return; const { error } = await sb.from("conges").update(v == "valide" ? { statut: v, valide_par: UID, valide_nom: ME.nom, valide_le: new Date().toISOString() } : { statut: v }).eq("id", b.dataset.i); if (error) return toast("Refusé : " + error.message); draw(); }
 });

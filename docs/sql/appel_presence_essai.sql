@@ -896,3 +896,6 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- sections Manutention bagages / Nettoyage, Encadrement / Agents, équipes N1…N4, M1…M3, N/A ; lignes Manutention vides conservées (M1, M1, M2, M2, M3, M3).
 -- conges : paiement_le, jours, nom_libre (personne sans matricule), fonction_libelle, section ; matricule facultatif si nom_libre.
 -- 13 congés de décembre 2026 enregistrés (validés) d'après le fichier validé.
+
+-- v148 (28/11/2026) : planning Excel des congés AINO — jours calculés automatiquement (du premier au dernier jour inclus), présentation soignée
+-- (bandeau bleu, en-têtes, lignes alternées, totaux, pied de page, date d'édition, paiement en mois français) ; champ « jours » retiré du formulaire.
