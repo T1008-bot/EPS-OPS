@@ -929,3 +929,6 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- PSM / LDM / CPM non reçus : badge cliquable → saisie (texte et/ou photo de la capture, heure de réception) ; messages_vol.photo_chemin (bucket messages-vol),
 -- traçabilité « ajouté par … le … » sur la fiche du vol ; la photo est jointe au partage WhatsApp du PSM.
 -- Rapports › Bilans d'activité : comptes rendus (shift, semaine, mois) pour la direction des opérations.
+
+-- v154 (28/11/2026) : notification « PSM / LDM reçu » : texte « Ouvrez pour consulter et partager. » (nt_msg_vol) ;
+-- toucher la notification ouvre directement le message du vol (msgRefOuvrir, ref msg:<id>).

@@ -3089,8 +3089,8 @@ async function ntInit() {
   await ntCount();
   sb.channel("notif").on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: "user_id=eq." + ME.id }, p => { NTU++; setB(); toast((p.new.titre || "Nouvelle notification")); }).subscribe();
   try { if (pushOK() && Notification.permission == "granted") await pushSub(); } catch (e) { }
-  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", async e => { const d = e.data || {}; if (d.id) { await sb.from("notifications").update({ lu: true }).eq("id", d.id); ntCount(); } if (d.nav && P[d.nav]) { navGo(d.nav); } });
-  const qn = new URLSearchParams(location.search).get("n"); if (qn) { await sb.from("notifications").update({ lu: true }).eq("id", +qn); ntCount(); }
+  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", async e => { const d = e.data || {}; if (d.id) { await sb.from("notifications").update({ lu: true }).eq("id", d.id); ntCount(); } if (d.nav && P[d.nav]) { await navGo(d.nav); } if (d.id) ntRef(d.id); });
+  const qn = new URLSearchParams(location.search).get("n"); if (qn) { await sb.from("notifications").update({ lu: true }).eq("id", +qn); ntCount(); setTimeout(() => ntRef(+qn), 800); }
   if (location.search) history.replaceState(null, "", "/");
   try { if (pushOK() && Notification.permission == "default" && !localStorage.getItem("ntp")) { localStorage.setItem("ntp", "1"); setTimeout(() => toast("Activez les notifications push : ⚙️ Réglages → Notifications"), 2500); } } catch (e) { }
 }
@@ -3139,7 +3139,7 @@ ${NTL.map(n => `<div class="li" data-a="ntgo" data-i="${n.id}" style="cursor:poi
 <div class="m">Les 100 dernières notifications sont conservées ici.</div>`);
   },
   async ntall() { await sb.from("notifications").update({ lu: true }).eq("lu", false); await ntCount(); ACT.nthist(); },
-  async ntgo(b) { const n = NTL.find(x => x.id == b.dataset.i); if (!n) return; if (!n.lu) { await sb.from("notifications").update({ lu: true }).eq("id", n.id); ntCount(); } mdClose(); if (n.lien && (ACC[ME.role] || []).includes(n.lien)) { await navGo(n.lien); if (n.lien == "mag" && n.ref) besoinOuvrir(n.ref); } if (/^cr:\d+$/.test(n.ref || "")) crOpen(+n.ref.slice(3)); },
+  async ntgo(b) { const n0 = NTL.find(x => x.id == b.dataset.i); if (n0 && /^msg:\d+$/.test(n0.ref || "")) { if (!n0.lu) { await sb.from("notifications").update({ lu: true }).eq("id", n0.id); ntCount(); } mdClose(); return msgRefOuvrir(n0.ref); } const n = NTL.find(x => x.id == b.dataset.i); if (!n) return; if (!n.lu) { await sb.from("notifications").update({ lu: true }).eq("id", n.id); ntCount(); } mdClose(); if (n.lien && (ACC[ME.role] || []).includes(n.lien)) { await navGo(n.lien); if (n.lien == "mag" && n.ref) besoinOuvrir(n.ref); } if (/^cr:\d+$/.test(n.ref || "")) crOpen(+n.ref.slice(3)); },
   async ntpar() {
     const { data } = await sb.from("notif_prefs").select("*").eq("user_id", ME.id).maybeSingle(), c = (data && data.categories) || {}, pu = data ? data.push : true;
     mdOpen(`<div class="row"><h2>🎛 Paramètres des notifications</h2><button type="button" class="btn" data-a="rgl">← Réglages</button></div>
@@ -3842,6 +3842,9 @@ V.msg = async () => { await msgLoad(); let k = 0; const go = () => $("#mpage") ?
   let al = ""; if ((ACC[ME.role] || []).includes("alertes")) { ALH = true; try { al = await V.alertes(); } catch (e) { al = ""; } ALH = false; }
   return head("Messagerie & Alertes", "Conversations d’abord, puis les alertes classées par urgence") + `<div class="card" style="padding:0;overflow:hidden"><div id="mpage" class="mpage"></div></div>` + (al ? `<h2 style="margin:16px 2px 0">🔔 Alertes</h2>` + al : ""); };
 /* autorisation des notifications : demandée dès l'ouverture tant qu'elle n'est pas accordée */
+/* notification « PSM / LDM reçu » : ouvre directement le message à consulter et partager */
+async function msgRefOuvrir(ref) { const m = String(ref || "").match(/^msg:(\d+)$/); if (!m) return; const { data: x } = await sb.from("messages_vol").select("vol_id,type").eq("id", +m[1]).maybeSingle(); if (!x || !x.vol_id) return; ACT.msgchip({ dataset: { i: x.vol_id, g: x.type == "PSM" ? "PSM" : "LDM/CPM" } }); }
+async function ntRef(id) { try { const { data: n } = await sb.from("notifications").select("ref").eq("id", id).maybeSingle(); if (n) msgRefOuvrir(n.ref); } catch (e) { } }
 function ntDemande() {
   if (!ME) return; let deja = false; try { deja = sessionStorage.getItem("ntd") == "1"; } catch (e) { }
   if (deja) return; try { sessionStorage.setItem("ntd", "1"); } catch (e) { }
