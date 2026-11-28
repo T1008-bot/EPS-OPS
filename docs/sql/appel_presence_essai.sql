@@ -899,3 +899,11 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 
 -- v148 (28/11/2026) : planning Excel des congés AINO — jours calculés automatiquement (du premier au dernier jour inclus), présentation soignée
 -- (bandeau bleu, en-têtes, lignes alternées, totaux, pied de page, date d'édition, paiement en mois français) ; champ « jours » retiré du formulaire.
+
+-- v149 (28/11/2026) : affichage conforme au rôle (plan validé par El Moustapha).
+-- taches.domaine / domaine_source (trigger tache_domaine : N, M, compta, appro, magasin, tech, rh, ops), signalements.domaine (sig_domaine), equipements.service.
+-- Client : DOMR (domaines par rôle), domOk, tSv — Tâches & planning, Help Desk filtrés ; équipe opération : tout.
+-- Manutention (sup. et chefs bagages) : sans Zones & dispatching ni IR ; Magasins = leurs expressions de besoin seulement ; Technique = matériel du service + signaler.
+-- Chefs Nettoyage : + Technique. Carte des ruptures / DA : comptabilité, approvisionnement, équipe opération, superviseurs principaux.
+-- Effectifs et Discipline : service de la personne ; chefs : leur équipe. nt_sig : signalement envoyé au seul service concerné.
+-- Edge function domaine-ia : classement IA des saisies libres classées « commun ».
