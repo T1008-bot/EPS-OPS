@@ -952,3 +952,6 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 
 -- v159 (29/11/2026) : page Messagerie & Alertes — la messagerie se dessine après l'affichage de la page (post) : elle restait vide pendant le chargement des alertes ;
 -- intitulés dans la page : « 💬 Messagerie » puis « 🔔 Alertes » (le titre de la page reste « Messagerie & Alertes »).
+
+-- v160 (29/11/2026) : planifier un congé — choix Régulier / Anticipé (conges.anticipe) et montant (conges.montant) proposé au prorata du salaire de base
+-- (salaire_base : 15 jours = moitié, 30 jours et plus = salaire complet), modifiable ; affichés dans la liste des congés.
