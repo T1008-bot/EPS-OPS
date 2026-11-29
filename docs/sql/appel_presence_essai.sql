@@ -981,3 +981,7 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 
 -- v166 (29/11/2026) : PSM — une destination sans passager (« -NKC NIL ») est reconnue : TK597 du 29/11 affichait 3 PMR (passagers de Banjul BJL) au lieu de 0 pour NKC.
 -- msg-ingest v5 + msgNkc ; TK0597 (PSM) et TK597 (LDM) du 29/11 réanalysés (NKC : 0 PMR ; LDM : 42 passagers, soute 3 = 1046 kg).
+
+-- v167 (29/11/2026) : LDM / CPM — message complet rédigé par l'application (ldmTexte), sans IA, selon le modèle validé : avion, équipage, passagers (h/f/e/b, par classe),
+-- bagages (pcs / kg), fret, poste, répartition par soute, total, remarques NKC, observations de soutes d'une autre destination. Partie NKC uniquement pour les escales
+-- (msgNkc : remarques SI des autres destinations retirées). Remplace « voir le LDM intégral vérifié » ; l'IA ldm-ia n'est plus appelée.
