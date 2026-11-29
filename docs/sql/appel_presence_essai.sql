@@ -973,3 +973,8 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- et à chaque retour au premier plan (iPhone : le message direct pouvait se perdre). Formats reconnus : msg:<id> et msg:PSM|LDM:<vol> (message à partager),
 -- vol:/dec:<vol> (fiche du vol), tâche n° (fiche de la tâche), cargo:<vol>, cr:/rf: (comptes rendus, rapport financier), cmd / da:, sig, zon, mag (expression de besoin),
 -- dossier/depart/essai/equipe:<matricule> (fiche de l'agent) ; sinon la page indiquée.
+
+-- v165 (29/11/2026) : PSM / LDM des vols en escale (plusieurs destinations) : seule la partie NKC est retenue (msg-ingest v4 : partNKC, pmr/ssr/pax NKC,
+-- compartiments et détail hommes/femmes/enfants/bébés du tronçon NKC ; client : msgNkc pour l'image du PSM et l'IA du LDM).
+-- LDM : soutes chargées uniquement pour une autre destination signalées en observation (« vérification nécessaire ») ; ldm-ia v2 : modèle de message validé, lecture IATA corrigée
+-- (.PAX = par classe, BAG en kg). PSM sans PMR : pas de ligne « image jointe », partage du texte seul. AF530 du 29/11 corrigé (2 PMR NKC) et notification renvoyée.
