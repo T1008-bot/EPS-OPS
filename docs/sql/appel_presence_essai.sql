@@ -963,3 +963,8 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- v162 (29/11/2026) : planning Excel des congés — mise en page de référence validée par El Moustapha (version légèrement modifiée) :
 -- ligne d'espacement 5,4 pt, en-têtes 19,95 pt, lignes 18 pt, 4 lignes Manutention vides (M1, M1, M2, M3), largeurs de colonnes, sans note de bas de tableau.
 -- Modèle vierge : modeles/modele_planning_conges_AINO.xlsx. Forme par défaut de tout planning téléchargé, quelle que soit l'origine des congés (saisie, import, reprise).
+
+-- v163 (29/11/2026) : Tâches & planning (Vols) — statistiques du service déplacées en bas de la page.
+-- Messagerie : mise en page revue (ordinateur : liste + conversation sur la hauteur de l'écran ; téléphone : liste OU conversation avec bouton ←),
+-- plus de débordement horizontal, bulles avec retour à la ligne des liens, barre de saisie compacte avec marge de sécurité, panneau plein écran sous l'encoche ;
+-- champs en 16 px sur écran tactile (plus de zoom automatique d'iOS qui coupait l'écran).
