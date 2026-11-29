@@ -946,3 +946,6 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 
 -- v157 (29/11/2026) : rapport de shift Manutention — fret des LDM séparé arrivées / départs (colonne Fret du tableau, observation,
 -- 6e colonne des lignes Arrivées et Départs du formulaire Jotform si elle existe ; total dans Tonage Fret).
+
+-- v158 (29/11/2026) : page Congés — groupe « Encadrement » en tête (responsable des opérations, superviseurs principaux, superviseurs : service Encadrement… ou fonction),
+-- au lieu de leur équipe (Ismail Niass n'apparaît plus dans l'équipe 4, Sidi Mohamed Bouna Issa plus dans Manutention 1). Chefs d'équipe : restent dans leur équipe.
