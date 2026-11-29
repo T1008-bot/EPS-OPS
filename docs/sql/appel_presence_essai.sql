@@ -955,3 +955,7 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 
 -- v160 (29/11/2026) : planifier un congé — choix Régulier / Anticipé (conges.anticipe) et montant (conges.montant) proposé au prorata du salaire de base
 -- (salaire_base : 15 jours = moitié, 30 jours et plus = salaire complet), modifiable ; affichés dans la liste des congés.
+
+-- v161 (29/11/2026) : congés — import d'un planning (Excel/CSV, en-têtes Matricule / Nom / Du / Au, Validé et Paiement facultatifs ; aperçu avant import, doublons ignorés) ;
+-- planifier un congé : droit annuel de 30 jours, jours déjà pris dans l'année et jours restants affichés à la saisie du nom ;
+-- congé annuel plus court que le restant : seconde période « Planifier le restant » (ou « À planifier plus tard »).
