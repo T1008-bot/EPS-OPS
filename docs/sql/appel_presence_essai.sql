@@ -949,3 +949,6 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 
 -- v158 (29/11/2026) : page Congés — groupe « Encadrement » en tête (responsable des opérations, superviseurs principaux, superviseurs : service Encadrement… ou fonction),
 -- au lieu de leur équipe (Ismail Niass n'apparaît plus dans l'équipe 4, Sidi Mohamed Bouna Issa plus dans Manutention 1). Chefs d'équipe : restent dans leur équipe.
+
+-- v159 (29/11/2026) : page Messagerie & Alertes — la messagerie se dessine après l'affichage de la page (post) : elle restait vide pendant le chargement des alertes ;
+-- intitulés dans la page : « 💬 Messagerie » puis « 🔔 Alertes » (le titre de la page reste « Messagerie & Alertes »).

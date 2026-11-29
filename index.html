@@ -3850,9 +3850,11 @@ async function msgInit() {
   setInterval(() => { if (document.visibilityState == "visible") msgLoad(); }, 60000);
 }
 let ALH = false;
-V.msg = async () => { await msgLoad(); let k = 0; const go = () => $("#mpage") ? (msgBulle(), msgRender()) : ++k < 100 && setTimeout(go, 50); setTimeout(go, 0);
+V.msg = async () => { await msgLoad();
   let al = ""; if ((ACC[ME.role] || []).includes("alertes")) { ALH = true; try { al = await V.alertes(); } catch (e) { al = ""; } ALH = false; }
-  return head("Messagerie & Alertes", "Conversations d’abord, puis les alertes classées par urgence") + `<div class="card" style="padding:0;overflow:hidden"><div id="mpage" class="mpage"></div></div>` + (al ? `<h2 style="margin:16px 2px 0">🔔 Alertes</h2>` + al : ""); };
+  /* la messagerie se dessine une fois la page affichée (après le chargement des alertes) */
+  let k = 0; const go = () => $("#mpage") ? (msgBulle(), msgRender()) : ++k < 200 && setTimeout(go, 50); setTimeout(go, 0);
+  return head("💬 Messagerie", "Conversations individuelles et de groupe") + `<div class="card" style="padding:0;overflow:hidden"><div id="mpage" class="mpage"></div></div>` + (al ? `<h2 style="margin:16px 2px 0">🔔 Alertes</h2><div class="m" style="margin:0 2px">Classées par urgence</div>` + al : ""); };
 /* autorisation des notifications : demandée dès l'ouverture tant qu'elle n'est pas accordée */
 /* notification « PSM / LDM reçu » : ouvre directement le message à consulter et partager */
 async function msgRefOuvrir(ref) { const m = String(ref || "").match(/^msg:(\d+)$/); if (!m) return; const { data: x } = await sb.from("messages_vol").select("vol_id,type").eq("id", +m[1]).maybeSingle(); if (!x || !x.vol_id) return; ACT.msgchip({ dataset: { i: x.vol_id, g: x.type == "PSM" ? "PSM" : "LDM/CPM" } }); }
@@ -4400,7 +4402,7 @@ function sxCards(h, only, sauf) {
   return Object.keys(SXH).filter(k => sxHost(k) == h && (!only || only.includes(k)) && (!sauf || !sauf.includes(k))).map(k => { const o = SXOPEN.has(k); return `<section class="sx"><button class="sxh" data-a="sxgo" data-k="${k}">${ic(IC[k] ? k : "ir")}<span>${SXL[k] || P[k][1]}</span><i class="nbd" data-b="${k}"></i><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></section>`; }).join("");
 }
 function post(root) {
-  lab(root); if (root.querySelector("#sl")) sigList(); if (root.querySelector("#irl")) irList();
+  lab(root); if (root.querySelector("#sl")) sigList(); if (root.querySelector("#irl")) irList(); if (root.querySelector("#mpage") && !root.querySelector("#mpage").children.length) { try { msgBulle(); msgRender(); } catch (e) { } }
   if (NAVY) { const y = NAVY; NAVY = 0; setTimeout(() => scrollTo(0, y), 60); }
   root.querySelectorAll(".shd .dy.on").forEach(b => { const p = b.parentElement; p.scrollLeft = b.offsetLeft - p.clientWidth / 2 + b.offsetWidth / 2; }); setB();
 }
