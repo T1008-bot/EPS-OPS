@@ -943,3 +943,6 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- vol_est_cargo (DHL D0…, Swiftair WT/SWT, SET, SIV, DHK, DHX, BCS, FDX, UPS, ou numéro déjà vu dans un rapport cargo) ;
 -- cron cargo-rappels (h:07 et h:37) : tâche « Rapport Cargo — <vol> » à l'équipe Manutention de garde (échéance 09h le lendemain) + notification, close à réception du rapport ;
 -- modèle hebdomadaire rapport_cargo désactivé (remplacé). Rapport de shift : vols cargo comptés dans l'observation, fret des LDM → Tonage Fret.
+
+-- v157 (29/11/2026) : rapport de shift Manutention — fret des LDM séparé arrivées / départs (colonne Fret du tableau, observation,
+-- 6e colonne des lignes Arrivées et Départs du formulaire Jotform si elle existe ; total dans Tonage Fret).
