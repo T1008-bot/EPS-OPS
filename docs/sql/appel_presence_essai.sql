@@ -959,3 +959,7 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- v161 (29/11/2026) : congés — import d'un planning (Excel/CSV, en-têtes Matricule / Nom / Du / Au, Validé et Paiement facultatifs ; aperçu avant import, doublons ignorés) ;
 -- planifier un congé : droit annuel de 30 jours, jours déjà pris dans l'année et jours restants affichés à la saisie du nom ;
 -- congé annuel plus court que le restant : seconde période « Planifier le restant » (ou « À planifier plus tard »).
+
+-- v162 (29/11/2026) : planning Excel des congés — mise en page de référence validée par El Moustapha (version légèrement modifiée) :
+-- ligne d'espacement 5,4 pt, en-têtes 19,95 pt, lignes 18 pt, 4 lignes Manutention vides (M1, M1, M2, M3), largeurs de colonnes, sans note de bas de tableau.
+-- Modèle vierge : modeles/modele_planning_conges_AINO.xlsx. Forme par défaut de tout planning téléchargé, quelle que soit l'origine des congés (saisie, import, reprise).

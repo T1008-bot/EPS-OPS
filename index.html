@@ -5471,18 +5471,18 @@ Object.assign(ACT, {
 function cgXlsx(ExcelJS, P, logo) {
   const wb = new ExcelJS.Workbook(); wb.creator = "EPS OPS"; wb.created = new Date();
   const ws = wb.addWorksheet("Congés AINO " + P.court, { views: [{ showGridLines: false }], pageSetup: { paperSize: 9, orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: true, margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.6, header: 0.3, footer: 0.3 } }, headerFooter: { oddFooter: "&L&8EPS — El Baraka Prestations de Services&C&8Planning des congés AINO — " + P.mois + "&R&8Page &P / &N" } });
-  [13.5, 10.5, 32, 16, 8, 10, 10, 7, 8, 12].forEach((w, i) => ws.getColumn(i + 1).width = w);
+  [13.4, 10.4, 30.4, 15.2, 7.1, 9, 9, 6, 6.4, 9.1].forEach((w, i) => ws.getColumn(i + 1).width = w);
   const BL = "FF1F4E79", BC = "FFDCE6F1", ZB = "FFF5F8FC", GR = "FF1E7B34", th = { style: "thin", color: { argb: "FF8EA9C8" } }, md = { style: "medium", color: { argb: BL } };
   const F = (b = true, c) => ({ name: "Calibri", size: 11, bold: b, color: c ? { argb: c } : undefined }), C = { vertical: "middle", horizontal: "center", wrapText: true }, fill = c => ({ type: "pattern", pattern: "solid", fgColor: { argb: c } });
-  if (logo) { const id = wb.addImage({ buffer: logo, extension: "png" }); ws.addImage(id, { tl: { col: 0.1, row: 0.15 }, ext: { width: 230, height: 72 } }); }
-  ws.getRow(1).height = 62; ws.mergeCells(1, 5, 1, 10); const ed = ws.getCell(1, 5);
+  if (logo) { const id = wb.addImage({ buffer: logo, extension: "png" }); ws.addImage(id, { tl: { col: 0.1, row: 0.1 }, ext: { width: 190, height: 60 } }); }
+  ws.getRow(1).height = 46.2; ws.getRow(2).height = 5.4; ws.mergeCells(1, 5, 1, 10); const ed = ws.getCell(1, 5);
   ed.value = "Édité le " + new Date().toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" }) + " — EPS OPS"; ed.font = { name: "Calibri", size: 9, italic: true, color: { argb: "FF6B7A90" } }; ed.alignment = { vertical: "bottom", horizontal: "right" };
   const box = (r1, r2, c1, c2) => { for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) { const x = ws.getCell(r, c); x.border = { top: r == r1 ? md : th, bottom: r == r2 ? md : th, left: c == c1 ? md : th, right: c == c2 ? md : th }; } };
   let r = 3;
   const section = (titre, S, vides) => {
     ws.mergeCells(r, 2, r, 10); const t = ws.getCell(r, 2); t.value = titre; t.font = { name: "Calibri", size: 12, bold: true, color: { argb: "FFFFFFFF" } }; t.alignment = C; t.fill = fill(BL); box(r, r, 2, 10); ws.getRow(r).height = 24; r++;
     ["Matricule", "Nom de l’agent", "Fonction", "Équipe", "Du", "Au", "Jours", "Validé", "Paiement"].forEach((h, i) => { const x = ws.getCell(r, i + 2); x.value = h; x.font = F(true, BL); x.alignment = C; x.fill = fill(BC); });
-    box(r, r, 2, 10); ws.getRow(r).height = 20; r++; const d0 = r; let tot = 0, k = 0;
+    box(r, r, 2, 10); ws.getRow(r).height = 19.95; r++; const d0 = r; let tot = 0, k = 0;
     [["Encadrement", S.filter(x => x.enc), [{}]], ["Agents", S.filter(x => !x.enc), vides]].forEach(([g, L, vd]) => {
       if (!L.length) L = vd; const g0 = r;
       L.forEach(x => { const R = ws.getRow(r); R.height = 18; const z = k++ % 2 ? fill(ZB) : undefined; tot += +x.jours || 0;
@@ -5492,11 +5492,10 @@ function cgXlsx(ExcelJS, P, logo) {
     });
     const R = ws.getRow(r); R.height = 18; ws.mergeCells(r, 2, r, 7); const tl = ws.getCell(r, 2); tl.value = "Total des jours de congé"; tl.font = F(true, BL); tl.alignment = { vertical: "middle", horizontal: "right", indent: 1 };
     const tc = ws.getCell(r, 8); tc.value = tot || null; tc.font = F(true, BL); tc.alignment = C; for (let c = 2; c <= 10; c++) ws.getCell(r, c).fill = fill(BC);
-    box(d0, r, 2, 10); r += 2;
+    box(d0, r, 2, 10); ws.getRow(r + 1).height = 15; r += 2;
   };
-  section(`Planning des congés annuels — Manutention bagages (AINO) — ${P.mois}`, P.man, [["M1"], ["M1"], ["M2"], ["M2"], ["M3"], ["M3"]].map(([e]) => ({ fonc: "Agent Manut", eq: e })));
+  section(`Planning des congés annuels — Manutention bagages (AINO) — ${P.mois}`, P.man, [["M1"], ["M1"], ["M2"], ["M3"]].map(([e]) => ({ fonc: "Agent Manut", eq: e })));
   section(`Planning des congés annuels — Nettoyage (AINO) — ${P.mois}`, P.net, [{ fonc: "Agent Nett" }]);
-  ws.getCell(r, 2).value = "Jours calculés automatiquement, du premier au dernier jour inclus."; ws.getCell(r, 2).font = { name: "Calibri", size: 9, italic: true, color: { argb: "FF6B7A90" } };
   return wb;
 }
 const EJS = "https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js";
