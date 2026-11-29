@@ -988,3 +988,5 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 
 -- v168 (29/11/2026) : page publique Programme de vol (vols.html) — suivi en direct via la fonction en lecture seule public.vols_live_public() (anon),
 -- carte « En l'air » repliable (nombre de vols, compagnies), tirer vers le bas pour actualiser, pastilles jour / date / nombre de vols.
+
+-- v169 (29/11/2026) : page Programme de vol — accueil sur « Journée 00h–24h », dernière vue reprise pendant la session (sessionStorage).

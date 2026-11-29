@@ -316,7 +316,9 @@ function vregData(DATA) {
 
 const E = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const dmy = d => { d = new Date(d); return p2(d.getUTCDate()) + "/" + p2(d.getUTCMonth() + 1); };
-let R = null, GEN = null, VRJ = 0, VRW = "semj", /* la page s'ouvre sur la semaine */ VRWM = false, VRF = "T", TRI = "creneau", LAST = null;
+/* accueil : vols sur 24 h (journée 00h–24h) ; la dernière vue ouverte est reprise tant que l'application n'a pas été fermée complètement (mémoire de session) */
+const VSS = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) { return null; } };
+let R = null, GEN = null, VRJ = +(VSS("pv_j") || 0), VRW = VSS("pv_w") || "jour", VRWM = false, VRF = "T", TRI = "creneau", LAST = null;
 try { TRI = localStorage.getItem("pv_tri") || "creneau"; } catch (e) { }
 function vTimeline(L, w0, w1, nowA) {
   const span = w1 - w0, P = a => (Math.max(0, Math.min(span, a - w0)) / span * 100).toFixed(2) + "%";
@@ -364,6 +366,7 @@ document.addEventListener("click", e => {
   else if (b.dataset.w) VRW = b.dataset.w; else if (b.dataset.more) VRWM = true; else if (b.dataset.f) VRF = b.dataset.f; else if (b.dataset.qf) VQF = b.dataset.qf;
   else if (b.id == "cp") { const L = vGroup(LAST.its, "heure")[0][1], n = L.length, T = [`Vols réguliers NKC — ${LAST.lab} du ${JSEML[LAST.d.getUTCDay()]} ${dmy(LAST.d)} (${n} vols)`, "Programme indicatif (heures prévues), sous réserve de changements.", ""]; L.forEach(x => T.push(`${x.typ == "R" ? (x.e1 ? "≈" : "") + hhm(x.a0 % 1440) + " → " + (x.e2 ? "≈" : "") + hhm(x.a1 % 1440) : ((x.e1 || x.e2) ? "≈" : "") + hhm(x.a0 % 1440)}  ${vLab(x)}  ${{ R: "Rotation", A: "Arrivée", D: "Départ" }[x.typ]}  ${x.route}`)); navigator.clipboard.writeText(T.join("\n")).then(() => b.textContent = "✓ Copié", () => b.textContent = "Copie impossible"); return; }
   else return;
+  VSS("pv_w", VRW); VSS("pv_j", String(VRJ));
   render();
 });
 document.addEventListener("change", e => { if (e.target.id == "tri") { TRI = e.target.value; try { localStorage.setItem("pv_tri", TRI); } catch (x) { } render(); } });
