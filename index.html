@@ -3108,8 +3108,9 @@ async function ntInit() {
   await ntCount();
   sb.channel("notif").on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: "user_id=eq." + ME.id }, p => { NTU++; setB(); toast((p.new.titre || "Nouvelle notification")); }).subscribe();
   try { if (pushOK() && Notification.permission == "granted") await pushSub(); } catch (e) { }
-  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", async e => { const d = e.data || {}; if (d.id) { await sb.from("notifications").update({ lu: true }).eq("id", d.id); ntCount(); } if (d.id) ntRef(d.id); else if (d.nav && P[d.nav]) navGo(d.nav); });
-  const qn = new URLSearchParams(location.search).get("n"); if (qn) { await sb.from("notifications").update({ lu: true }).eq("id", +qn); ntCount(); setTimeout(() => ntRef(+qn), 800); try { history.replaceState(null, "", location.pathname); } catch (e) { } }
+  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if ((e.data || {}).nav !== undefined || (e.data || {}).id) ntAttente(); });
+  const qn = new URLSearchParams(location.search).get("n"); if (qn) { try { const c = await caches.open("eps-nav"); await c.put("/__nav", new Response(JSON.stringify({ id: +qn, t: Date.now() }))); } catch (e) { } try { history.replaceState(null, "", location.pathname); } catch (e) { } }
+  setTimeout(ntAttente, 600);
   if (location.search) history.replaceState(null, "", "/");
   try { if (pushOK() && Notification.permission == "default" && !localStorage.getItem("ntp")) { localStorage.setItem("ntp", "1"); setTimeout(() => toast("Activez les notifications push : ⚙️ Réglages → Notifications"), 2500); } } catch (e) { }
 }
@@ -3864,19 +3865,31 @@ V.msg = async () => { await msgLoad();
   let k = 0; const go = () => $("#mpage") ? (msgBulle(), msgRender()) : ++k < 200 && setTimeout(go, 50); setTimeout(go, 0);
   return head("💬 Messagerie", "Conversations individuelles et de groupe") + `<div class="card" style="padding:0;overflow:hidden"><div id="mpage" class="mpage"></div></div>` + (al ? `<h2 style="margin:16px 2px 0">🔔 Alertes</h2><div class="m" style="margin:0 2px">Classées par urgence</div>` + al : ""); };
 /* autorisation des notifications : demandée dès l'ouverture tant qu'elle n'est pas accordée */
-/* notification « PSM / LDM reçu » : ouvre directement le message à consulter et partager */
-async function msgRefOuvrir(ref) { const m = String(ref || "").match(/^msg:(\d+)$/); if (!m) return; const { data: x } = await sb.from("messages_vol").select("vol_id,type").eq("id", +m[1]).maybeSingle(); if (!x || !x.vol_id) return; ACT.msgchip({ dataset: { i: x.vol_id, g: x.type == "PSM" ? "PSM" : "LDM/CPM" } }); }
-/* ouverture d'une notification : la page indiquée, puis l'élément concerné (message de vol, signalement, demande, compte rendu…) */
-async function ntOuvrir(n) { if (!n) return; const r = String(n.ref || ""), ok = (ACC[ME.role] || []).includes(n.lien) || n.lien == "msg";
-  try { if (/^msg:\d+$/.test(r)) return msgRefOuvrir(r);
-    if (n.lien && ok && NAV != n.lien) await navGo(n.lien);
+/* ouverture d'une notification : la page indiquée, puis directement l'élément concerné */
+const UUIDR = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+async function msgRefOuvrir(ref) { const r = String(ref || ""); let m = r.match(new RegExp("^msg:(PSM|LDM|CPM):(" + UUIDR + ")$", "i"));
+  if (m) return ACT.msgchip({ dataset: { i: m[2], g: m[1].toUpperCase() == "PSM" ? "PSM" : "LDM/CPM" } });
+  m = r.match(new RegExp("^msg:(" + UUIDR + "|\\d+)$", "i")); if (!m) return; const { data: x } = await sb.from("messages_vol").select("vol_id,type").eq("id", m[1]).maybeSingle(); if (!x || !x.vol_id) return; ACT.msgchip({ dataset: { i: x.vol_id, g: x.type == "PSM" ? "PSM" : "LDM/CPM" } }); }
+async function ntOuvrir(n) { if (!n) return; const r = String(n.ref || ""), L = n.lien || "", ok = (ACC[ME.role] || []).includes(L) || ["msg", "alertes"].includes(L);
+  try { if (/^msg:/i.test(r) && L != "msg") return msgRefOuvrir(r);
+    let m;
+    if ((m = r.match(new RegExp("^(vol|dec):(" + UUIDR + ")")))) { if ((ACC[ME.role] || []).includes("vols") && NAV != "vols") await navGo("vols"); return ACT.volfiche({ dataset: { i: m[2] } }); }
+    if (L && ok && NAV != L) await navGo(L);
+    if (L == "tach" && /^\d+$/.test(r)) return ACT.tfiche({ dataset: { i: r } });
+    if ((m = r.match(/^cargo:(.+)$/))) { const { data: t } = await sb.from("taches").select("id").eq("modele", "cargo:" + m[1]).maybeSingle(); if (t) return ACT.tfiche({ dataset: { i: t.id } }); return; }
     if (/^cr:\d+$/.test(r)) return crOpen(+r.slice(3));
-    if (n.lien == "mag" && r) return besoinOuvrir(r);
-    if (n.lien == "sig" && /^\d+$/.test(r)) return sigF(+r);
-    if (n.lien == "zon" && /^\d+$/.test(r) && ACT.zso) return ACT.zso({ dataset: { i: r } });
-    if (n.lien == "cmd" && /^\d+$/.test(r)) { await cmLoad().catch(() => { }); return ACT.cmo({ dataset: { i: r } }); }
+    if (/^rf:\d+$/.test(r)) return crOpen(+r.slice(3), "rapports_financiers");
+    if (L == "mag" && r && !/^(seuil|bilanbm|seuils_aino)/.test(r)) return besoinOuvrir(r);
+    if (L == "sig" && /^\d+$/.test(r)) return sigF(+r);
+    if (L == "zon" && /^\d+$/.test(r) && ACT.zso) return ACT.zso({ dataset: { i: r } });
+    if (L == "cmd" && (m = r.match(/^(?:da:)?(\d+)$/))) { await cmLoad().catch(() => { }); return ACT.cmo({ dataset: { i: m[1] } }); }
+    if ((m = r.match(/^(dossier|depart|depart-eq|essai|essaid|equipe):(\d+[A-Z]?)/))) return ACT.fiche({ dataset: { m: m[2] } });
   } catch (e) { } }
 async function ntRef(id) { try { const { data: n } = await sb.from("notifications").select("lien,ref").eq("id", id).maybeSingle(); if (n) await ntOuvrir(n); } catch (e) { } }
+/* toucher une notification système : le service worker dépose la demande ; l'application la lit au démarrage ou au retour au premier plan */
+async function ntAttente() { try { if (!("caches" in window) || !ME) return; const c = await caches.open("eps-nav"), r = await c.match("/__nav"); if (!r) return; await c.delete("/__nav"); const d = await r.json(); if (!d || Date.now() - (d.t || 0) > 10 * 60e3) return;
+    if (d.id) { await sb.from("notifications").update({ lu: true }).eq("id", d.id); ntCount(); await ntRef(d.id); } else if (d.lien && P[d.lien]) navGo(d.lien); } catch (e) { } }
+addEventListener("visibilitychange", () => { if (document.visibilityState == "visible") setTimeout(ntAttente, 150); });
 function ntDemande() {
   if (!ME) return; let deja = false; try { deja = sessionStorage.getItem("ntd") == "1"; } catch (e) { }
   if (deja) return; try { sessionStorage.setItem("ntd", "1"); } catch (e) { }

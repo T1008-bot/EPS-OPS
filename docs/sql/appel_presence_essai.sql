@@ -968,3 +968,8 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- Messagerie : mise en page revue (ordinateur : liste + conversation sur la hauteur de l'écran ; téléphone : liste OU conversation avec bouton ←),
 -- plus de débordement horizontal, bulles avec retour à la ligne des liens, barre de saisie compacte avec marge de sécurité, panneau plein écran sous l'encoche ;
 -- champs en 16 px sur écran tactile (plus de zoom automatique d'iOS qui coupait l'écran).
+
+-- v164 (29/11/2026) : notifications — ouverture directe fiabilisée. Le service worker dépose la demande (cache « eps-nav ») ; l'application la lit au démarrage
+-- et à chaque retour au premier plan (iPhone : le message direct pouvait se perdre). Formats reconnus : msg:<id> et msg:PSM|LDM:<vol> (message à partager),
+-- vol:/dec:<vol> (fiche du vol), tâche n° (fiche de la tâche), cargo:<vol>, cr:/rf: (comptes rendus, rapport financier), cmd / da:, sig, zon, mag (expression de besoin),
+-- dossier/depart/essai/equipe:<matricule> (fiche de l'agent) ; sinon la page indiquée.
