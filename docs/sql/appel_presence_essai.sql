@@ -986,6 +986,10 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- bagages (pcs / kg), fret, poste, répartition par soute, total, remarques NKC, observations de soutes d'une autre destination. Partie NKC uniquement pour les escales
 -- (msgNkc : remarques SI des autres destinations retirées). Remplace « voir le LDM intégral vérifié » ; l'IA ldm-ia n'est plus appelée.
 
--- v168 (29/11/2026) : arrivée / départ (accueil) — choix « Maintenant » ou « Autre heure » ; prendre_service(p_type, p_lat, p_lon, p_prec, p_le) :
+-- v168 (29/11/2026) : page publique Programme de vol (vols.html) — suivi en direct via la fonction en lecture seule public.vols_live_public() (anon),
+-- carte « En l'air » repliable (nombre de vols, compagnies), tirer vers le bas pour actualiser, pastilles jour / date / nombre de vols.
+
+-- v169 (29/11/2026) : page Programme de vol — accueil sur « Journée 00h–24h », dernière vue reprise pendant la session (sessionStorage).
+-- v170 (29/11/2026) : arrivée / départ (accueil) — choix « Maintenant » ou « Autre heure » ; prendre_service(p_type, p_lat, p_lon, p_prec, p_le) :
 -- heure déclarée (24 h max, pas dans le futur) enregistrée dans le, heure réelle dans saisi_le, heure_saisie = vrai, sans position.
 -- Articles hors liste : libellé « ➕ Article ajouté » (inventaire, entrées/sorties, expression de besoin) ; article_ajouter : visible pour la Manutention (pour_manutention).
