@@ -978,3 +978,6 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- compartiments et détail hommes/femmes/enfants/bébés du tronçon NKC ; client : msgNkc pour l'image du PSM et l'IA du LDM).
 -- LDM : soutes chargées uniquement pour une autre destination signalées en observation (« vérification nécessaire ») ; ldm-ia v2 : modèle de message validé, lecture IATA corrigée
 -- (.PAX = par classe, BAG en kg). PSM sans PMR : pas de ligne « image jointe », partage du texte seul. AF530 du 29/11 corrigé (2 PMR NKC) et notification renvoyée.
+
+-- v166 (29/11/2026) : PSM — une destination sans passager (« -NKC NIL ») est reconnue : TK597 du 29/11 affichait 3 PMR (passagers de Banjul BJL) au lieu de 0 pour NKC.
+-- msg-ingest v5 + msgNkc ; TK0597 (PSM) et TK597 (LDM) du 29/11 réanalysés (NKC : 0 PMR ; LDM : 42 passagers, soute 3 = 1046 kg).

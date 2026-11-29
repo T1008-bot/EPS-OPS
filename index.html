@@ -594,7 +594,7 @@ const waMsg = (k, v, L) => { const d = new Date(v.heure_estimee || v.heure_reell
   else l.push(`Répartition du chargement : voir le ${k} intégral vérifié.`);
   return l.join("\n"); };
 /* vol en escale avec une autre destination : seule la partie Nouakchott (NKC) est gardée pour le partage */
-function msgNkc(type, brut) { const L = String(brut || "").replace(/\r/g, "").split("\n"), U = l => l.trim().toUpperCase(), isD = type == "PSM" ? l => /^-[A-Z]{3}\s+\d+PAX/.test(U(l)) : l => /^-[A-Z]{3}\./.test(U(l)), estN = type == "PSM" ? l => U(l).startsWith("-NKC ") : l => U(l).startsWith("-NKC.");
+function msgNkc(type, brut) { const L = String(brut || "").replace(/\r/g, "").split("\n"), U = l => l.trim().toUpperCase(), isD = type == "PSM" ? l => /^-[A-Z]{3}\s+(\d+PAX|NIL)\b/.test(U(l)) : l => /^-[A-Z]{3}\./.test(U(l)), estN = type == "PSM" ? l => U(l).startsWith("-NKC ") : l => U(l).startsWith("-NKC.");
   const D = L.filter(isD); if (D.length < 2 || !D.some(estN)) return String(brut || ""); let g = true, vu = false; const o = [];
   L.forEach(l => { const u = U(l); if (isD(l)) { g = estN(l); vu = true; if (g) o.push(l); return; } if (type != "PSM" && /^SI\s+[A-Z]{3}\b/.test(u)) { if (u.startsWith("SI NKC")) o.push(l); return; } if (/^ENDPSM/.test(u)) { o.push(l); return; } if (!vu || g) o.push(l); }); return o.join("\n"); }
 /* LDM : soutes chargées uniquement pour une autre destination (à signaler, vérification nécessaire) */

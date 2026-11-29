@@ -19,11 +19,11 @@ function partNKC(type: string, lines: string[]) {
     return out;
   }
   if (type == "PSM") {
-    const dests = lines.filter((l) => /^-[A-Z]{3}\s+\d+PAX/.test(U(l)));
+    const dests = lines.filter((l) => /^-[A-Z]{3}\s+(\d+PAX|NIL)\b/.test(U(l)));
     if (dests.length < 2 || !dests.some((l) => U(l).startsWith("-" + ICI + " "))) return null;
     const out: string[] = []; let garde = true, vu = false;
     for (const l of lines) { const u = U(l);
-      if (/^-[A-Z]{3}\s+\d+PAX/.test(u)) { garde = u.startsWith("-" + ICI + " "); vu = true; if (garde) out.push(l); continue; }
+      if (/^-[A-Z]{3}\s+(\d+PAX|NIL)\b/.test(u)) { garde = u.startsWith("-" + ICI + " "); vu = true; if (garde) out.push(l); continue; }
       if (/^ENDPSM/.test(u)) { out.push(l); continue; }
       if (!vu || garde) out.push(l); }
     return out;
