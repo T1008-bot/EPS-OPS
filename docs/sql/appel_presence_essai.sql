@@ -985,3 +985,6 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- v167 (29/11/2026) : LDM / CPM — message complet rédigé par l'application (ldmTexte), sans IA, selon le modèle validé : avion, équipage, passagers (h/f/e/b, par classe),
 -- bagages (pcs / kg), fret, poste, répartition par soute, total, remarques NKC, observations de soutes d'une autre destination. Partie NKC uniquement pour les escales
 -- (msgNkc : remarques SI des autres destinations retirées). Remplace « voir le LDM intégral vérifié » ; l'IA ldm-ia n'est plus appelée.
+
+-- v168 (29/11/2026) : page publique Programme de vol (vols.html) — suivi en direct via la fonction en lecture seule public.vols_live_public() (anon),
+-- carte « En l'air » repliable (nombre de vols, compagnies), tirer vers le bas pour actualiser, pastilles jour / date / nombre de vols.
