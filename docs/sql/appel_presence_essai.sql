@@ -1027,3 +1027,8 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- Ismail Niass (1101) : rôle superviseur_principal (poste Superviseur Nettoyage conservé) ; ids_equipe le garde destinataire des équipes de nettoyage.
 -- Délégation des demandes d'explication : « Ressources humaines » (Ndeye, Mame Fatou, Anna, Abderahmane notifiés et habilités), son superviseur,
 -- son chef d'équipe, Autre = superviseurs principaux + superviseurs et chefs d'équipe du service de l'agent ; plus de direction dans la liste (de_creer).
+-- v180 (30/11/2026) : tâches spéciales (taches.speciale, individuelle, spec_groupe, fiche, fiche_val, compte_rendu).
+-- Création (responsable, directeur et coordinateur des opérations) : ＋ Tâche → Régulière / ⭐ Spéciale ; dictée → fonction tache-ia (mode rediger :
+-- titre, consigne, catégorie libre, échéance, fiche compteur / état / oui-non / nombre / texte) ; individuelle = une copie par personne (tache_speciale_creer).
+-- Remplissage : boutons − / ＋, total calculé, enregistrement automatique (tache_speciale_saisir), Terminer → compte rendu IA en arrière-plan (tache_speciale_cr).
+-- Mon profil : « ⭐ Mes tâches spéciales » et « ⭐ Tâches spéciales envoyées » (comparaison des fiches côte à côte).
