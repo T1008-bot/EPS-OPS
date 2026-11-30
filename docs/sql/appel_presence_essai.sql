@@ -1035,3 +1035,6 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- v181 (30/11/2026) : ouverture des notifications fiabilisée : lecture unique (plus de double lecture concurrente qui effaçait la demande),
 -- attente de la connexion et de la fin du démarrage avant d'ouvrir, demande effacée seulement au traitement, validité 30 min,
 -- relecture sur focus / pageshow / visibilitychange ; service worker : repli openWindow si le premier plan est refusé ; page ouverte même si l'élément échoue.
+-- v182 (30/11/2026) : fiche des tâches spéciales — option « nr » (recensement : en service · hors service, sans réparation ni 🔧).
+-- Données : tâches 71381 / 71382 / 71383 (recensement) : retrait de la charge des batteries ; ajout du nombre de batteries des aspirateurs à dos
+-- et des aspirateurs à main (poche) ; autolaveuses AL 1 / AL 2 « RDC » ; aucune quantité attendue (recensement de base).
