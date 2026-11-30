@@ -1011,3 +1011,9 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- Thème anniversaire personnel (palette anniv, confettis) : visible uniquement par la personne connectée le jour de son anniversaire (mes_infos_lire).
 -- Base des informations personnelles : agents / personnel_admin + tel2, tel3, email, email2, date_embauche déclarée (embauche_declaree), contact_urgence ;
 -- RPC mon_dossier, mes_infos, mes_infos_lire, mes_docs_ajouter, parcours_depart_reprise (type « reprise »), agent_tels ; table dossier_admin (direction sans fiche agent).
+-- v175 (30/11/2026) : thème anniversaire aux couleurs EPS (vert et or, confettis sans rouge ni rose).
+-- Mon profil › « 📇 Mes informations » (page séparée, ← Retour) : numéro de connexion verrouillé (« Téléphone pro » pour superviseurs principaux,
+-- administration et lignes 28 58 28…, sinon « Téléphone principal »), pastilles ＋ numéro / ＋ e-mail / ＋ contact (2e puis 3e numéro),
+-- appel et WhatsApp sur chaque numéro, dates (embauche « déclarée »), départ puis reprise (case à cocher), pièces photo ou PDF téléchargeables.
+-- Fiche agent : bloc Coordonnées (numéros, e-mails, contacts d'urgence) ; ＋ numéro pour l'encadrement (RH, direction, responsable des opérations).
+-- Base : agents / personnel_admin.contact_urgence2 ; mes_infos_lire renvoie tel_login et role.
