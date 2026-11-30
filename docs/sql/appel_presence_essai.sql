@@ -1022,3 +1022,8 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- Données : fiche de El Moustapha Ahmed Dedda (ADM-7) remplie à sa demande (coordonnées, naissance, embauche 01/05/2024, promotions 01/2025 et 08/2025).
 -- v177 (30/11/2026) : thème anniversaire aux couleurs EPS : bleu foncé, bleu clair et blanc (palette anniv, confettis).
 -- v178 (30/11/2026) : bandeau d’anniversaire variante A validée (bleus EPS → turquoise, petites étoiles scintillantes éparpillées, fanions, ballons, liseré or, confettis bleus/turquoise/or/blanc).
+-- v179 (30/11/2026) : Réglages › Thème : 4e option « 🎉 Occasion » (responsable des opérations seul) → planification des occasions ;
+-- l'anniversaire devient une occasion modifiable (occasions.k = 'anniversaire' : titre avec {PRENOM}, sous-titre, actif, confettis).
+-- Ismail Niass (1101) : rôle superviseur_principal (poste Superviseur Nettoyage conservé) ; ids_equipe le garde destinataire des équipes de nettoyage.
+-- Délégation des demandes d'explication : « Ressources humaines » (Ndeye, Mame Fatou, Anna, Abderahmane notifiés et habilités), son superviseur,
+-- son chef d'équipe, Autre = superviseurs principaux + superviseurs et chefs d'équipe du service de l'agent ; plus de direction dans la liste (de_creer).
