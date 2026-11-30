@@ -1007,3 +1007,7 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- v173 (30/11/2026) : nomenclature « Équipe » au lieu de « Groupe » à l'affichage (fiche agent, Situations à suivre, rapports reçus) ;
 -- « Groupe N » reste une clé interne. Agent sans équipe chiffrée → « Équipe à préciser ».
 -- Données : 1128 Mamadou Amadou Sy « Manutention (rotatif) » → Manutention 2 (rapports Jotform M2 du 26/11 et 29/11), tracé dans parcours_agent.
+-- v174 (30/11/2026) : 1128 remis en « Manutention (rotatif) » (chef d'équipe du fret) ; affichage « Rotatifs » au lieu de « Équipe à préciser ».
+-- Thème anniversaire personnel (palette anniv, confettis) : visible uniquement par la personne connectée le jour de son anniversaire (mes_infos_lire).
+-- Base des informations personnelles : agents / personnel_admin + tel2, tel3, email, email2, date_embauche déclarée (embauche_declaree), contact_urgence ;
+-- RPC mon_dossier, mes_infos, mes_infos_lire, mes_docs_ajouter, parcours_depart_reprise (type « reprise »), agent_tels ; table dossier_admin (direction sans fiche agent).
