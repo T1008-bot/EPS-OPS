@@ -1017,3 +1017,6 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- appel et WhatsApp sur chaque numéro, dates (embauche « déclarée »), départ puis reprise (case à cocher), pièces photo ou PDF téléchargeables.
 -- Fiche agent : bloc Coordonnées (numéros, e-mails, contacts d'urgence) ; ＋ numéro pour l'encadrement (RH, direction, responsable des opérations).
 -- Base : agents / personnel_admin.contact_urgence2 ; mes_infos_lire renvoie tel_login et role.
+-- v176 (30/11/2026) : Mes informations — libellé choisi pour chaque numéro et e-mail (libelles jsonb : Numéro personnel, E-mail professionnel…),
+-- 3e e-mail (email3), parcours affiché (embauche, promotions, départs/reprises) ; dossier_admin accepte embauche / promotion.
+-- Données : fiche de El Moustapha Ahmed Dedda (ADM-7) remplie à sa demande (coordonnées, naissance, embauche 01/05/2024, promotions 01/2025 et 08/2025).
