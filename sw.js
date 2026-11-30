@@ -1,6 +1,6 @@
 self.addEventListener("install",e=>self.skipWaiting());
 self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));
-const C="eps-ops-v180";
+const C="eps-ops-v181";
 const CDN="eps-cdn-1"; /* bibliothèques versionnées : conservées d'une version de l'app à l'autre */
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!=C&&k!=CDN&&k!="eps-nav").map(k=>caches.delete(k))))));
 self.addEventListener("fetch",e=>{
@@ -25,7 +25,7 @@ self.addEventListener("notificationclick",e=>{
   const u="/"+(q.length?"?"+q.join("&"):"");
   /* la demande est déposée en cache : l'application l'ouvre au démarrage ou dès son retour au premier plan (fiable sur iPhone) */
   e.waitUntil(caches.open("eps-nav").then(c=>c.put("/__nav",new Response(JSON.stringify({lien:d.lien||"",id:d.id||null,t:Date.now()})))).catch(()=>{}).then(()=>self.clients.matchAll({type:"window",includeUncontrolled:true})).then(cs=>{
-    for(const c of cs){if("focus" in c){c.postMessage({nav:d.lien,id:d.id});return c.focus();}}
+    for(const c of cs){if("focus" in c){try{c.postMessage({nav:d.lien,id:d.id});}catch(x){}return c.focus().catch(()=>self.clients.openWindow(u));}}
     return self.clients.openWindow(u);
   }));
 });

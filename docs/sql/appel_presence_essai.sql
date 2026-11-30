@@ -1032,3 +1032,6 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- titre, consigne, catégorie libre, échéance, fiche compteur / état / oui-non / nombre / texte) ; individuelle = une copie par personne (tache_speciale_creer).
 -- Remplissage : boutons − / ＋, total calculé, enregistrement automatique (tache_speciale_saisir), Terminer → compte rendu IA en arrière-plan (tache_speciale_cr).
 -- Mon profil : « ⭐ Mes tâches spéciales » et « ⭐ Tâches spéciales envoyées » (comparaison des fiches côte à côte).
+-- v181 (30/11/2026) : ouverture des notifications fiabilisée : lecture unique (plus de double lecture concurrente qui effaçait la demande),
+-- attente de la connexion et de la fin du démarrage avant d'ouvrir, demande effacée seulement au traitement, validité 30 min,
+-- relecture sur focus / pageshow / visibilitychange ; service worker : repli openWindow si le premier plan est refusé ; page ouverte même si l'élément échoue.

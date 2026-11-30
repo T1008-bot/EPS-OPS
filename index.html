@@ -3947,11 +3947,20 @@ async function ntOuvrir(n) { if (!n) return; const r = String(n.ref || ""), L = 
     if (L == "zon" && /^\d+$/.test(r) && ACT.zso) return ACT.zso({ dataset: { i: r } });
     if (L == "cmd" && (m = r.match(/^(?:da:)?(\d+)$/))) { await cmLoad().catch(() => { }); return ACT.cmo({ dataset: { i: m[1] } }); }
     if ((m = r.match(/^(dossier|depart|depart-eq|essai|essaid|equipe):(\d+[A-Z]?)/))) return ACT.fiche({ dataset: { m: m[2] } });
-  } catch (e) { } }
+  } catch (e) { console.warn("ouverture notification", e); if (L && ok && NAV != L) try { await navGo(L); } catch (x) { } } }
 async function ntRef(id) { try { const { data: n } = await sb.from("notifications").select("lien,ref").eq("id", id).maybeSingle(); if (n) await ntOuvrir(n); } catch (e) { } }
 /* toucher une notification système : le service worker dépose la demande ; l'application la lit au démarrage ou au retour au premier plan */
-async function ntAttente() { try { if (!("caches" in window) || !ME) return; const c = await caches.open("eps-nav"), r = await c.match("/__nav"); if (!r) return; await c.delete("/__nav"); const d = await r.json(); if (!d || Date.now() - (d.t || 0) > 10 * 60e3) return;
-    if (d.id) { await sb.from("notifications").update({ lu: true }).eq("id", d.id); ntCount(); await ntRef(d.id); } else if (d.lien && P[d.lien]) navGo(d.lien); } catch (e) { } }
+/* une seule lecture à la fois ; attend la fin du démarrage ; ne perd jamais la demande (effacée seulement une fois traitée) */
+let NTA = null, NTF = 0;
+function ntAttente() { if (NTA) { NTA.then(() => setTimeout(ntAttente, 50)); return NTA; } NTA = ntAttente0().finally(() => { NTA = null; }); return NTA; }
+async function ntAttente0() { try { if (!("caches" in window)) return; const c = await caches.open("eps-nav"), r = await c.match("/__nav"); if (!r) return; const d = await r.clone().json().catch(() => null);
+    if (!d || Date.now() - (d.t || 0) > 30 * 60e3) { await c.delete("/__nav"); return; }
+    for (let k = 0; k < 100 && (!ME || !UID); k++) await new Promise(o => setTimeout(o, 200)); if (!ME) return;
+    await BOOT.catch(() => { }); await new Promise(o => setTimeout(o, 250));
+    const cle = (d.id || "") + ":" + d.t; if (cle == NTF) { await c.delete("/__nav"); return; } NTF = cle; await c.delete("/__nav");
+    if (d.id) { sb.from("notifications").update({ lu: true }).eq("id", d.id).then(() => ntCount(), () => { }); const { data: n } = await sb.from("notifications").select("lien,ref").eq("id", d.id).maybeSingle(); if (n) await ntOuvrir(n); else if (d.lien && P[d.lien]) await navGo(d.lien); }
+    else if (d.lien && P[d.lien]) await navGo(d.lien); } catch (e) { console.warn("notification", e); } }
+addEventListener("focus", () => setTimeout(ntAttente, 150)); addEventListener("pageshow", () => setTimeout(ntAttente, 150));
 addEventListener("visibilitychange", () => { if (document.visibilityState == "visible") setTimeout(ntAttente, 150); });
 function ntDemande() {
   if (!ME) return; let deja = false; try { deja = sessionStorage.getItem("ntd") == "1"; } catch (e) { }
