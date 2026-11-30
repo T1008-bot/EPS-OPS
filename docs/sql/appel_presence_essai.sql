@@ -1004,3 +1004,6 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- v172 (30/11/2026) : Suivi présence › Situations à suivre — cartes cliquables : « Agents listés » (explication du critère, enlève le filtre de suivi),
 -- « À traiter » (suivi non régularisé), « Régularisés » ; « Abs. non justifiées » ouvre une page séparée (← Retour) listant chaque absence
 -- par shift, filtres Dernier shift / 3 derniers jours / Dernière semaine / 30 jours (filtres service et groupe repris).
+-- v173 (30/11/2026) : nomenclature « Équipe » au lieu de « Groupe » à l'affichage (fiche agent, Situations à suivre, rapports reçus) ;
+-- « Groupe N » reste une clé interne. Agent sans équipe chiffrée → « Équipe à préciser ».
+-- Données : 1128 Mamadou Amadou Sy « Manutention (rotatif) » → Manutention 2 (rapports Jotform M2 du 26/11 et 29/11), tracé dans parcours_agent.
