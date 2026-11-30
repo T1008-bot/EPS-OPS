@@ -993,3 +993,11 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- v170 (29/11/2026) : arrivée / départ (accueil) — choix « Maintenant » ou « Autre heure » ; prendre_service(p_type, p_lat, p_lon, p_prec, p_le) :
 -- heure déclarée (24 h max, pas dans le futur) enregistrée dans le, heure réelle dans saisi_le, heure_saisie = vrai, sans position.
 -- Articles hors liste : libellé « ➕ Article ajouté » (inventaire, entrées/sorties, expression de besoin) ; article_ajouter : visible pour la Manutention (pour_manutention).
+-- v171 (30/11/2026) : Magasins réorganisés en sous-onglets (Mes demandes / À traiter / Stock & bilans / Seuils & achats).
+-- Expressions de besoin en « facture » (en-tête, tableau des articles, total servis) ; statut choisi ligne par ligne par le destinataire
+-- (besoin_statut : approuve, servi, partiel, penurie, rupture, refuse), « Tout servir » / « Tout approuver » ; colonne besoins.penurie.
+-- Relance par le demandeur (besoin_relancer, besoins.relance_le / relance_n) : au shift suivant (20 h), mise en avant à 3 jours.
+-- Manutention bagages : choix par catégorie (petit déjeuner, chaussures de sécurité avec pointure / bénéficiaire / motif, gants & EPI,
+-- fournitures de bureau, petit matériel, article ajouté).
+-- Nouvel onglet « Archives & documents » : table archives_docs (retire = indicateur), bucket privé archives, accès arc_acces / arc_ecrire,
+-- numérotation automatique du courrier (CA-, CD-, NI-, NS-), annuaire archivé le 1er de chaque mois (cron arc_annuaire_mensuel).
