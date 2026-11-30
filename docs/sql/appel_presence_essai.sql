@@ -1038,3 +1038,7 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- v182 (30/11/2026) : fiche des tâches spéciales — option « nr » (recensement : en service · hors service, sans réparation ni 🔧).
 -- Données : tâches 71381 / 71382 / 71383 (recensement) : retrait de la charge des batteries ; ajout du nombre de batteries des aspirateurs à dos
 -- et des aspirateurs à main (poche) ; autolaveuses AL 1 / AL 2 « RDC » ; aucune quantité attendue (recensement de base).
+-- v183 (30/11/2026) : responsable technique (Abdellahi Boulemsak) : vue Nettoyage (politique tc_r_tech : tâches d'équipe Nettoyage / technique,
+-- sans la Manutention), planning des vols dans son menu, vols affichés dans Tâches & planning ; domaine N ajouté (DOMR).
+-- Camion balayeur : tables balayeur_interventions / balayeur_planning, fonction balayeur-import (Jotform 251694254803056, 66 rapports,
+-- cron horaire à :17), rapprochement planifié → réalisé, PDF via rapport-pdf. Écrans en attente de validation de la maquette.
