@@ -1001,3 +1001,6 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- fournitures de bureau, petit matériel, article ajouté).
 -- Nouvel onglet « Archives & documents » : table archives_docs (retire = indicateur), bucket privé archives, accès arc_acces / arc_ecrire,
 -- numérotation automatique du courrier (CA-, CD-, NI-, NS-), annuaire archivé le 1er de chaque mois (cron arc_annuaire_mensuel).
+-- v172 (30/11/2026) : Suivi présence › Situations à suivre — cartes cliquables : « Agents listés » (explication du critère, enlève le filtre de suivi),
+-- « À traiter » (suivi non régularisé), « Régularisés » ; « Abs. non justifiées » ouvre une page séparée (← Retour) listant chaque absence
+-- par shift, filtres Dernier shift / 3 derniers jours / Dernière semaine / 30 jours (filtres service et groupe repris).
