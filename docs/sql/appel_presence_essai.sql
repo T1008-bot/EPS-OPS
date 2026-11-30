@@ -1020,3 +1020,4 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- v176 (30/11/2026) : Mes informations — libellé choisi pour chaque numéro et e-mail (libelles jsonb : Numéro personnel, E-mail professionnel…),
 -- 3e e-mail (email3), parcours affiché (embauche, promotions, départs/reprises) ; dossier_admin accepte embauche / promotion.
 -- Données : fiche de El Moustapha Ahmed Dedda (ADM-7) remplie à sa demande (coordonnées, naissance, embauche 01/05/2024, promotions 01/2025 et 08/2025).
+-- v177 (30/11/2026) : thème anniversaire aux couleurs EPS : bleu foncé, bleu clair et blanc (palette anniv, confettis).
