@@ -355,7 +355,14 @@ const effCard = (e, lab, bdg, r) => {
   return `<div class="card"><div class="row"><h2>${lab}</h2><span class="bd info">${bdg}</span></div><div class="m">Chef(s) d’équipe : <b>${E(r && r.chefs ? nl(r.chefs) : t.chefs)}</b></div><div class="k">${ok ? `${src.p} / ${src.n} <span class="m">(${p} %)</span>` : `<span style="color:var(--m)">—</span> / ${effPrev(e) || t.tot}`}</div><div style="height:6px;border-radius:4px;background:var(--b);margin:6px 0"><div style="width:${ok ? p : 0}%;height:100%;border-radius:4px;background:${p < 80 ? "#e11d48" : "#16a34a"}"></div></div>${ok ? `<div class="m"><b>${ab}</b> absent${ab > 1 ? "s" : ""} · Abs. non just. <b>${t.c.nj}</b> · Abs. just. <b>${t.c.j}</b> · Congés <b>${t.c.c}</b> · Mises à pied <b>${t.c.mp}</b></div>` : `<div class="m">Présence pas encore renseignée${t.c.c || t.c.mp ? ` · Congés <b>${t.c.c}</b> · Mises à pied <b>${t.c.mp}</b>` : ""}</div>`}${ecartTxt(e, t.tot)}${absL(t)}${(() => { const src = [r ? "rapport Jotform " + hm(T(r.cree_le)) : "", ap ? "appel de présence " + hm(new Date(ap.fait_le)) : ""].filter(Boolean), rf = r && +r.renforts ? " · renfort " + r.renforts : "";
     return (src.length ? `<div class="m" style="margin-top:6px;padding-top:4px;border-top:1px solid var(--b);font-size:11.5px;opacity:.8">Source : ${src.join(" · ")}${rf}</div>` : "") + (r ? "" : `<div class="m" style="margin-top:6px"><span class="bd warn">⏳ Rapport en attente</span></div>`); })()}</div>`;
 };
-const raCard = x => `<div class="card" style="border-left:4px solid var(--red)"><div class="row" style="flex-wrap:wrap;gap:8px"><b>⚠ ${E(x.t)}</b>${RLC.includes(ME.role) ? `<button type="button" class="btn w" data-a="relance" data-s="${x.sv}" data-n="${E(x.nom)}" data-m="${E(x.m || "Rapport de situation du staff " + x.nom + " non reçu")}">🔔 Relancer le chef d’équipe</button>` : ""}</div></div>`;
+/* relances compactes : « Situation du staff · N2 », « Mise à jour 17h », pastille orange (en retard) ou rouge (rappels répétés), bouton Relancer */
+const raInfo = x => { const t = String(x.t || ""), eq = (t.match(/(Nettoyage|Manutention)\s*([NM]?\d)/) || [])[2] || "", eqL = eq ? (/^\d/.test(eq) ? (/Manut/.test(t) ? "M" : "N") + eq : eq) : "";
+  const ty = /situation/i.test(t) ? "Situation du staff" : /dispatching/i.test(t) ? "Dispatching" : /\bappel\b/i.test(t) ? "Appel" : t.replace(/^[⚠⏱\s]+/, "").split(" — ")[0].replace(/\s*\(.*$/, "");
+  const h = (t.match(/\((\d{1,2}h\d{0,2})\s*[–-]/) || t.match(/\((\d{1,2}h\d{0,2})\)/) || [])[1], n = +((t.match(/rappel n°\s*(\d+)/i) || [])[1] || (/2e rappel/i.test(t) ? 2 : 1));
+  return { ty, eq: eqL, sous: h ? (/dispatching|\bappel\b/i.test(t) ? "Attendu à " + h : "Mise à jour " + h.replace(/h00$/, "h")) : "", rouge: n >= 2 || /RETARD/.test(t), n }; };
+const raRow = x => { const i = raInfo(x); return `<div class="li" style="padding:7px 0;gap:8px"><div style="min-width:0"><b>${E(i.ty)}${i.eq ? " · " + E(i.eq) : ""}</b>${i.sous ? `<div class="m">${E(i.sous)}</div>` : ""}</div><div style="display:flex;gap:6px;align-items:center;flex-shrink:0"><span class="bd ${i.rouge ? "bad" : "warn"}" title="${E(x.t)}">En retard${i.n > 1 ? " · " + i.n + "e rappel" : ""}</span>${RLC.includes(ME.role) ? `<button type="button" class="btn p" data-a="relance" data-s="${x.sv}" data-n="${E(x.nom)}" data-m="${E(x.m || "Rapport de situation du staff " + x.nom + " non reçu")}" style="padding:5px 10px">🔔 Relancer</button>` : ""}</div></div>`; };
+const raCard = x => `<div class="card" style="border-left:4px solid var(--red);padding:6px 12px">${raRow(x)}</div>`;
+const raCards = L => L.length ? `<div class="card" style="border-left:4px solid var(--red);padding:6px 12px">${L.map(raRow).join("")}</div>` : "";
 const RLC = ["direction", "responsable_ops", "coordinateur_ops", "superviseur_principal", "superviseur_nettoyage", "superviseur_bagages"];
 
 const gnum = x => { const m = String(x || "").trim().match(/^(?:[ÉéEe]quipe|Groupe|G)?\s*[MN]?\s*(\d)\s*$/i); return m ? m[1] : ""; };
@@ -533,7 +540,7 @@ ${rb ? "" : `<div class="m"><span class="bd warn">⏳ En attente</span></div>`}`
 ${svcRole() == "M" ? "" : `<div class="svl"><div class="svt">Nettoyage · N${g}</div><div class="svg"><div><div class="m">Superviseur(s)</div><b>${E(nl(rn?.superviseurs)) || encFb("N", "sup", g) || "—"}</b></div><div><div class="m">Chef(s) d’équipe</div><b>${E(nl(rn?.chefs)) || encFb("N", "chef", g) || "—"}</b></div></div>${rn ? "" : `<div class="m"><span class="bd warn">⏳ En attente</span></div>`}</div>`}</div>
 ${PV.all}${BALC}${FRMC}
 <div class="g">${svcRole() == "M" ? "" : teams.map(card).join("")}${svcRole() == "N" ? "" : effCard("Manutention " + g, "Manutention · M" + g, "24 h", rb)}</div>
-${SHV ? "" : RA.filter(x => pourMoi(x.t)).map(raCard).join("")}${apc.r || ""}
+${SHV ? "" : raCards(RA.filter(x => pourMoi(x.t)))}${apc.r || ""}
 ${sxCards("shift", ["vols"])}
 ${SHV ? "" : interditsCard()}
 ${TBH}
@@ -553,7 +560,7 @@ V.alertes = async () => {
   const L = AL.filter(a => pourMoi(a.titre)), R = RA.filter(x => pourMoi(x.t)), U = L.filter(a => a.statut == "ouverte"), S = L.filter(a => a.statut == "prise_en_charge"), T = L.filter(a => ["close", "remplacee"].includes(a.statut)), wl = win.filter(c => !c.done && c.d.getTime() < now).length;
   const sec = (t, n, cl, h) => `<div class="row" style="margin:12px 2px 4px"><b style="font-size:15px">${t}</b><span class="bd ${cl}">${n}</span></div>` + h;
   return (ALH ? "" : head("Alertes", "Classées par urgence : à traiter maintenant, puis suivi"))
-    + sec("🔴 À traiter maintenant", U.length + R.length + wl, U.length + R.length + wl ? "bad" : "ok", (R.map(raCard).join("") + U.map(alc).join("")) || `<div class="card m">Rien d’urgent pour le moment.</div>`)
+    + sec("🔴 À traiter maintenant", U.length + R.length + wl, U.length + R.length + wl ? "bad" : "ok", (raCards(R) + U.map(alc).join("")) || `<div class="card m">Rien d’urgent pour le moment.</div>`)
     + sec("🟠 Suivi", S.length, S.length ? "warn" : "info", S.map(alc).join("") + ckb)
     + (T.length ? `<details class="card"><summary><b>✅ Alertes traitées (3 derniers jours) — ${T.length}</b></summary>${T.map(alc).join("")}</details>` : "");
 };

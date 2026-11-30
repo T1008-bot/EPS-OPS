@@ -1054,3 +1054,4 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- statuts_jour.present_tardif / tardif_le ; detecter_retards notifie RH (RH, appro, compta), superviseurs en service (prises_service)
 -- et superviseurs principaux, lien Discipline ; récurrence comptée sur 60 jours. Les 11 « retards à confirmer » en attente sont repris ainsi.
 -- Discipline (accueil) : carte « ⏰ Absents le matin, présents plus tard » (bouton Mesures → cas d'absence) + suites des retards déjà confirmés.
+-- v186 (30/11/2026) : relances compactes (accueil et Alertes) : une ligne « Situation du staff · N2 » / « Mise à jour 17h », pastille orange ou rouge « En retard », bouton « 🔔 Relancer » ; toutes les relances dans une seule carte.
