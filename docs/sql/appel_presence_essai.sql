@@ -1064,3 +1064,8 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- Interface : étiquette du badge (permanent / provisoire / duplicata / expiré) dans l'annuaire, la fiche et les équipes ; filtres « Badge permanent,
 -- provisoire, duplicata, expiré » ; formulaire de fiche / recrue : type, produit le, échéance ; bouton « 🪪 Changer de badge ».
 -- Cartes d'équipe : « N badges (X permanents · Y provisoires) · Z expirés » ; page d'équipe : total, permanent, provisoire, sans badge.
+-- v190 (30/11/2026) : Équipes — retour à l'affichage simple « N badges » ; détail (permanents, provisoires, duplicatas, expirés) seulement au toucher.
+-- Tuiles Effectif / Avec badge / Sans badge cliquables (filtrent la liste ; sous-filtres de badge après « Avec badge »).
+-- Vue par service (« Tout le service › » Nettoyage, Manutention bagages) : effectif actuel / prévu (31 ou 33 N4, 28 manutention), à recruter,
+-- badges ; onglets Équipes / Agents / Absentéisme. Onglet « 📊 Absentéisme » (équipe et service) : classement par absences non justifiées,
+-- période 7 / 30 / 60 / 90 jours ou personnalisée. Suivi présence › Situations à suivre : vue « 🏆 Classement » global.
