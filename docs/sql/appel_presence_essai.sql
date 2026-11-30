@@ -1049,3 +1049,8 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- rédaction (tache-ia mode cr_formation) → relecture → brouillon ou « Valider et publier ».
 -- Carte du shift : chefs d'équipe et superviseurs repris de la prise de service puis de l'annuaire à défaut de rapport ; responsable technique :
 -- vue Nettoyage (svcRole N) et encadrement présent.
+-- v185 (30/11/2026) : carte « ⏱ Retards » retirée de l'accueil (Mon shift / Shift actuel).
+-- Absent à la situation du matin puis plus absent le soir = ABSENCE maintenue (statut nj), plus de « retard à confirmer » :
+-- statuts_jour.present_tardif / tardif_le ; detecter_retards notifie RH (RH, appro, compta), superviseurs en service (prises_service)
+-- et superviseurs principaux, lien Discipline ; récurrence comptée sur 60 jours. Les 11 « retards à confirmer » en attente sont repris ainsi.
+-- Discipline (accueil) : carte « ⏰ Absents le matin, présents plus tard » (bouton Mesures → cas d'absence) + suites des retards déjà confirmés.
