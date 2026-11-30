@@ -1057,3 +1057,10 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- v186 (30/11/2026) : relances compactes (accueil et Alertes) : une ligne « Situation du staff · N2 » / « Mise à jour 17h », pastille orange ou rouge « En retard », bouton « 🔔 Relancer » ; toutes les relances dans une seule carte.
 -- v187 (30/11/2026) : Messagerie & Alertes — carte des messages réduite (en-tête « 💬 Conversations · Tout afficher », 3 dernières conversations, « Voir les N conversations ») ; ouverture complète en touchant une conversation ou l’en-tête ; « Réduire ▴ » ; les alertes restent visibles dessous.
 -- v188 (30/11/2026) : Effectifs & annuaire — bouton « 👥 Équipes » : liste par service (pastille En service / Repos / prochain shift, chefs, effectif, badges, ligne « ↳ Shift actuel / Dernier shift : X/Y présents » d’après l’appel ou la situation du staff) ; page d’une équipe (en-tête : service, rythme, shift en cours ou prochain, chefs, superviseurs, effectif total / avec badge / sans badge, dernière présence ; liste filtrable tous / avec badge / sans badge / absents). Pages séparées avec ← Retour.
+-- v189 (30/11/2026) : badges — agents.badge_type (permanent / provisoire, déduit du numéro : 100–299 = provisoire), badge_duplicata (mention,
+-- ne change ni le type ni l'échéance), badge_produit_le, badge_echeance (tous les badges actuels : 31/12/2026 ; provisoires Nettoyage : 26/10/2026).
+-- Badges 23, 35, 36 : permanents, duplicatas. Table badges_historique + RPC badge_changer (premier badge, renouvellement, remplacement après perte
+-- avec date de perte, duplicata) ; parcours de l'agent tracé. Rappels regroupés J-15 et jour J (cron badges-echeances 07:23).
+-- Interface : étiquette du badge (permanent / provisoire / duplicata / expiré) dans l'annuaire, la fiche et les équipes ; filtres « Badge permanent,
+-- provisoire, duplicata, expiré » ; formulaire de fiche / recrue : type, produit le, échéance ; bouton « 🪪 Changer de badge ».
+-- Cartes d'équipe : « N badges (X permanents · Y provisoires) · Z expirés » ; page d'équipe : total, permanent, provisoire, sans badge.
