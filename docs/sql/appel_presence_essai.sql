@@ -1042,3 +1042,10 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- sans la Manutention), planning des vols dans son menu, vols affichés dans Tâches & planning ; domaine N ajouté (DOMR).
 -- Camion balayeur : tables balayeur_interventions / balayeur_planning, fonction balayeur-import (Jotform 251694254803056, 66 rapports,
 -- cron horaire à :17), rapprochement planifié → réalisé, PDF via rapport-pdf. Écrans en attente de validation de la maquette.
+-- v184 (30/11/2026) : accueil — cartes « 🚛 Camion balayeur » (semaine dernière / d'avant, mois en cours / passé, dernier passage, prochain ou
+-- « Rien de planifié » + Planifier) et « 🎓 Formations & briefings » ; pages séparées (← Retour) : historique (filtres, passages par mois, PDF,
+-- photos) et planning sur 7 jours avec les vols heure par heure et créneaux libres (balayeur_planning).
+-- Formations & briefings : table formations (à venir / passées, enregistrement des passées), compte rendu : notes dictées ou écrites →
+-- rédaction (tache-ia mode cr_formation) → relecture → brouillon ou « Valider et publier ».
+-- Carte du shift : chefs d'équipe et superviseurs repris de la prise de service puis de l'annuaire à défaut de rapport ; responsable technique :
+-- vue Nettoyage (svcRole N) et encadrement présent.

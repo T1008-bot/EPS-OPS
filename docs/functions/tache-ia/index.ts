@@ -13,6 +13,9 @@ Réponds UNIQUEMENT en json : {"titre":"","consigne":"","categorie":"","echeance
 const SYS_C = `Tu rédiges le compte rendu d'une tâche remplie par un chef d'équipe ou un superviseur d'EPS. Français, phrases courtes et factuelles, sans formule de politesse.
 Commence par le total général si pertinent, puis les anomalies (hors service, en réparation, manquants, écarts avec le nombre attendu), puis l'observation de l'agent reformulée proprement. N'invente rien.
 Réponds UNIQUEMENT en json : {"texte":"..."}`;
+const SYS_F = `Tu rédiges le compte rendu d'une formation ou d'un briefing tenu par l'encadrement d'EPS (nettoyage et Manutention bagages, aéroport de Nouakchott), à partir des notes dictées ou écrites par l'animateur.
+Français professionnel, naturel et fluide, phrases complètes, sans formule de politesse ni mention d'outil. Structure en courts paragraphes avec ces intertitres s'ils ont un contenu : « Objet », « Participants », « Points abordés », « Consignes retenues », « Suites à donner ». N'invente aucun fait, nom ou chiffre absent des notes.
+Réponds UNIQUEMENT en json : {"texte":"..."}`;
 async function ia(sys: string, user: string) {
   const akey = Deno.env.get("ANTHROPIC_API_KEY"), okey = Deno.env.get("OPENAI_API_KEY"), pref = (Deno.env.get("IA_FOURNISSEUR") || "").toLowerCase();
   let txt = "";
@@ -37,6 +40,10 @@ Deno.serve(async (req: Request) => {
     }
     if (b.mode === "compte_rendu") {
       const o = await ia(SYS_C, `Tâche : ${b.titre || ""}\nPar : ${b.par || ""} le ${b.date || ""}\n\nFiche remplie :\n${String(b.lignes || "").slice(0, 6000)}\n\nObservation de l'agent : ${b.observation || "(aucune)"}\n\n(json attendu)`);
+      return J({ texte: String(o.texte || "").trim() });
+    }
+    if (b.mode === "cr_formation") {
+      const o = await ia(SYS_F, `${b.type || "Formation"} : ${b.titre || ""}\nDate : ${b.date || ""} ${b.heure || ""}\nLieu : ${b.lieu || ""}\nAnimateur : ${b.animateur || ""}\nPublic : ${b.public || ""}${b.nb ? " (" + b.nb + " participants)" : ""}\nObjectifs prévus : ${b.objectifs || "(non précisés)"}\n\nNotes de l'animateur :\n${String(b.notes || "").slice(0, 8000)}\n\n(json attendu)`);
       return J({ texte: String(o.texte || "").trim() });
     }
     return J({ erreur: "mode" });
