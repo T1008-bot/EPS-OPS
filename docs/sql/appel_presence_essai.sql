@@ -1055,3 +1055,4 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- et superviseurs principaux, lien Discipline ; récurrence comptée sur 60 jours. Les 11 « retards à confirmer » en attente sont repris ainsi.
 -- Discipline (accueil) : carte « ⏰ Absents le matin, présents plus tard » (bouton Mesures → cas d'absence) + suites des retards déjà confirmés.
 -- v186 (30/11/2026) : relances compactes (accueil et Alertes) : une ligne « Situation du staff · N2 » / « Mise à jour 17h », pastille orange ou rouge « En retard », bouton « 🔔 Relancer » ; toutes les relances dans une seule carte.
+-- v187 (30/11/2026) : Messagerie & Alertes — carte des messages réduite (en-tête « 💬 Conversations · Tout afficher », 3 dernières conversations, « Voir les N conversations ») ; ouverture complète en touchant une conversation ou l’en-tête ; « Réduire ▴ » ; les alertes restent visibles dessous.
