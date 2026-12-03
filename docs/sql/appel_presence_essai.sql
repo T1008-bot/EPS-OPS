@@ -1075,3 +1075,13 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- (01h44 Flightradar). Garde-fou vols_garde_phase : atterrissage refusé avant décollage + 10 min ; fiche : pas de « Confirmer l'atterrissage »
 -- pendant le vol (« ✈ En vol · arrivée estimée »), heure future refusée ; bouton « 🔄 Recharger » (vols_actualiser : efface la confirmation
 -- manuelle et relance fr24-live) sur la fiche et la page Vols ; page publique Programme de vol : « 🔄 Recharger » (vols_verifier_public, 2 min).
+
+-- v192 (2026-12-03) : magasins — compteurs − / ＋ (appui long, chiffre modifiable au clavier) et unités ◀ ▶ dans l'expression de besoin / demande
+--   d'achat (Désignation | Quantité | Unité, « ＋ précision »), les entrées / sorties / retours (unité de stock + unité du conditionnement avec
+--   conversion, ex. carton × 12), le bilan (Compté part du stock enregistré, écart affiché) et le bon de dotation (Demandé / Accordé).
+--   Expression de besoin ouverte (« Détails ») : tableau type facture avec statut par article, détails par article repliés.
+-- Fiche agent : photo modifiable en touchant la photo (prendre, galerie, retirer ; recadrage carré, ancienne conservée inactive) ;
+--   formulaire : 2e numéro (agents.tel2 via agent_modifier / agent_ajouter), case « a quitté la société puis a repris » + dates
+--   (parcours_depart_reprise), contact d'urgence en deux cases (nom, téléphone).
+-- Signalements techniques (Électricité, Plomberie, Assainissement, Climatisation, Porte, Génie civil, Technique, Autre externe) :
+--   nt_sig notifie toujours le responsable technique (Abdellahi Boulemsak) à la création ; fonction sig_technique(categorie).
