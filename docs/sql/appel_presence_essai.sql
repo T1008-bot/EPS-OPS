@@ -1069,3 +1069,9 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- Vue par service (« Tout le service › » Nettoyage, Manutention bagages) : effectif actuel / prévu (31 ou 33 N4, 28 manutention), à recruter,
 -- badges ; onglets Équipes / Agents / Absentéisme. Onglet « 📊 Absentéisme » (équipe et service) : classement par absences non justifiées,
 -- période 7 / 30 / 60 / 90 jours ou personnalisée. Suivi présence › Situations à suivre : vue « 🏆 Classement » global.
+-- v191 (03/12/2026) : PDF (appel, demande d'explication, demandes / justificatifs) : rendu à l'écran sous un voile au lieu de hors champ
+-- (hors champ = page blanche sur iPhone), puis partage du fichier ou téléchargement (h2pBlob, pdfLivrer). Vérifié : 3 Ko (blanc) → 270 Ko.
+-- Vols : AT511 du 01/12 marqué « atterri » à 23h20 par une confirmation manuelle (fiche du vol) alors qu'il venait de décoller → corrigé
+-- (01h44 Flightradar). Garde-fou vols_garde_phase : atterrissage refusé avant décollage + 10 min ; fiche : pas de « Confirmer l'atterrissage »
+-- pendant le vol (« ✈ En vol · arrivée estimée »), heure future refusée ; bouton « 🔄 Recharger » (vols_actualiser : efface la confirmation
+-- manuelle et relance fr24-live) sur la fiche et la page Vols ; page publique Programme de vol : « 🔄 Recharger » (vols_verifier_public, 2 min).
