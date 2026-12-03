@@ -1976,13 +1976,14 @@ function sgEtape2(c) {
 <label>Urgence en quelques mots (ajoutée au message Help Desk ; vide si non urgent)</label><input id="s2u" value="${E(sgUrgence(c, det.zone))}" placeholder="Ex. : Urgent : passagers présents · Urgent : toilettes inutilisables">
 <label>Objet</label><input id="s2o" value="${E(V.ob)}" ${V.ob ? 'data-auto="1"' : ""} placeholder="Titre court (déduit de la description)">
 <label>Problème constaté</label><textarea id="s2d" data-novx="1" data-objet="#s2o" data-doc="signalement" rows="4">${E(V.de)}</textarea>
+${ASG.includes(ME.role) ? `<label>Assigner à</label><select id="s2as">${sgAssH(cat)}</select>` : ""}
 <details ${V.me || V.iv || V.co ? "open" : ""}><summary class="lk" style="padding:6px 0">Autres informations (facultatives)</summary>
 <label>Actions immédiates EPS (balisage, panneaux, agent placé…)</label><textarea id="s2m" data-novx="1" rows="2">${E(V.me)}</textarea>
 <label>Intervention demandée</label><textarea id="s2i" data-novx="1" rows="2">${E(V.iv)}</textarea>
 <label>Conséquences / risques</label><textarea id="s2co" data-novx="1" rows="2">${E(V.co)}</textarea>
 <label>Date et heure du constat</label><input id="s2cl" type="datetime-local" value="${E(V.cl)}">
 <label>Constat fait par</label><input id="s2ca" value="${E(V.ca2)}"><label>Source de l’information</label><input id="s2so" value="${E(V.so)}">
-${ASG.includes(ME.role) ? `<label>Assigner à</label><select id="s2as">${sgAssH(cat)}</select>` : ""}</details>
+</details>
 <div class="m">📎 ${SGN.ph.length} photo(s) / document(s) seront joints.</div>
 ${tstCase("s2t")}<div class="row" style="justify-content:flex-end;gap:6px"><button type="button" class="btn" id="s2b">← Retour</button><button type="button" class="btn p" id="s2ok">✓ Enregistrer le signalement</button></div>`;
   loadEQC().then(() => { const e = $("#s2eq"); if (e && e.options.length < 2) e.innerHTML = `<option value="">—</option>` + EQC.map(x => `<option value="${x.id}">${E(x.code + " — " + x.designation)}</option>`).join(""); }).catch(() => {});

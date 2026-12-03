@@ -1092,3 +1092,6 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --   Autres : Services (technique, approvisionnement, RH, comptabilité), équipe opération, superviseurs principaux, encadrement Nettoyage,
 --   encadrement Manutention bagages (superviseurs puis chefs, triés par nom).
 --   signalements.assigne_uid / assigne_nom ; RPC sig_destinataires() ; nt_sig notifie désormais la personne assignée (profil ou matricule).
+
+-- v194 (2026-12-03) : signalement rapide — « Assigner à » sorti de « Autres informations » (visible sans déplier) ;
+--   vérifié : sig_destinataires() renvoie bien Abdellahi Boulemsak (responsable technique), choisi par défaut pour un signalement technique.
