@@ -1095,3 +1095,8 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 
 -- v194 (2026-12-03) : signalement rapide — « Assigner à » sorti de « Autres informations » (visible sans déplier) ;
 --   vérifié : sig_destinataires() renvoie bien Abdellahi Boulemsak (responsable technique), choisi par défaut pour un signalement technique.
+
+-- v195 (03/12/2026) : mouvements étape 1 (maquette validée) — pages ouvertes par « ← Retour »/navGo :
+--   contenu qui arrive par la droite (retour : par la gauche) avec cartes l'une après l'autre ;
+--   compteurs − / ＋ : le chiffre défile ; pastilles d'état .bd centrées (hauteur fixe, texte au milieu).
+--   Variables --d1/--d2/--d3/--eo ; coupé si « Réduire les animations ». Aucun changement de base.
