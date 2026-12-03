@@ -1085,3 +1085,10 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --   (parcours_depart_reprise), contact d'urgence en deux cases (nom, téléphone).
 -- Signalements techniques (Électricité, Plomberie, Assainissement, Climatisation, Porte, Génie civil, Technique, Autre externe) :
 --   nt_sig notifie toujours le responsable technique (Abdellahi Boulemsak) à la création ; fonction sig_technique(categorie).
+
+-- v193 (2026-12-03) : signalements — liste « Assigner à » réorganisée (formulaires rapide et complet).
+--   Technique (Électricité, Plomberie, Assainissement, Climatisation, Porte, Génie civil, Technique, Autre externe) : responsable technique
+--   (choisi par défaut), équipe opération, superviseurs principaux, approvisionnement ; aucun chef d'équipe.
+--   Autres : Services (technique, approvisionnement, RH, comptabilité), équipe opération, superviseurs principaux, encadrement Nettoyage,
+--   encadrement Manutention bagages (superviseurs puis chefs, triés par nom).
+--   signalements.assigne_uid / assigne_nom ; RPC sig_destinataires() ; nt_sig notifie désormais la personne assignée (profil ou matricule).
