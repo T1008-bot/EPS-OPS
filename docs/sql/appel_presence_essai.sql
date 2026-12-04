@@ -1100,3 +1100,13 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --   contenu qui arrive par la droite (retour : par la gauche) avec cartes l'une après l'autre ;
 --   compteurs − / ＋ : le chiffre défile ; pastilles d'état .bd centrées (hauteur fixe, texte au milieu).
 --   Variables --d1/--d2/--d3/--eo ; coupé si « Réduire les animations ». Aucun changement de base.
+
+-- v196 (04/12/2026) : Magasins réorganisés (maquette validée) — accueil en 4 pastilles (Expressions de besoin,
+--   Stock & inventaire, Consommation, Demandes d'achat), chacune page séparée avec « ← Retour ».
+--   Expressions de besoin : « ＋ Nouvelle » en tête, filtres Toutes en cours / Mes demandes / À traiter / Terminées.
+--   Stock en tableau par catégorie, imprimable ; ligne → historique de l'article (période, graphique, mouvements).
+--   Consommation : par article, /jour, évolution vs période précédente, destinations, imprimable.
+--   Base (migration magasins_v2_droits_correction_reception) : besoins visibles aussi par superviseur_principal
+--   et responsable_technique ; demandes d'achat (cmd_voit) : direction, resp./coord. ops, appro, compta, resp. technique
+--   (+ créateur) ; besoin_corriger (Sidahmed, El Moustapha, Ely Cheikh, ou qui a servi) + besoins_historique ;
+--   besoin_receptions + reception_enregistrer (brouillon, signature, écart signalé). servi_par rempli par déclencheur.
