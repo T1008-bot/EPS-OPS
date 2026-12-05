@@ -1136,3 +1136,7 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- v202 : profiles.exclu_destinataire (Sidahmed, Ely Cheikh et Abdallahi Labeid = true) : jamais destinataires
 --        des tâches, missions et assignations. Nouvelle rpc destinataires_taches() (formulaires de tâches) ;
 --        sig_destinataires() les exclut aussi. Option « Moi-même » masquée pour eux.
+
+-- v203 : page Signalements — même rangée de boutons sur les 3 onglets (Tout, Help Desk, EPS interne) :
+--        « ➕ Complainte » et « ➕ Tâche / mission » (ou « ➕ Signalement interne » pour qui ne peut pas créer de tâche).
+--        « Voir les tâches » retiré de cette page.
