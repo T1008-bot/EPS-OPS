@@ -1178,3 +1178,10 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --        Fiche agent : carte « 💪 Renforts effectués » (même période que l'assiduité) + détail ; sans montant.
 --        Fonction renforts_agent(p_mat, p_debut, p_fin) : appels (08h/17h), shifts supplémentaires, rapports Jotform
 --        (badge ou matricule cité dans renforts_detail) ; une ligne par jour de shift ; lecture pour tout compte connecté.
+-- v211 : Écran d'exécution unifié (maquette validée) : barre ① Démarrer → ② Exécuter → ③ Compte rendu, un seul gros bouton,
+--        « 💬 Question / info » + « ⋯ Plus » (volet du bas : empêchement, indisponible, historique, annuler/rouvrir/supprimer ops).
+--        Photos avant / après obligatoires pour toutes les tâches internes physiques (tPhy : hors appel, remontée, rapports, PSM,
+--        magasins, comptabilité, évaluations, missions à fiche). Agents mobilisés (taches.agents_mobilises, rpc tache_agents).
+--        🛠 Complainte Help Desk depuis la tâche ou la mission, rattachée (signalements.tache_id) et affichée sur la fiche.
+--        « 👁 Vu » : taches.vu_le / vu_nom, rpc tache_vu (notifie l'auteur). Rappels 30 min puis 5 min avant l'échéance :
+--        taches_rappels() (cron taches-rappels-echeance, */5), destinataires = assigné ou encadrement de l'équipe.
