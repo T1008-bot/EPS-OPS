@@ -52,6 +52,39 @@ Deno.serve(async (req) => {
       }
       return J({ resultats: out });
     }
+    if (b.mode === "formulaires") {
+      /* tous les formulaires du compte : id, titre, statut, nb de soumissions, dernière soumission */
+      const L = (await jf(`/user/forms?limit=1000`)).content || [];
+      return J({ formulaires: L.map((f: any) => ({ id: f.id, titre: f.title, statut: f.status, n: f.count, derniere: f.last_submission, maj: f.updated_at })) });
+    }
+    if (b.mode === "scan") {
+      /* listes à choix (options « | » ou items « \n ») de plusieurs formulaires, filtrées par un motif de noms */
+      const re = new RegExp(String(b.motif || "."), "i"), out: any[] = [];
+      for (const form of (b.forms || []) as string[]) {
+        try {
+          const q = (await jf(`/form/${String(form).replace(/\D/g, "")}/questions`)).content || {};
+          for (const x of Object.values(q) as any[]) for (const champ of ["options", "items", "special"]) {
+            const v = x[champ]; if (typeof v !== "string" || !v || !re.test(v)) continue;
+            out.push({ form, qid: x.qid, name: x.name, type: x.type, text: x.text, champ, valeur: v });
+          }
+        } catch (e) { out.push({ form, erreur: String((e as Error).message).slice(0, 200) }); }
+      }
+      return J({ listes: out });
+    }
+    if (b.mode === "definir") {
+      /* b.changements = [{ form, qid, champ: "options"|"items", valeur }] : remplace la liste entière */
+      const out: any[] = [];
+      for (const c of (b.changements || []) as any[]) {
+        const form = String(c.form || "").replace(/\D/g, ""), qid = String(c.qid || "").replace(/\D/g, ""), ch = c.champ === "items" ? "items" : "options";
+        try {
+          if (b.appliquer) { const fd = new URLSearchParams(); fd.append(`question[${ch}]`, String(c.valeur));
+            await jf(`/form/${form}/question/${qid}`, { method: "POST", body: fd, headers: { "Content-Type": "application/x-www-form-urlencoded" } }); }
+          const q = (await jf(`/form/${form}/question/${qid}`)).content || {};
+          out.push({ form, qid, ok: !b.appliquer || q[ch] === String(c.valeur), actuel: q[ch] });
+        } catch (e) { out.push({ form, qid, ok: false, raison: String((e as Error).message).slice(0, 300) }); }
+      }
+      return J({ resultats: out });
+    }
     if (b.mode === "soumissions") {
       const form = String(b.form || "").replace(/\D/g, "");
       const s = (await jf(`/form/${form}/submissions?limit=${+b.limit || 50}`)).content || [];
@@ -81,7 +114,7 @@ Deno.serve(async (req) => {
         const A = new Set(actuel.map(mat).filter(Boolean)), V = new Set(voulu.map(mat).filter(Boolean));
         const ajout = [...V].filter((m) => !A.has(m)), retrait = [...A].filter((m) => !V.has(m));
         const r: any = { equipe: eq, annuaire: V.size, formulaire: A.size, a_ajouter: ajout.map((m) => m + " " + (L.find((a) => a.matricule === m)?.nom || "")), a_retirer: retrait };
-        if (b.appliquer && (ajout.length || retrait.length)) {
+        if (b.appliquer && (b.force || ajout.length || retrait.length)) {
           const errs: string[] = [];
           for (const ch of cf.champs) { const q = Q.find((x) => x.name === ch); if (!q) continue; const fd = new URLSearchParams(); fd.append("question[items]", voulu.join("\n"));
             try { await jf(`/form/${cf.form}/question/${q.qid}`, { method: "POST", body: fd, headers: { "Content-Type": "application/x-www-form-urlencoded" } }); } catch (e) { errs.push(ch + " : " + String((e as Error).message).slice(0, 300)); } }

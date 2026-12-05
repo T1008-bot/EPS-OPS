@@ -1164,3 +1164,10 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --        bloc « Nettoyage · N4 (08h–16h) » quand l'équipe 4 est en service. nomEq() : rapprochement des variantes d'écriture.
 --        Données : 1124 → « Mohamedou Boibacar » (agents + profiles) ; 1125 Sidi Mohamed Koné → Manutention 2 ;
 --        1127 Alpha Amadou Koné → Manutention 3 ; Ismail Niass reste superviseur nettoyage (poste), droits de superviseur principal (rôle).
+-- v208 : Noms de l'encadrement unifiés (annuaire = référence, nom complet, préfixe M./Mme) dans tous les formulaires Jotform
+--        (35 listes, 17 formulaires) et dans l'app (constantes ENC_SP / ENC_SUPN / ENC_SUPM / ENC_CHN / ENC_CHM).
+--        Retirés de toutes les listes : Cheikh Bay Ly, Hawa Dia, Rajel Med Moctar, Moussa Gacko, Idrissa Sakhanokho, Ndey.
+--        Tous les chefs nettoyage (dont Souleymane Kalilou Ndiaye, Collecte) dans tous les formulaires nettoyage (hors cabine).
+--        Données : 1120 Cheikh Melaynine Boukhreys ; 1102 Alyoun Beidede El Moctar ; 1112 Mariem Mohamedou Cissokho ;
+--        profils El Houssein Ibrahima Ba, Moulay Mohamed Boukhreiss ; 1128 fonction « Chef d'équipe Fret » ; 1117 « Chef d'équipe Collecte ».
+--        jf-form v8 : modes formulaires / scan / definir / renommer ; equipes {force:true}. nomEq ignore les mentions entre parenthèses.

@@ -438,7 +438,7 @@ const raCards = L => L.length ? `<div class="card" style="border-left:4px solid 
 const RLC = ["direction", "responsable_ops", "coordinateur_ops", "superviseur_principal", "superviseur_nettoyage", "superviseur_bagages"];
 
 /* même personne malgré les variantes d'écriture (M., accents, une lettre d'écart : Bolbacar / Boibacar) : même nom de famille (dernier mot) et au moins 2 mots communs, ou tous les mots du nom le plus court */
-const nomEq = (a, b) => { const tk = x => N(x).replace(/^(m|mme|mr)\.?\s+/, "").replace(/[^a-z ]/g, " ").split(/\s+/).filter(w => w.length > 1), A = tk(a), B = tk(b); if (!A.length || !B.length) return false;
+const nomEq = (a, b) => { const tk = x => N(x).replace(/\(.*?\)/g, " ").trim().replace(/^(m|mme|mr)\.?\s+/, "").replace(/[^a-z ]/g, " ").split(/\s+/).filter(w => w.length > 1), A = tk(a), B = tk(b); if (!A.length || !B.length) return false;
   const lv = (x, y) => { if (x == y) return true; if (Math.abs(x.length - y.length) > 1 || x.length < 5) return false; let i = 0, j = 0, d = 0; while (i < x.length && j < y.length) { if (x[i] == y[j]) { i++; j++; continue; } if (++d > 1) return false; if (x.length > y.length) i++; else if (y.length > x.length) j++; else { i++; j++; } } return d + (x.length - i) + (y.length - j) <= 1; };
   if (!lv(A[A.length - 1], B[B.length - 1])) return false; const c = A.filter(x => B.some(y => lv(x, y))).length; return c >= 2 || c == Math.min(A.length, B.length); };
 const gnum = x => { const m = String(x || "").trim().match(/^(?:[ÉéEe]quipe|Groupe|G)?\s*[MN]?\s*(\d)\s*$/i); return m ? m[1] : ""; };
@@ -515,7 +515,7 @@ async function loadAL() { const { data } = await sb.from("alertes").select("*").
 const JU = s => s ? String(s).replace(/^Jotform\s*:\s*/i, "Rapport situation du staff · ") : s;
 const absL = t => ["nj", "j", "c", "mp"].filter(k => t.l[k].length).map(k => `<div class="m">${SL[k]} : ${t.l[k].map(a => `<span class="lk" data-a="${k == "nj" ? "abscas" : "fiche"}" data-m="${E(a.matricule)}">${E(a.nom)}</span>${(() => { const j = ST[a.matricule]?.justification; return j && !/rapport situation|situation du staff|appel|jotform|absences? non justifi|en cong|cong[ée]s n\d/i.test(j) ? ` (${E(JU(j))})` : ""; })()}`).join(", ")}</div>`).join("");
 const enc = a => /^Encadrement/i.test(a.service || "");
-/* superviseurs nettoyage (Ismail Niass, Aly Beidede…) : toutes équipes, horaires variables — jamais affichés sous l’équipe 4 */
+/* superviseurs nettoyage (Ismail Niass, Alyoun Beidede…) : toutes équipes, horaires variables — jamais affichés sous l’équipe 4 */
 const supN = a => /^Encadrement Nettoyage/i.test(a.service || "");
 /* les superviseurs nettoyage comptent dans l’effectif de l’équipe 4 (34 prévus) */
 const team = e => { const L = AG.filter(a => a.equipe == e && (!enc(a) || (e == "Équipe 4" && /^Encadrement Nettoyage/i.test(a.service || "")))), c = { p: 0, nj: 0, j: 0, c: 0, mp: 0 }, l = { nj: [], j: [], c: [], mp: [] }; L.forEach(a => { const s = ST[a.matricule]?.statut || "p"; c[s]++; if (l[s]) l[s].push(a); }); return { on: L.length > 0 && onDuty(L[0]), tot: L.length, c, l, chefs: L.filter(a => a.fonction).map(a => a.nom).join(", ") || "—" }; };
@@ -529,7 +529,11 @@ const V = {};
 const nl = x => { if (x == null || x === "") return ""; let a = x; if (typeof x == "string") { try { a = JSON.parse(x); } catch (_) { a = x; } } return Array.isArray(a) ? a.filter(Boolean).join(", ") : String(a); };
 const sn = x => String(x || "").replace(/^\s*(M\.?|Mr\.?|Mme\.?)\s+/i, "").trim();
 let SHO = 0, SHRURL = "", SHV = 0;
-const JSUP = ["Cheikh Bay Ly", "Cheikh Melaynine Boukhreys", "El Moustapha A. Dedda", "Sidi Med Bouna'Issa", "Moulaye Boukhreys", "El Houssein Ba", "Cheikh Melaynine Mohamed"], JCHEF = ["Alpha Koné", "El Houssein Sene", "Mohamed Boubacar", "Sidi Mohamed Koné"];
+/* noms officiels de l’encadrement (= annuaire, préfixe M./Mme) : mêmes libellés dans tous les formulaires Jotform */
+const ENC_SP = ["M. El Moustapha Ahmed Dedda", "M. Sidi Mohamed Bouna Issa", "M. Cheikh Melaynine Boukhreys"], ENC_SUPN = ["M. Ismail Niass", "M. Alyoun Beidede El Moctar"], ENC_SUPM = ["M. El Houssein Ibrahima Ba", "M. Moulay Mohamed Boukhreiss"],
+  ENC_CHN = ["Mme Mariem Mohamedou Cissokho", "Mme Oumoukelthoum Obeid", "M. Fily Lamina Diallo", "M. Ousmane Mamadou Sall", "M. Diadié Hamed Cissokho", "M. Malodo Hamady Sy", "M. Moussa Demba Traoré", "M. Souleymane Kalilou Ndiaye (Collecte)"],
+  ENC_CHM = ["M. El Housseinou Hamady Sene", "M. Mohamed Mohamedou Boibacar", "M. Sidi Mohamed Koné", "M. Alpha Amadou Koné", "M. Mamadou Amadou Sy (Fret)"];
+const JSUP = [...ENC_SP, ...ENC_SUPM], JCHEF = ENC_CHM;
 const jpick = (opts, nm) => { const t = x => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\bm\.?\s/g, "").split(/[^a-z0-9]+/).filter(w => w.length > 1); const a = t(nm); if (!a.length) return ""; let best = "", bs = 0; opts.forEach(o => { const b = t(o), sc = a.filter(w => b.includes(w)).length / Math.max(a.length, b.length); if (sc > bs) { bs = sc; best = o; } }); return bs >= 0.5 ? best : ""; };
 const JAIR = { MAI: "MAURITANIA AIRLINES INTERNATIONAL (MAI)", RAM: "ROYAL AIR MAROC", THY: "TURKISH AIRLINES", DAH: "AIR ALGERIE", AFR: "AIR FRANCE", ASY: "ASKY", IBB: "BINTER CANARIAS", BIN: "BINTER CANARIAS", TAR: "TUNISAIR", HMS: "AIR SENEGAL", SZN: "AIR SENEGAL", TU: "TUNISAIR" }, JPAIR = { "AH4014": "AH4014/AH4015", "AH4015": "AH4014/AH4015", "AT510": "AT510/AT511", "AT511": "AT510/AT511", "AT520": "AT520/AT521", "AT521": "AT520/AT521", "NT1804": "NT1804/NT1805", "NT1805": "NT1804/NT1805", "TK583": "TK583/TK584", "TK584": "TK583/TK584", "TK585": "TK585/TK586", "TK586": "TK585/TK586", "TU563": "TU563/TU564", "TU564": "TU563/TU564" };
 const SHRR = ["superviseur_principal", "superviseur_bagages", "responsable_ops", "coordinateur_ops", "direction"];
@@ -4950,9 +4954,9 @@ const APK = ["p", "nj", "j", "c", "r"], APS = { p: "P", nj: "NJ", j: "J", c: "C"
 /* formulaires Jotform « Situation du staff » : noms des champs par rubrique et par équipe ; listes = libellés exacts des cases du formulaire */
 const APF = {
   N: { url: "https://form.jotform.com/261955678678582", nj: { 1: "ABSENCESNonJustifiees", 2: "saisissezUne", 3: "absencesNon", 4: "absencesNon37" }, j: { 1: "absencesJustifiees18", 2: "absencesJustifiees", 3: "absencesJustifiees35", 4: "absencesJustifiees38" }, c: { 1: "enConge", 2: "enConges", 3: "congesN3", 4: "congesN4" },
-    G: [["sp", "superviseurPrincipal", "Superviseur principal", ["M. Cheikh Malaynine Boukhreiss", "M. Sidi Mohamed Bouna Issa", "M. El Moustapha Ahmed Dedda", "M. Cheikh Bay Ly"]], ["su", "superviseursNetoyage", "Superviseurs", ["Ismail Niass", "Alioun Beidedda"]], ["ch", "superviseurPrincipal32", "Chefs d’équipe", ["Diady Sissokho", "Fily Diallo", "Hawa Dia", "Malado Sy", "Mariem Sissokho", "Oummoukelthoum Oubeid", "Ousmane Sall"]]] },
+    G: [["sp", "superviseurPrincipal", "Superviseur principal", ENC_SP], ["su", "superviseursNetoyage", "Superviseurs", ENC_SUPN], ["ch", "superviseurPrincipal32", "Chefs d’équipe", ENC_CHN]] },
   M: { url: "https://form.jotform.com/252725750332050", nj: { 1: "saisissezUne", 2: "ABSENCESNonJustifiees", 3: "absencesNon" }, j: { 1: "absencesJustifiees", 2: "absencesJustifiees18", 3: "absencesJustifiees19" }, c: { 1: "congesM1", 2: "congesM2", 3: "congesM3" },
-    G: [["su", "dropdown2", "Superviseurs", ["M. Sidi Mohamed Bouna Issa", "M. Cheikh Melaynine Boukhreiss", "M. El Moustapha Ahmed Dedda", "M. El Houssein Ba", "M. Cheikh Bay Ly", "M. Moulaye Mohamed Boukhreiss"]], ["ch", "dropdown4", "Chefs d’équipe", ["M Alpha Amadou Koné", "M. El Houssein Sene", "M. Mohamed Mohamedou Bolbacar", "M. Mohamed Nourou", "M. Sidi Mohamed Koné", "M. Mamadou Sy (Fret)"]]] }
+    G: [["su", "dropdown2", "Superviseurs", [...ENC_SP, ...ENC_SUPM]], ["ch", "dropdown4", "Chefs d’équipe", ENC_CHM]] }
 };
 const apSv = e => /^Manut/.test(e) ? "M" : "N", apNum = e => String(e).slice(-1);
 /* encadrement proposé à l'appel : toujours tiré de l'annuaire à jour (les libellés Jotform ne servent qu'au préremplissage) */
