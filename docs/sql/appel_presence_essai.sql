@@ -1171,3 +1171,5 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --        Données : 1120 Cheikh Melaynine Boukhreys ; 1102 Alyoun Beidede El Moctar ; 1112 Mariem Mohamedou Cissokho ;
 --        profils El Houssein Ibrahima Ba, Moulay Mohamed Boukhreiss ; 1128 fonction « Chef d'équipe Fret » ; 1117 « Chef d'équipe Collecte ».
 --        jf-form v8 : modes formulaires / scan / definir / renommer ; equipes {force:true}. nomEq ignore les mentions entre parenthèses.
+-- v209 : Page de détail d'une carte de présence : rubrique « Sources » (Jotform uniquement / appel uniquement / les deux),
+--        chaque source consultable (👁) et téléchargeable en PDF (⬇) ; l'appel consulté depuis le détail revient au détail (← Retour).

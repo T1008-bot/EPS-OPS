@@ -1374,7 +1374,8 @@ let TCE = "", TCK = 0;
 async function tDetail() {
   const e = TCE, k = TCK, sh = tShift(e, k), j = ymd(sh.s);
   mdOpen(`<div class="ld"><i></i>Chargement…</div>`);
-  const [sj, rp] = await Promise.all([sb.from("statuts_jour").select("matricule,statut,justification").eq("jour", j), e == "Chauffeurs" ? { data: [] } : sb.from("rapports_detail").select("*").gte("cree_le", sqlTs(sh.s.getTime() - 3 * H)).lt("cree_le", sqlTs(sh.en.getTime() + 2 * H)).order("cree_le", { ascending: false })]);
+  const [sj, rp, apq] = await Promise.all([sb.from("statuts_jour").select("matricule,statut,justification").eq("jour", j), e == "Chauffeurs" ? { data: [] } : sb.from("rapports_detail").select("*").gte("cree_le", sqlTs(sh.s.getTime() - 3 * H)).lt("cree_le", sqlTs(sh.en.getTime() + 2 * H)).order("cree_le", { ascending: false }), e == "Chauffeurs" ? { data: [] } : sb.from("appels").select("*").eq("equipe", e).eq("jour", j).not("fait_nom", "is", null).order("fait_le").then(x => x, () => ({ data: [] }))]);
+  const APS = (apq && apq.data) || []; APS.forEach(a => APID[a.id] = a);
   if (TCE != e || TCK != k) return;
   const M = {}; (sj.data || []).forEach(r => M[r.matricule] = r);
   const st = tStats(e, M), rr = tReps(e, sh, rp.data || []), att = st.tot - st.c.c - st.c.mp, p = att > 0 ? Math.round(st.c.p / att * 100) : 0;
@@ -1384,7 +1385,9 @@ async function tDetail() {
   f.innerHTML = `<div class="row" style="align-items:flex-start"><div><h2>${teqLab(e)}</h2><div class="m">Shift ${tPer(sh)}</div></div><button type="button" class="btn" id="no">← Retour</button></div>
 <div class="row" style="justify-content:space-between;gap:6px"><button type="button" class="btn" data-a="tck" data-v="${k + 1}">‹ Shift précédent</button>${sh.on ? '<span class="bd ok">● En service</span>' : k == 0 ? '<span class="bd info">Dernier shift</span>' : `<span class="m">${k} shift(s) avant</span>`}<button type="button" class="btn" data-a="tck" data-v="${k - 1}" ${k == 0 ? "disabled" : ""}>Shift suivant ›</button></div>
 <div class="fc"><div class="fch"><small>Présents / attendus (hors congés et MAP)</small><b>${st.c.p} / ${att} · ${p} %</b></div><div class="fch"><small>Abs. non justifiées</small><b style="color:${st.c.nj ? "#e11d48" : "inherit"}">${st.c.nj}</b></div><div class="fch"><small>Abs. justifiées</small><b>${st.c.j}</b></div><div class="fch"><small>Mises à pied · Congés</small><b>${st.c.mp} · ${st.c.c}</b></div></div>
-${e == "Chauffeurs" ? "" : `<h2 style="font-size:14px">Rapports de situation du staff (${rr.length})</h2>${rr.map(r => `<div class="li" style="align-items:flex-start"><div><div>${tRepLine(r, st)}</div>${r.superviseurs || r.chefs ? `<div class="m">Superviseur(s) : ${E(nl(r.superviseurs)) || "—"} · Chef(s) : ${E(nl(r.chefs)) || "—"}</div>` : ""}</div><span class="m" style="white-space:nowrap">${dmy(T(r.cree_le))}</span></div>`).join("") || `<div><span class="bd warn">⏳ Rapport en attente</span></div>`}`}
+${e == "Chauffeurs" ? "" : (() => { const ty = rr.length && APS.length ? "Jotform et appel de présence" : rr.length ? "Jotform uniquement" : APS.length ? "Appel de présence uniquement" : "aucune source reçue";
+  const bt = (a, l, x) => `<button type="button" class="btn" style="padding:5px 10px;font-size:13px" data-a="${a}" ${x}>${l}</button>`;
+  return `<h2 style="font-size:14px">Sources <span class="bd info">${ty}</span></h2>${rr.map(r => `<div class="li" style="align-items:flex-start;flex-wrap:wrap;gap:6px"><div style="flex:1 1 220px"><div><b>📝 Situation du staff (Jotform)</b> · ${dmy(T(r.cree_le))}</div><div class="m">${tRepLine(r, st)}</div>${r.superviseurs || r.chefs ? `<div class="m">Superviseur(s) : ${E(nl(r.superviseurs)) || "—"} · Chef(s) : ${E(nl(r.chefs)) || "—"}</div>` : ""}</div>${r.submission_id ? `<div class="row" style="gap:6px">${bt("srcjf", "👁 Consulter", `data-s="${E(r.submission_id)}"`)}${bt("srcjf", "⬇ PDF", `data-s="${E(r.submission_id)}" data-d="1" data-n="${E(("Situation_" + teqLab(e) + "_" + j).replace(/[^\wÀ-ÿ-]+/g, "_"))}.pdf"`)}</div>` : ""}</div>`).join("")}${APS.map(a => `<div class="li" style="align-items:flex-start;flex-wrap:wrap;gap:6px"><div style="flex:1 1 220px"><div><b>📋 Appel de présence ${apMo(a.moment)}</b> · ${dmy(a.fait_le)} ${hm(a.fait_le)}</div><div class="m">${a.presents}/${a.effectif} présents${(a.renforts || []).length ? " · +" + a.renforts.length + " renfort(s)" : ""} · fait par ${E(a.fait_nom || "")}</div></div><div class="row" style="gap:6px">${bt("srcap", "👁 Consulter", `data-i="${a.id}"`)}${bt("srcappdf", "⬇ PDF", `data-i="${a.id}"`)}</div></div>`).join("")}${rr.length ? "" : `<div><span class="bd warn">⏳ Rapport Jotform en attente</span></div>`}`; })()}
 ${grp("nj", "Absences non justifiées", "bad")}${grp("j", "Absences justifiées", "info")}${grp("mp", "Mises à pied", "bad")}${grp("c", "Congés", "info")}
 <details><summary class="lk" style="padding:6px 0">Présents (${st.c.p})</summary>${st.l.p.map(a => `<div class="li"><div>${nm(a)}</div>${a.fonction ? `<span class="bd info">${E(a.fonction)}</span>` : ""}</div>`).join("") || '<div class="m">Aucun.</div>'}</details>
 <div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="no2">Fermer</button></div>`;
@@ -4847,6 +4850,9 @@ function post(root) {
 const sxLoad = k => BOOT.then(() => V[k]()).then(h => (SXC[k] = h), e => `<div class="al">Erreur : ${E(e.message)}</div>`);
 const sxPut = (k, h) => { const el = $("#sx-" + k); if (el && SXOPEN.has(k)) { el.innerHTML = h; post(el); } };
 const sxScroll = () => { if (!SXS) return; const el = $(`#mn [data-sx="${SXS}"]`); SXS = null; if (el) el.scrollIntoView({ block: "start", behavior: "smooth" }); };
+Object.assign(ACT, { srcjf(b) { rpdf(b.dataset.s, !!b.dataset.d, b.dataset.n); },
+  srcap(b) { const a = APID[b.dataset.i]; if (a) apVoir(a.equipe, a.moment, a, () => tDetail()); },
+  async srcappdf(b) { const a = APID[b.dataset.i]; if (!a) return; b.disabled = true; try { await apPDF(a); } catch (e) { toast("PDF impossible : " + e.message); } b.disabled = false; } });
 Object.assign(ACT, { tecard(b) { TCE = b.dataset.e; TCK = 0; tDetail(); }, tck(b) { const v = +b.dataset.v; if (v < 0) return; TCK = v; tDetail(); } });
 Object.assign(ACT, {
   sxt(b) {
@@ -5178,8 +5184,9 @@ function apURL(a) {
   return F.url + "?" + Object.entries(o).map(([k, v]) => k + "=" + encodeURIComponent(v)).join("&");
 }
 const apTxt = a => { const by = k => (a.lignes || []).filter(l => l.s == k); return [`Appel ${apMo(a.moment)} ${apLab(a.equipe)} — shift du ${dmy(a.jour + "T08:00:00Z")}`, `${a.presents}/${a.effectif} présents${(a.renforts || []).length ? ` · +${a.renforts.length} renfort(s) : ${a.renforts.map(r => r.m + " " + r.n).join(", ")}` : ""}`, ...["nj", "j", "c", "mp", "r"].filter(k => by(k).length).map(k => `${APSL[k]} : ${by(k).map(l => l.m + " " + l.n + (l.h ? " (" + l.h.replace(":", "h") + ")" : "") + (l.mo ? " — " + l.mo : "")).join(", ")}`), `Fait par ${a.fait_nom || ""} à ${hm(a.fait_le)}`].join("\n"); };
-function apVoir(e, mo) {
-  const a = apGet(e, mo == "soir" ? "soir" : "matin"); if (!a) return toast("Appel introuvable");
+const APID = {};
+function apVoir(e, mo, a0, back) {
+  const a = a0 || apGet(e, mo == "soir" ? "soir" : "matin"); if (!a) return toast("Appel introuvable");
   const by = k => (a.lignes || []).filter(l => l.s == k), sv = apSv(e), n = apNum(e), F = APF[sv];
   $("#mf").innerHTML = `<div class="row"><h2>Appel ${apMo(a.moment)} · ${apLab(e)}</h2><span class="bd ok">Enregistré ${hm(a.fait_le)}</span></div>
 <div class="m">Shift du ${dmy(a.jour + "T08:00:00Z")} 08h00 · ${E(a.fait_nom || "")}${a.lat != null ? ` · 📍 position relevée (±${Math.round(a.precision_m || 0)} m)` : " · sans position"}</div>
@@ -5188,8 +5195,8 @@ ${["nj", "j", "c", "mp", "r"].filter(k => by(k).length).map(k => `<div class="m"
 <div class="card" style="padding:12px"><a class="btn p" href="${E(apURL(a))}" target="_blank" rel="noopener" style="text-align:center">📝 Remplir la Situation du staff (Jotform)</a>
 <div class="m" style="margin-top:6px">Le formulaire s’ouvre prérempli : dates du shift, « ${apEq(e)} » et ${a.presents}/${a.effectif}, renforts, absents des rubriques ${sv}${n}, justifications, superviseurs et chefs, « Fait par ». Vérifiez puis soumettez. Si une case n’est pas cochée, cochez :</div>
 <div class="m">${["nj", "j", "c"].filter(k => F[k][n]).map(k => `${k == "nj" ? "Non justifiées" : k == "j" ? "Justifiées" : "Congés"} ${sv}${n} : <b>${by(k).map(l => E(l.m)).join(", ") || "AUCUN"}</b>`).join(" · ")}</div></div>
-<div class="row" style="justify-content:flex-start;gap:6px"><button type="button" class="btn" data-a="appdf" data-e="${E(e)}" data-m="${a.moment}">📄 PDF</button><button type="button" class="btn" data-a="apshare" data-e="${E(e)}" data-m="${a.moment}">📤 Partager</button>${a.jour == apJour() ? `<button type="button" class="btn" data-a="apnew" data-e="${E(e)}" data-m="${a.moment}">Modifier l’appel</button>` : ""}<span class="sp"></span><button type="button" class="btn" id="no">Fermer</button></div>`;
-  $("#md").classList.add("on"); $("#no").onclick = () => $("#md").classList.remove("on"); $("#mf").onsubmit = ev => ev.preventDefault();
+<div class="row" style="justify-content:flex-start;gap:6px"><button type="button" class="btn" data-a="appdf" data-e="${E(e)}" data-m="${a.moment}" data-i="${a.id}">📄 PDF</button><button type="button" class="btn" data-a="apshare" data-e="${E(e)}" data-m="${a.moment}" data-i="${a.id}">📤 Partager</button>${a.jour == apJour() && !back ? `<button type="button" class="btn" data-a="apnew" data-e="${E(e)}" data-m="${a.moment}">Modifier l’appel</button>` : ""}<span class="sp"></span><button type="button" class="btn" id="no">${back ? "← Retour" : "Fermer"}</button></div>`;
+  APID[a.id] = a; $("#md").classList.add("on"); $("#no").onclick = () => back ? back() : $("#md").classList.remove("on"); $("#mf").onsubmit = ev => ev.preventDefault();
 }
 async function apPDF(a) {
   await h2pLoad(); const by = k => (a.lignes || []).filter(l => l.s == k), L = AG.filter(g => g.equipe == a.equipe && !enc(g)).sort((x, y) => String(x.nom).localeCompare(String(y.nom))), st = Object.fromEntries((a.lignes || []).map(l => [l.m, l]));
@@ -5269,8 +5276,8 @@ Object.assign(ACT, {
   aprval() { apRenConf(); },
   aprok() { const t = new Date().toISOString(); APX.ren.forEach(r => { if (!r.conf) r.conf = t; }); $("#aprc")?.remove(); $("#aprl").innerHTML = apRen(); apSum(); apRok(); $("#aprok2").checked = true; toast("Renforts confirmés"); },
   aprno() { $("#aprc")?.remove(); },
-  async appdf(b) { const a = apGet(b.dataset.e, b.dataset.m); if (!a) return; b.disabled = true; try { await apPDF(a); } catch (e) { toast("PDF impossible : " + e.message); } b.disabled = false; },
-  async apshare(b) { const a = apGet(b.dataset.e, b.dataset.m); if (!a) return; const t = apTxt(a); if (navigator.share) { try { await navigator.share({ title: "Appel " + apLab(a.equipe), text: t }); return; } catch (e) { if (e.name == "AbortError") return; } } open("https://wa.me/?text=" + encodeURIComponent(t), "_blank"); },
+  async appdf(b) { const a = APID[b.dataset.i] || apGet(b.dataset.e, b.dataset.m); if (!a) return; b.disabled = true; try { await apPDF(a); } catch (e) { toast("PDF impossible : " + e.message); } b.disabled = false; },
+  async apshare(b) { const a = APID[b.dataset.i] || apGet(b.dataset.e, b.dataset.m); if (!a) return; const t = apTxt(a); if (navigator.share) { try { await navigator.share({ title: "Appel " + apLab(a.equipe), text: t }); return; } catch (e) { if (e.name == "AbortError") return; } } open("https://wa.me/?text=" + encodeURIComponent(t), "_blank"); },
   aptraiter(b) { const m = b.dataset.m, j = b.dataset.j, a = AG.find(x => x.matricule == m) || { nom: m }; let k = "";
     const O = [["present", "✅", "Présent — erreur d’appel", "L’agent était bien là : l’appel du matin s’est trompé. Rien n’est compté."], ["justifie", "🕘", "Retard autorisé (justifié)", "Permission accordée pour venir en retard. Non compté."], ["absent", "❌", "Absent", "L’agent n’est pas venu : il reste absent."], ["retard", "⏱", "Retard non justifié", "Arrivé en retard sans autorisation : retard compté."]];
     mdOpen(`<div class="row"><h2>Traiter — ${E(a.nom)}</h2><button type="button" class="btn" id="no">✕</button></div><div class="row" style="justify-content:space-between"><div class="m">ID ${E(m)} · ${E(apLab(a.equipe || ""))} · shift du ${dmy(j + "T08:00:00Z")}</div><div class="row" style="gap:4px;flex-wrap:nowrap">${telB(a)}</div></div><div class="m">Appelez l’agent avant de décider si besoin.</div>
@@ -6057,7 +6064,9 @@ Object.assign(ACT, {
   async cgst(b) { const v = b.dataset.v; if (v == "annule" && !confirm("Annuler ce congé ?")) return; const { error } = await sb.from("conges").update(v == "valide" ? { statut: v, valide_par: UID, valide_nom: ME.nom, valide_le: new Date().toISOString() } : { statut: v }).eq("id", b.dataset.i); if (error) return toast("Refusé : " + error.message); draw(); }
 });
 /* PDF des rapports Jotform : ouverts directement (récupérés par la fonction rapport-pdf ; le lien Jotform demande une connexion) */
-async function rpdf(sid) { const w = window.open("", "_blank");
+async function rpdf(sid, dl, nom) { if (dl) { toast("Préparation du PDF…"); try { const { data: { session } } = await sb.auth.getSession(); const r = await fetch(sb.supabaseUrl + "/functions/v1/rapport-pdf?sid=" + sid, { headers: { Authorization: "Bearer " + (session?.access_token || ""), apikey: sb.supabaseKey } });
+    if (!r.ok) throw new Error((await r.text()).slice(0, 120)); await pdfLivrer(new Blob([await r.arrayBuffer()], { type: "application/pdf" }), nom || "Situation_du_staff_" + sid + ".pdf"); } catch (e) { toast("PDF indisponible : " + e.message); } return; }
+  const w = window.open("", "_blank");
   try { if (w) w.document.write("<p style='font:16px sans-serif;padding:24px'>Ouverture du PDF…</p>"); toast("Ouverture du PDF…");
     const { data: { session } } = await sb.auth.getSession(); const r = await fetch(sb.supabaseUrl + "/functions/v1/rapport-pdf?sid=" + sid, { headers: { Authorization: "Bearer " + (session?.access_token || ""), apikey: sb.supabaseKey } });
     if (!r.ok) throw new Error((await r.text()).slice(0, 120)); const u = URL.createObjectURL(new Blob([await r.arrayBuffer()], { type: "application/pdf" }));
