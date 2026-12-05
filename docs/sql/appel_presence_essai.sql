@@ -1158,3 +1158,9 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --        (nettoyage et/ou manutention, rôles + fonctions dans l'annuaire), superviseurs principaux, responsable des opérations.
 --        Fonctions eq_service(), alerte_encadrement(). Testé en transaction annulée : 13 destinataires pour une permutation N2 → N3.
 --        Contrôle des listes Jotform (05/12) : 7 équipes conformes à l'annuaire, synchro auto active (trigger + cron 07:47).
+
+-- v207 : Shift en cours — encadrement = tous les noms cochés dans les rapports Jotform du shift (chef déployé dans une autre
+--        équipe compris) ; ⚠ devant l'équipe et le nom quand un superviseur / chef déclaré n'a pas fait sa prise de service ;
+--        bloc « Nettoyage · N4 (08h–16h) » quand l'équipe 4 est en service. nomEq() : rapprochement des variantes d'écriture.
+--        Données : 1124 → « Mohamedou Boibacar » (agents + profiles) ; 1125 Sidi Mohamed Koné → Manutention 2 ;
+--        1127 Alpha Amadou Koné → Manutention 3 ; Ismail Niass reste superviseur nettoyage (poste), droits de superviseur principal (rôle).
