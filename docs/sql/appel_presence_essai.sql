@@ -1151,3 +1151,10 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --        compteurs Abs. non just. · Abs. just. · Mises à pied · Congés ; noms dans la page de détail, congés en dernier).
 --        Appel : absence justifiée = type (Permission, Repos médical, Maternité, Affectation à un autre site,
 --        Mission / formation, Autre) + « justifiée par » + précision ; lignes jsonb : jt, jp, pr (mo = texte composé).
+
+-- v206 : alertes URGENTES sur les mouvements d'effectif (trigger agents_mouvement_alerte, catégorie notification « urgent ») :
+--        nouvelle recrue, retrait de la liste (licenciement, abandon de poste, démission… motif_depart), réintégration,
+--        permutation entre équipes. Destinataires : tous les chefs d'équipe et superviseurs du service concerné
+--        (nettoyage et/ou manutention, rôles + fonctions dans l'annuaire), superviseurs principaux, responsable des opérations.
+--        Fonctions eq_service(), alerte_encadrement(). Testé en transaction annulée : 13 destinataires pour une permutation N2 → N3.
+--        Contrôle des listes Jotform (05/12) : 7 équipes conformes à l'annuaire, synchro auto active (trigger + cron 07:47).

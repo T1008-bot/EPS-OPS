@@ -3434,7 +3434,7 @@ ${s.description ? `<div class="card">${E(s.description)}</div>` : ""}
 
 /* ---------- Réglages et notifications ---------- */
 const NT_CAT = [["messages", "Messages"], ["alertes", "Alertes vols & effectifs"], ["signalements", "Signalements de zones"], ["helpdesk", "Help Desk (signalements externes)"], ["taches", "Tâches qui me sont assignées"], ["magasin", "Magasin (expressions de besoin)"], ["commandes", "Demandes d’achat"], ["systeme", "Messages de l’application"]];
-const NT_IC = { alertes: "🔔", signalements: "📍", helpdesk: "📣", taches: "✅", magasin: "📦", commandes: "🛒", systeme: "⚙️" };
+const NT_IC = { urgent: "🚨", alertes: "🔔", signalements: "📍", helpdesk: "📣", taches: "✅", magasin: "📦", commandes: "🛒", systeme: "⚙️" };
 let NTU = 0, NTL = [];
 const ZM = { get() { try { return +localStorage.getItem("zm") || 1; } catch (e) { return 1; } }, set(v) { try { localStorage.setItem("zm", v); } catch (e) { } document.documentElement.style.setProperty("zoom", v); } };
 ZM.set(ZM.get());
@@ -3505,7 +3505,7 @@ ${rgB("rglo", "⎋ Se déconnecter", "d")}`);
     const { data, error } = await sb.from("notifications").select("*").order("created_at", { ascending: false }).limit(100); if (error) return toast("Erreur : " + error.message); NTL = data || [];
     mdOpen(`<div class="row"><h2>📜 Historique des notifications</h2><button type="button" class="btn" data-a="rgl">← Réglages</button></div>
 <div style="display:flex;gap:6px;flex-wrap:wrap">${NTU ? `<button type="button" class="btn p" data-a="ntall">Tout marquer comme lu</button>` : ""}<button type="button" class="btn" data-a="ntpar">Paramètres</button></div>
-${NTL.map(n => `<div class="li" data-a="ntgo" data-i="${n.id}" style="cursor:pointer;align-items:flex-start;${n.lu ? "opacity:.65" : ""}"><div><b>${n.lu ? "" : "● "}${E(n.titre)}</b>${n.corps ? `<div class="m">${E(n.corps)}</div>` : ""}<div class="m">${dt(n.created_at)} · ${E((NT_CAT.find(c => c[0] == n.categorie) || [, n.categorie])[1])}</div></div><span>${NT_IC[n.categorie] || "🔔"}</span></div>`).join("") || `<div class="m" style="padding:10px 0">Aucune notification pour l’instant.</div>`}
+${NTL.map(n => `<div class="li" data-a="ntgo" data-i="${n.id}" style="cursor:pointer;align-items:flex-start;${n.lu ? "opacity:.65;" : ""}${n.categorie == "urgent" ? "border-left:4px solid #e11d48;padding-left:8px;background:#e11d480d" : ""}"><div><b ${n.categorie == "urgent" ? 'style="color:#e11d48"' : ""}>${n.lu ? "" : "● "}${E(n.titre)}</b>${n.corps ? `<div class="m">${E(n.corps)}</div>` : ""}<div class="m">${dt(n.created_at)} · ${E(n.categorie == "urgent" ? "Urgent · mouvement d’effectif" : (NT_CAT.find(c => c[0] == n.categorie) || [, n.categorie])[1])}</div></div><span>${NT_IC[n.categorie] || "🔔"}</span></div>`).join("") || `<div class="m" style="padding:10px 0">Aucune notification pour l’instant.</div>`}
 <div class="m">Les 100 dernières notifications sont conservées ici.</div>`);
   },
   async ntall() { await sb.from("notifications").update({ lu: true }).eq("lu", false); await ntCount(); ACT.nthist(); },
