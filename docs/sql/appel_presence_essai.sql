@@ -1121,3 +1121,9 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --   Fonction ia-texte v13 : transcription gpt-4o-transcribe (repli whisper-1) avec l'encadrement en vocabulaire,
 --   puis correction rapide des noms d'après l'annuaire (agents actifs + comptes, cache 10 min, délai max 12 s,
 --   sinon texte brut). Nouveau mode « noms » (test). Code : docs/functions/ia-texte/{index,transcrire}.ts.
+
+-- v200 (05/12/2026) : bouton de dictée « capsule » (variante A validée) : micro rond, bande d'ondes suivant
+--   le volume réel du micro, chrono ; états repos / enregistrement (rouge) / transcription en cours.
+--   Appliqué au nouveau signalement et à la barre de dictée de toutes les fenêtres.
+--   Fenêtres : les zones de texte s'ajustent à leur contenu (plus de texte coupé), elles ne sont plus
+--   comprimées (#mf>* flex-shrink:0) ; Objet et Urgence du signalement passent en zones de texte.

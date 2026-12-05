@@ -59,7 +59,29 @@ pre{white-space:pre-wrap;font:inherit;background:var(--bg);border-radius:10px;pa
 .lg{margin:auto;width:100%;max-width:380px;padding:16px}.lg .card{display:flex;flex-direction:column;gap:8px;padding:24px;border-radius:20px}.lg img{height:auto;width:200px;max-width:80%;align-self:center;margin-bottom:6px}
 label{font-size:12px;font-weight:600;display:block;margin-bottom:4px}
 #md{position:fixed;inset:0;background:#0f2a5a66;backdrop-filter:blur(2px);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}#md.on{display:flex;animation:fi .2s}
-#mf{background:var(--s);border-radius:20px;padding:24px;width:100%;max-width:480px;max-height:92%;overflow:auto;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px #0f2a5a55}#md.on #mf{animation:up .45s var(--sp)}
+#mf{background:var(--s);border-radius:20px;padding:24px;width:100%;max-width:480px;max-height:92%;overflow:auto;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px #0f2a5a55}
+#mf>*{flex-shrink:0}
+.mcap{display:flex;align-items:center;gap:12px;border:1.5px solid var(--b);border-radius:999px;padding:6px 16px 6px 6px;background:var(--s);width:100%;cursor:pointer;font:inherit;color:var(--t);text-align:left;transition:background var(--d2),border-color var(--d2)}
+.mcap.on{border-color:var(--red);background:color-mix(in srgb,var(--red) 9%,var(--s))}
+.mcap.wait{border-color:var(--p);background:var(--pl)}
+.mcap .mic{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--p);color:#fff;position:relative}
+.mcap.on .mic{background:var(--red)}
+.mcap.on .mic::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid var(--red);opacity:.5;animation:mring 1.4s ease-out infinite}
+.mcap .mic svg{width:22px;height:22px}
+.mcap .spin{width:22px;height:22px;border:2.5px solid #fff6;border-top-color:#fff;border-radius:50%;animation:mrot .8s linear infinite}
+.mcap .wave{flex:1;min-width:0;display:flex;align-items:center;gap:3px;height:34px;overflow:hidden}
+.mcap .wave i{flex:1;max-width:4px;min-width:2px;border-radius:2px;background:var(--b);height:4px;transition:height 70ms linear}
+.mcap.on .wave i{background:var(--red)}
+.mcap.wait .wave i{background:var(--p);height:10px;animation:msh 1.2s ease-in-out infinite}
+.mcap.wait .wave i:nth-child(3n){height:16px;animation-delay:.2s}.mcap.wait .wave i:nth-child(3n+1){height:7px;animation-delay:.4s}
+.mcap .side{display:flex;flex-direction:column;align-items:flex-end;flex:none;line-height:1.2}
+.mcap .side b{font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mcap .side span{font-size:12px;color:var(--m);white-space:nowrap}
+.mcap.on .side b{color:var(--red)}
+@keyframes mring{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.35);opacity:0}}
+@keyframes mrot{to{transform:rotate(1turn)}}
+@keyframes msh{0%,100%{opacity:.25}50%{opacity:.7}}
+@media(prefers-reduced-motion:reduce){.mcap .mic::after,.mcap .spin,.mcap .wave i{animation:none!important}}#md.on #mf{animation:up .45s var(--sp)}
 @keyframes fi{from{opacity:0}}@keyframes up{from{opacity:0;transform:translateY(32px) scale(.98)}}
 #ts{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));right:16px;background:var(--n);color:#fff;padding:12px 16px;border-radius:12px;opacity:0;transform:translateY(20px);transition:.3s var(--sp);z-index:10;max-width:320px;pointer-events:none;box-shadow:var(--sh)}#ts.on{opacity:1;transform:none}
 .lk{color:var(--p);font-weight:700;cursor:pointer;text-decoration:underline;text-decoration-style:dotted}
@@ -2032,24 +2054,39 @@ function sgDetect(txt) { const Z = SGZ || { g: [], l: [] }, t = ccNorm(txt); if 
   const lieu = bs >= 0.6 ? best : null; let zone = lieu ? lieu.zones[0] : "";
   if (!zone) { if (/ARRIVEE|ARRIVE\b|TAPIS|BAGAGES ARRIV/.test(t)) zone = "ARR"; else if (/MEZZANINE|2E ETAGE|DEUXIEME ETAGE/.test(t)) zone = "DEP_2"; else if (/1ER ETAGE|PREMIER ETAGE|EMBARQUEMENT/.test(t)) zone = "DEP_1"; else if (/DEPART|ENREGISTREMENT/.test(t)) zone = "DEP_RDC"; else if (/PARKING|DEVANTURE/.test(t)) zone = "DEVANT"; else if (/PISTE|PASSERELLE|PARKING AVION/.test(t)) zone = "PISTE"; }
   return { zone, lieu: lieu ? lieu.code : "" }; }
+/* bouton de dictée « capsule » : micro + bande d'ondes (volume réel du micro) + chrono */
+const MIC_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>', STOP_SVG = '<svg viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2.5" fill="currentColor"/></svg>';
+const micCap = (id, etq, at) => `<button type="button" class="mcap" ${id ? `id="${id}"` : ""} ${at || ""}><span class="mic">${MIC_SVG}</span><span class="wave">${"<i></i>".repeat(30)}</span><span class="side"><b>${etq || "Dicter"}</b><span>touchez pour parler</span></span></button>`;
+function micEtat(b, s, etq) { if (!b) return; b.classList.toggle("on", s == 1); b.classList.toggle("wait", s == 2); b.disabled = s == 2;
+  b.querySelector(".mic").innerHTML = s == 1 ? STOP_SVG : s == 2 ? '<span class="spin"></span>' : MIC_SVG;
+  b.querySelector(".side").innerHTML = s == 1 ? "<b>0:00</b><span>touchez pour arrêter</span>" : s == 2 ? "<b>Transcription</b><span>en cours…</span>" : `<b>${etq || "Dicter"}</b><span>touchez pour parler</span>`; }
+function micLive(b, stm) { const bars = [...b.querySelectorAll(".wave i")], h = bars.map(() => 4), t0 = Date.now(); let ac, an, buf, raf, last = 0;
+  if (stm) try { ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume && ac.resume(); an = ac.createAnalyser(); an.fftSize = 512; ac.createMediaStreamSource(stm).connect(an); buf = new Uint8Array(an.fftSize); } catch (e) { an = null; }
+  const tick = () => { raf = requestAnimationFrame(tick); const n = Date.now(); if (n - last < 70) return; last = n; let lv;
+    if (an) { an.getByteTimeDomainData(buf); let q = 0; for (let i = 0; i < buf.length; i++) { const x = (buf[i] - 128) / 128; q += x * x; } lv = Math.min(1, Math.sqrt(q / buf.length) * 5); } else lv = .15 + Math.random() * .45;
+    h.shift(); h.push(4 + lv * 28); bars.forEach((x, k) => x.style.height = h[k] + "px");
+    const s = Math.floor((n - t0) / 1000), c = b.querySelector(".side b"); if (c && b.classList.contains("on")) c.textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+  tick(); return () => { cancelAnimationFrame(raf); try { ac && ac.close(); } catch (e) { } bars.forEach(x => x.style.height = ""); }; }
+/* zones de texte des fenêtres : hauteur ajustée au contenu, le texte n'est jamais coupé */
+const taFit = ta => { if (!ta || !ta.offsetParent || ta.closest(".mcmp")) return; ta.style.height = "auto"; ta.style.height = Math.min(Math.max(ta.scrollHeight + 2, 44), Math.round(innerHeight * .55)) + "px"; };
 async function sgRec(btn, ta, st) {
   if (VREC && VREC.b === btn) { VREC.r.stop(); return; } if (VREC) return toast("Un enregistrement est déjà en cours");
   try { const stm = await navigator.mediaDevices.getUserMedia({ audio: true }), mt = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm", "audio/ogg"].find(x => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(x)) || "", r = new MediaRecorder(stm, mt ? { mimeType: mt } : undefined), ch = [];
-    VREC = { r, b: btn }; btn.textContent = "⏹ Arrêter l’enregistrement"; btn.classList.add("w"); st.textContent = "🔴 Enregistrement… parlez normalement, puis touchez « Arrêter »";
+    VREC = { r, b: btn }; micEtat(btn, 1); const fin = micLive(btn, stm); st.textContent = "";
     r.ondataavailable = e => e.data.size && ch.push(e.data);
-    r.onstop = async () => { stm.getTracks().forEach(x => x.stop()); VREC = null; btn.textContent = "🎙 Enregistrer (IA)"; btn.classList.remove("w"); const bl = new Blob(ch, { type: r.mimeType || mt || "audio/webm" }); if (bl.size > 10e6) return st.textContent = "Enregistrement trop long (3 min au maximum)";
-      st.textContent = "Transcription en cours…"; const b64 = await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(",")[1]); fr.readAsDataURL(bl); });
-      try { const { data, error } = await sb.functions.invoke("ia-texte", { body: { mode: "transcrire", audio: b64, mime: bl.type, langue: "fr" } }); if (error) throw error; if (data.erreur) { st.textContent = "Transcription impossible : " + data.erreur; return; }
-        const tx = String(data.texte || "").trim().replace(/^(sous-titr|merci d'avoir regard|subtitles by|thanks for watching).*$/i, "").replace(/.*amara\.org.*/i, "").trim(); if (!tx) { st.textContent = "Rien n’a été compris : réessayez plus près du téléphone"; return; }
-        ta.value = (ta.value.trim() ? ta.value.trim() + "\n" : "") + tx; st.textContent = "✓ Texte ajouté : relisez-le si besoin, puis « Suivant »"; } catch (x) { st.textContent = "Transcription impossible : " + (x.message || x); } };
-    r.start(); } catch (x) { VREC = null; st.textContent = "Micro inaccessible : autorisez le micro pour l’application"; } }
+    r.onstop = async () => { fin(); stm.getTracks().forEach(x => x.stop()); VREC = null; const fini = () => micEtat(btn, 0, ta.value.trim() ? "Continuer la dictée" : "Dicter"); const bl = new Blob(ch, { type: r.mimeType || mt || "audio/webm" }); if (bl.size > 10e6) { fini(); return st.textContent = "Enregistrement trop long (3 min au maximum)"; }
+      micEtat(btn, 2); st.textContent = ""; const b64 = await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(",")[1]); fr.readAsDataURL(bl); });
+      try { const { data, error } = await sb.functions.invoke("ia-texte", { body: { mode: "transcrire", audio: b64, mime: bl.type, langue: "fr" } }); if (error) throw error; if (data.erreur) { fini(); st.textContent = "Transcription impossible : " + data.erreur; return; }
+        const tx = String(data.texte || "").trim().replace(/^(sous-titr|merci d'avoir regard|subtitles by|thanks for watching).*$/i, "").replace(/.*amara\.org.*/i, "").trim(); if (!tx) { fini(); st.textContent = "Rien n’a été compris : réessayez plus près du téléphone"; return; }
+        ta.value = (ta.value.trim() ? ta.value.trim() + "\n" : "") + tx; taFit(ta); fini(); st.textContent = "✓ Texte ajouté : relisez-le si besoin, puis « Suivant »"; } catch (x) { fini(); st.textContent = "Transcription impossible : " + (x.message || x); } };
+    r.start(); } catch (x) { VREC = null; micEtat(btn, 0); st.textContent = "Micro inaccessible : autorisez le micro pour l’application"; } }
 function sgPhotos() { const box = $("#sgph"); if (!box) return; box.innerHTML = SGN.ph.map((f, i) => `<span style="position:relative">${/^image/.test(f.type) ? `<img src="${f.u}" style="width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--b)">` : `<span class="bd info" style="display:inline-flex;height:64px;align-items:center">📄 ${E(f.name.slice(0, 14))}</span>`}<button type="button" data-k="${i}" style="position:absolute;top:-6px;right:-6px;border-radius:50%;border:0;background:#e11d48;color:#fff;width:22px;height:22px">×</button></span>`).join("");
   box.querySelectorAll("[data-k]").forEach(x => x.onclick = () => { SGN.ph.splice(+x.dataset.k, 1); sgPhotos(); }); }
 function sgEtape1(zone) { SGN.zone = !!zone;
   const rec = window.MediaRecorder && navigator.mediaDevices;
   $("#mf").innerHTML = `<div class="row"><h2>${SGN.zone ? "📍 Nouveau signalement de zone" : SGN.canal == "helpdesk" ? "🎫 Nouvelle complainte Help Desk" : "📣 Nouveau signalement"}</h2><span class="bd info">1 / 2</span></div>
 <div class="m">Décrivez le problème en parlant ou en écrivant : <b>quoi</b>, <b>où</b> (zone, porte, niveau, salle), ce qui a été fait et ce que vous demandez. Le lieu et les autres informations seront repérés automatiquement.</div>
-${rec ? `<button type="button" class="btn p" id="sgRec" style="width:100%;justify-content:center;font-size:16px;padding:14px">🎙 Enregistrer (IA)</button><div class="m" id="sgRs" style="min-height:18px"></div>` : ""}
+${rec ? `${micCap("sgRec", "Dicter")}<div class="m" id="sgRs" style="min-height:18px"></div>` : ""}
 <textarea id="svt" data-novx="1" rows="6" placeholder="Ex. : De l’eau coule de la climatisation sur l’escalier de l’arrivée, côté porte 9, 1er étage. Panneaux « sol glissant » posés. Merci d’envoyer la maintenance.">${E(SGN.t || "")}</textarea>
 <div class="row" style="justify-content:flex-start;gap:6px;flex-wrap:wrap;margin-top:6px"><label class="btn">📷 Photo<input type="file" id="sgcam" accept="image/*" capture="environment" hidden></label><label class="btn">⬆ Téléverser photos / documents<input type="file" id="sgfi" accept="image/*,application/pdf" multiple hidden></label></div><div id="sgph" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"></div>
 ${SGN.zone ? "" : sgVolsCard()}
@@ -2095,8 +2132,8 @@ function sgEtape2(c) {
 <label>Catégorie</label><select id="s2c"><option value="">— Catégorie —</option>${opt(SG_CATL.map(x => [x[0], x[1]]), cat)}</select>
 <div id="s2eqw" style="display:${cat == "Technique" ? "" : "none"}"><label>Équipement concerné</label><select id="s2eq"><option value="">—</option>${opt(EQC.map(e => [e.id, e.code + " — " + e.designation]), "")}</select></div>
 <div id="s2prw" style="display:${SGN.d == "externe" ? "none" : ""}"><label>Urgence</label><select id="s2pr">${opt([["urgente", "Très haute — intervention sous 5 min"], ["haute", "Haute — sous 15 min"], ["normale", "Moyenne"], ["basse", "Basse"]], sgVolProche() && !["haute", "urgente"].includes(V.pr) ? "haute" : V.pr)}</select></div></div>
-<label>Urgence en quelques mots (ajoutée au message Help Desk ; vide si non urgent)</label><input id="s2u" value="${E(sgUrgence(c, det.zone))}" placeholder="Ex. : Urgent : passagers présents · Urgent : toilettes inutilisables">
-<label>Objet</label><input id="s2o" value="${E(V.ob)}" ${V.ob ? 'data-auto="1"' : ""} placeholder="Titre court (déduit de la description)">
+<label>Urgence en quelques mots (ajoutée au message Help Desk ; vide si non urgent)</label><textarea id="s2u" data-novx="1" rows="1" placeholder="Ex. : Urgent : passagers présents · Urgent : toilettes inutilisables">${E(sgUrgence(c, det.zone))}</textarea>
+<label>Objet</label><textarea id="s2o" data-novx="1" rows="1" ${V.ob ? 'data-auto="1"' : ""} placeholder="Titre court (déduit de la description)">${E(V.ob)}</textarea>
 <label>Problème constaté</label><textarea id="s2d" data-novx="1" data-objet="#s2o" data-doc="signalement" rows="4">${E(V.de)}</textarea>
 ${ASG.includes(ME.role) ? `<label>Assigner à</label><select id="s2as">${sgAssH(cat)}</select>` : ""}
 <details ${V.me || V.iv || V.co ? "open" : ""}><summary class="lk" style="padding:6px 0">Autres informations (facultatives)</summary>
@@ -6703,15 +6740,16 @@ function vxBar(ta) {
   if (ta.dataset.vxt || ta.closest("#mf") == null) return; ta.dataset.vxt = 1; if (ta.dataset.novx) return;
   const en = /^sec_/.test(ta.name), d = document.createElement("div"); d.className = "row vxb"; d.style.cssText = "justify-content:flex-start;gap:6px;margin:4px 0;flex-wrap:wrap";
   d.style.cssText = "justify-content:flex-start;gap:8px;margin:4px 0;flex-wrap:wrap;align-items:center";
-  d.innerHTML = `<button type="button" class="btn p vxgo" data-vx="go" style="flex:1;min-width:170px;justify-content:center;font-size:15px;font-weight:800;padding:11px">${ta.value.trim() ? "🎤 Continuer la dictée" : "🎤 Dicter"}</button><button type="button" class="btn" data-vx="lang" title="Langue de la dictée" style="padding:10px 12px;font-weight:800">${VL[VLANG]} ▾</button>${en ? `<button type="button" class="btn" data-vx="en">🌐 Traduire en anglais (IA)</button>` : ""}<div class="m vxs" style="flex-basis:100%;min-height:16px"></div>`;
+  d.innerHTML = `<span style="flex:1;min-width:210px;display:flex">${micCap("", ta.value.trim() ? "Continuer la dictée" : "Dicter", 'data-vx="go"')}</span><button type="button" class="btn" data-vx="lang" title="Langue de la dictée" style="padding:10px 12px;font-weight:800">${VL[VLANG]} ▾</button>${en ? `<button type="button" class="btn" data-vx="en">🌐 Traduire en anglais (IA)</button>` : ""}<div class="m vxs" style="flex-basis:100%;min-height:16px"></div>`;
   ta.parentNode.insertBefore(d, ta);
   const st = d.querySelector(".vxs"), grow = () => { ta.style.height = "auto"; ta.style.height = Math.min(Math.max(ta.scrollHeight + 2, 70), 520) + "px"; };
   ta.addEventListener("input", e => { grow(); if (e.isTrusted && !VX && !VREC && !ta.dataset.noia && ta.value.trim().length > 15 && !st.querySelector("a")) st.innerHTML = `<a href="#" data-vx="fix">✨ Mettre au propre avec l’IA</a>`; }); setTimeout(grow, 0);
 }
 let VXT = null, VTRANS = true;
-function vxRun(b, on) { if (!b) return; clearInterval(VXT); VXT = null; const ta = b.closest(".vxb")?.nextElementSibling;
-  if (on) { const t0 = Date.now(); b.classList.remove("p"); b.classList.add("d"); const f = () => { const s = Math.floor((Date.now() - t0) / 1000); b.innerHTML = `<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#fff;margin-right:6px;animation:vxp 1s infinite"></span>Arrêter · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }; f(); VXT = setInterval(f, 1000); }
-  else { b.classList.remove("d"); b.classList.add("p"); b.textContent = ta && ta.value.trim() ? "🎤 Continuer la dictée" : "🎤 Dicter"; } }
+function vxRun(b, on, stm) { if (!b) return; if (b._fin) { b._fin(); b._fin = null; } const ta = b.closest(".vxb")?.nextElementSibling;
+  if (on === 2) return micEtat(b, 2);
+  if (on) { micEtat(b, 1); b._fin = micLive(b, stm); }
+  else micEtat(b, 0, ta && ta.value.trim() ? "Continuer la dictée" : "Dicter"); }
 function vxStop(sansIA) { if (VX) { const t = VX.ta, st = VX.st; try { VX.stop(); } catch (e) { } VX = null; if (t && st && !sansIA) vxEnrichir(t, st); } document.querySelectorAll('[data-vx="go"]').forEach(b => { if (!VREC || VREC.b !== b) vxRun(b, false); }); }
 /* type de document d'un champ (pour guider l'IA) */
 const vxDoc = ta => ta.dataset.doc || ($("#mf h2")?.textContent || "").replace(/[^\p{L}\s’'-]/gu, "").trim() || "texte";
@@ -6730,6 +6768,9 @@ async function vxObjet(ta) { const sel = ta.dataset.objet; if (!sel) return; con
 document.addEventListener("input", e => { if (e.isTrusted && e.target.dataset && e.target.dataset.auto) { delete e.target.dataset.auto; e.target.style.background = ""; const tg = e.target.nextElementSibling; if (tg && tg.classList.contains("vxtag")) tg.remove(); } });
 document.addEventListener("change", e => { const t = e.target; if (t.tagName == "TEXTAREA" && t.dataset.objet && !VX && !VREC) vxObjet(t); });
 new MutationObserver(() => document.querySelectorAll("#mf textarea").forEach(vxBar)).observe(document.body, { childList: true, subtree: true });
+let TAF = 0; new MutationObserver(() => { if (TAF) return; TAF = requestAnimationFrame(() => { TAF = 0; document.querySelectorAll("#mf textarea").forEach(taFit); }); }).observe(document.body, { childList: true, subtree: true });
+document.addEventListener("input", e => { if (e.target.matches && e.target.matches("#mf textarea")) taFit(e.target); }, true);
+document.addEventListener("toggle", e => { if (e.target.closest && e.target.closest("#mf")) e.target.querySelectorAll("textarea").forEach(taFit); }, true);
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-vx]"); if (!b || b.dataset.vx == "undo") return; e.preventDefault(); e.stopPropagation();
   const bar = b.closest(".vxb"), ta = bar.nextElementSibling, st = bar.querySelector(".vxs"); let k = b.dataset.vx; if (k == "undo") return;
@@ -6739,12 +6780,12 @@ document.addEventListener("click", async e => {
     if (VREC && VREC.b === b) { VREC.r.stop(); return; }
     if (VREC) return toast("Un enregistrement est déjà en cours");
     try { const stm = await navigator.mediaDevices.getUserMedia({ audio: true }), mt = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm", "audio/ogg"].find(x => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(x)) || "", r = new MediaRecorder(stm, mt ? { mimeType: mt } : undefined), ch = [];
-      VREC = { r, b }; vxRun(b, true); st.textContent = "🔴 Je vous écoute — parlez naturellement, vous pouvez faire des pauses. Touchez « Arrêter » à la fin.";
+      VREC = { r, b }; vxRun(b, true, stm); st.textContent = "";
       r.ondataavailable = e => e.data.size && ch.push(e.data);
       r.onstop = async () => { stm.getTracks().forEach(x => x.stop()); VREC = null; vxRun(b, false); const bl = new Blob(ch, { type: r.mimeType || mt || "audio/webm" }); if (bl.size > 10e6) return st.textContent = "Enregistrement trop long (2–3 min au maximum)";
-        st.textContent = "Transcription en cours…"; const b64 = await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(",")[1]); fr.readAsDataURL(bl); });
-        try { const { data, error } = await sb.functions.invoke("ia-texte", { body: { mode: "transcrire", audio: b64, mime: bl.type, langue: String(VLANG || "fr").slice(0, 2) } }); if (error) throw error; if (data.erreur) { if (data.erreur == "transcription_indisponible") { VTRANS = false; st.textContent = "Transcription IA indisponible : touchez de nouveau « Dicter » (dictée du téléphone)."; } else st.textContent = "Transcription impossible : " + data.erreur; return; }
-          const tx = String(data.texte || "").trim().replace(/^(sous-titr|merci d'avoir regard|subtitles by|thanks for watching).*$/i, "").replace(/.*amara\.org.*/i, "").trim(); if (!tx) { st.textContent = "Rien n’a été compris : réessayez plus près du téléphone"; return; } ta.value = (ta.value.trim() ? ta.value.trim() + "\n" : "") + tx; ta.dispatchEvent(new Event("input", { bubbles: true })); vxEnrichir(ta, st); } catch (x) { st.textContent = "Transcription impossible : " + (x.message || x); } };
+        vxRun(b, 2); st.textContent = ""; const b64 = await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(",")[1]); fr.readAsDataURL(bl); });
+        try { const { data, error } = await sb.functions.invoke("ia-texte", { body: { mode: "transcrire", audio: b64, mime: bl.type, langue: String(VLANG || "fr").slice(0, 2) } }); if (error) throw error; vxRun(b, false); if (data.erreur) { if (data.erreur == "transcription_indisponible") { VTRANS = false; st.textContent = "Transcription IA indisponible : touchez de nouveau « Dicter » (dictée du téléphone)."; } else st.textContent = "Transcription impossible : " + data.erreur; return; }
+          const tx = String(data.texte || "").trim().replace(/^(sous-titr|merci d'avoir regard|subtitles by|thanks for watching).*$/i, "").replace(/.*amara\.org.*/i, "").trim(); if (!tx) { st.textContent = "Rien n’a été compris : réessayez plus près du téléphone"; return; } ta.value = (ta.value.trim() ? ta.value.trim() + "\n" : "") + tx; ta.dispatchEvent(new Event("input", { bubbles: true })); vxRun(b, false); vxEnrichir(ta, st); } catch (x) { vxRun(b, false); st.textContent = "Transcription impossible : " + (x.message || x); } };
       r.start(); } catch (x) { VREC = null; st.textContent = "Micro inaccessible : autorisez le micro pour l’application"; }
     return;
   }
