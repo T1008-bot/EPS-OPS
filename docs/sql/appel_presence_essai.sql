@@ -1185,3 +1185,7 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --        🛠 Complainte Help Desk depuis la tâche ou la mission, rattachée (signalements.tache_id) et affichée sur la fiche.
 --        « 👁 Vu » : taches.vu_le / vu_nom, rpc tache_vu (notifie l'auteur). Rappels 30 min puis 5 min avant l'échéance :
 --        taches_rappels() (cron taches-rappels-echeance, */5), destinataires = assigné ou encadrement de l'équipe.
+-- v212 : Tâches et missions : bloc « 🛠 Complainte Help Desk » toujours proposé (nettoyage compris), avec le champ « N° BDM reçu »
+--        (taches.bdm / bdm_le / bdm_nom, rpc tache_bdm : recopié sur la complainte rattachée sans BDM, auteur notifié).
+--        Carte « 🛒 Demandes d'achat » retirée de la page Help Desk / Signalements ; déplacée dans Tâches & missions › Missions
+--        assignées (rôles ayant l'accès « cmd » : comptabilité, approvisionnement, équipe opération, direction).
