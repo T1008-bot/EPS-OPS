@@ -1116,3 +1116,8 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 
 -- v198 (05/12/2026) : page de chargement — logo EPS dans un médaillon blanc qui respire (variante C1 validée),
 --   « OPÉRATIONS » dessous, barre blanche. Logo intégré (data URI) pour affichage immédiat. Thème des fêtes inchangé.
+
+-- v199 (05/12/2026) : dictée vocale — après « Arrêter », message unique « Transcription en cours… ».
+--   Fonction ia-texte v13 : transcription gpt-4o-transcribe (repli whisper-1) avec l'encadrement en vocabulaire,
+--   puis correction rapide des noms d'après l'annuaire (agents actifs + comptes, cache 10 min, délai max 12 s,
+--   sinon texte brut). Nouveau mode « noms » (test). Code : docs/functions/ia-texte/{index,transcrire}.ts.

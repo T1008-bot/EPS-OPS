@@ -1,3 +1,4 @@
+import { annuaire, corrigerNoms, transcrire } from "./transcrire.ts";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Content-Type": "application/json" };
 const J = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: CORS });
 const RULES = "Tu es l'assistant de rédaction d'EPS (prestataire de services à l'aéroport de Nouakchott-Oumtounsy : nettoyage, manutention bagages, opérations). Règles absolues : ne jamais inventer de fait, de nom, de chiffre, d'heure, de vol, de lieu ou de cause ; conserver tels quels les noms propres, matricules, numéros, dates, heures, références et termes techniques ; si le texte est organisé en rubriques ou en lignes (« Location: », « 1- … »), garder cette structure. Réponds uniquement avec le texte final, sans commentaire, sans titre ajouté, sans guillemets, sans markdown.";
@@ -66,26 +67,14 @@ async function appelIA(system: string, user: string, maxTok: number, json: boole
   const d = await r.json();
   return { texte: (d.content || []).map((c: { text?: string }) => c.text || "").join("").trim() };
 }
-/* transcription d'un enregistrement vocal (OpenAI) */
-async function transcrire(b64: string, mime: string, langue: string): Promise<Response> {
-  const okey = Deno.env.get("OPENAI_API_KEY"); if (!okey) return J({ erreur: "transcription_indisponible" }, 200);
-  if (!b64) return J({ erreur: "audio_vide" }, 200); if (b64.length > 14000000) return J({ erreur: "audio_trop_long" }, 200);
-  const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-  const m = String(mime || "audio/webm"), ext = /mp4|m4a|aac/.test(m) ? "m4a" : /ogg/.test(m) ? "ogg" : /wav/.test(m) ? "wav" : /mpeg|mp3/.test(m) ? "mp3" : "webm";
-  const fd = new FormData(); fd.append("file", new Blob([bin], { type: m.split(";")[0] }), "audio." + ext); fd.append("model", Deno.env.get("IA_MODEL_TRANSCRIPTION") || "whisper-1");
-  const lg = String(langue || "").slice(0, 2).toLowerCase(); if (/^[a-z]{2}$/.test(lg)) fd.append("language", lg);
-  fd.append("prompt", "Aéroport de Nouakchott-Oumtounsy, EPS, nettoyage, manutention bagages, chef d'équipe, superviseur, shift, vol, enregistrement, embarquement, tapis bagages, zone RAM, Help Desk, BDM, demande d'explication, mise à pied.");
-  const r = await fetch("https://api.openai.com/v1/audio/transcriptions", { method: "POST", headers: { authorization: "Bearer " + okey }, body: fd });
-  if (!r.ok) return J({ erreur: "ia_indisponible", detail: (await r.text()).slice(0, 200) }, 200);
-  const d = await r.json(); return J({ texte: String(d.text || "").trim() });
-}
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
     if (!Deno.env.get("ANTHROPIC_API_KEY") && !Deno.env.get("OPENAI_API_KEY")) return J({ erreur: "ia_non_configuree" }, 200);
     const { texte, mode, maintenant, categories, contexte, destinataire, vols, audio, mime, langue, postes, postes_detail, agent, doc } = await req.json();
     if (mode === "etat") return J({ ok: true, fournisseur: Deno.env.get("OPENAI_API_KEY") && ((Deno.env.get("IA_FOURNISSEUR") || "").toLowerCase() === "openai" || !Deno.env.get("ANTHROPIC_API_KEY")) ? "openai" : "anthropic", transcription: !!Deno.env.get("OPENAI_API_KEY") });
-    if (mode === "transcrire") return await transcrire(String(audio || ""), String(mime || ""), String(langue || ""));
+    if (mode === "transcrire") return J(await transcrire(String(audio || ""), String(mime || ""), String(langue || "")));
+    if (mode === "noms") return J({ texte: await corrigerNoms(String(texte || "").slice(0, 8000), await annuaire()) });
     const t = String(texte || "").trim();
     const ctx = contexte ? JSON.stringify(contexte).slice(0, 12000) : "";
     const sig = mode === "signalement", inc = mode === "incident", disc = mode === "disciplinaire", dex = mode === "demande_explication", obj = mode === "objet";
