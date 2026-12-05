@@ -1140,3 +1140,9 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- v203 : page Signalements — même rangée de boutons sur les 3 onglets (Tout, Help Desk, EPS interne) :
 --        « ➕ Complainte » et « ➕ Tâche / mission » (ou « ➕ Signalement interne » pour qui ne peut pas créer de tâche).
 --        « Voir les tâches » retiré de cette page.
+
+-- v204 : missions internes (page « ⭐ Nouvelle mission » ouverte par « ➕ Tâche / mission »).
+--        taches : sous_categorie, constat_uid, constat_nom, assigne_equipe, complainte_hd.
+--        rpc mission_creer (catégorie + sous-catégorie, équipe = chefs/superviseurs de l'équipe + personnes,
+--        constat fait par, lancée par = personne connectée, exclu_destinataire respecté) ; rpc mission_constat.
+--        Case « Lancer une complainte Help Desk » : ouvre la complainte pré-remplie après l'envoi.
