@@ -1127,3 +1127,8 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --   Appliqué au nouveau signalement et à la barre de dictée de toutes les fenêtres.
 --   Fenêtres : les zones de texte s'ajustent à leur contenu (plus de texte coupé), elles ne sont plus
 --   comprimées (#mf>* flex-shrink:0) ; Objet et Urgence du signalement passent en zones de texte.
+
+-- v201 : assignation multiple des signalements — une équipe (Équipe 1-4, Manutention 1-3, équipe en service)
+--        et/ou une ou plusieurs personnes (services, équipe opération, superviseurs, chefs d'équipe).
+--        Colonnes signalements.assigne_equipe (text) et signalements.assignes (jsonb [{m,u,nom}]).
+--        nt_sig notifie les personnes choisies + l'encadrement (chefs/superviseurs) de l'équipe choisie.

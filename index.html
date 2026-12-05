@@ -61,6 +61,16 @@ label{font-size:12px;font-weight:600;display:block;margin-bottom:4px}
 #md{position:fixed;inset:0;background:#0f2a5a66;backdrop-filter:blur(2px);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}#md.on{display:flex;animation:fi .2s}
 #mf{background:var(--s);border-radius:20px;padding:24px;width:100%;max-width:480px;max-height:92%;overflow:auto;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px #0f2a5a55}
 #mf>*{flex-shrink:0}
+.asch{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.asc{display:inline-flex;align-items:center;gap:6px;background:var(--pl);color:var(--t);border-radius:999px;padding:5px 6px 5px 12px;font-size:14px;font-weight:600;max-width:100%}
+.asc small{color:var(--m);font-weight:500}
+.asc button{border:0;background:var(--s);color:var(--m);border-radius:50%;width:24px;height:24px;cursor:pointer;font:inherit;line-height:1;flex:none;padding:0}
+.asadd{border:1.5px dashed var(--b);background:none;color:var(--p);font:inherit;font-weight:700;border-radius:999px;padding:6px 12px;cursor:pointer}
+.aspk{margin-top:8px;border:1px solid var(--b);border-radius:10px;max-height:280px;overflow:auto}
+.aspk input[type=search]{width:100%;border:0;border-bottom:1px solid var(--b);border-radius:0;padding:10px 12px;font-size:16px}
+.aspk .g{font-size:12px;color:var(--m);font-weight:700;padding:8px 12px 2px}
+.aspk label{display:flex;gap:10px;align-items:center;font-weight:500;margin:0;padding:7px 12px;font-size:15px;cursor:pointer}
+.aspk input[type=checkbox]{width:20px;height:20px;flex:none}
 .mcap{display:flex;align-items:center;gap:12px;border:1.5px solid var(--b);border-radius:999px;padding:6px 16px 6px 6px;background:var(--s);width:100%;cursor:pointer;font:inherit;color:var(--t);text-align:left;transition:background var(--d2),border-color var(--d2)}
 .mcap.on{border-color:var(--red);background:color-mix(in srgb,var(--red) 9%,var(--s))}
 .mcap.wait{border-color:var(--p);background:var(--pl)}
@@ -2135,7 +2145,7 @@ function sgEtape2(c) {
 <label>Urgence en quelques mots (ajoutée au message Help Desk ; vide si non urgent)</label><textarea id="s2u" data-novx="1" rows="1" placeholder="Ex. : Urgent : passagers présents · Urgent : toilettes inutilisables">${E(sgUrgence(c, det.zone))}</textarea>
 <label>Objet</label><textarea id="s2o" data-novx="1" rows="1" ${V.ob ? 'data-auto="1"' : ""} placeholder="Titre court (déduit de la description)">${E(V.ob)}</textarea>
 <label>Problème constaté</label><textarea id="s2d" data-novx="1" data-objet="#s2o" data-doc="signalement" rows="4">${E(V.de)}</textarea>
-${ASG.includes(ME.role) ? `<label>Assigner à</label><select id="s2as">${sgAssH(cat)}</select>` : ""}
+${ASG.includes(ME.role) ? `<div class="card" style="margin:6px 0;padding:10px" id="s2asw"><b>👥 Assigner à</b><label>Équipe</label><select id="s2ae"><option value="">— Aucune —</option><option value="svc">Équipe en service (garde du jour)</option><optgroup label="Nettoyage">${["Équipe 1", "Équipe 2", "Équipe 3", "Équipe 4"].map(x => `<option>${x}</option>`).join("")}</optgroup><optgroup label="Manutention bagages">${["Manutention 1", "Manutention 2", "Manutention 3"].map(x => `<option>${x}</option>`).join("")}</optgroup></select><label>Superviseurs / chefs d’équipe <span class="m" style="font-weight:500">(un ou plusieurs)</span></label><div class="asch" id="s2ach"></div><div class="aspk" id="s2apk" hidden><input type="search" id="s2aq" placeholder="Chercher un nom…"><div id="s2als"></div></div><div class="m" id="s2ares" style="margin-top:6px"></div></div>` : ""}
 <details ${V.me || V.iv || V.co ? "open" : ""}><summary class="lk" style="padding:6px 0">Autres informations (facultatives)</summary>
 <label>Actions immédiates EPS (balisage, panneaux, agent placé…)</label><textarea id="s2m" data-novx="1" rows="2">${E(V.me)}</textarea>
 <label>Intervention demandée</label><textarea id="s2i" data-novx="1" rows="2">${E(V.iv)}</textarea>
@@ -2150,16 +2160,17 @@ ${tstCase("s2t")}<div class="row" style="justify-content:flex-end;gap:6px"><butt
   $("#s2z").onchange = () => { const z = $("#s2z").value; urg(); $("#s2l").innerHTML = `<option value="">— Lieu précis —</option>` + lieuxDe(z).map(x => `<option value="${E(x.code)}">${E(x.libelle)}</option>`).join(""); };
   $("#s2l").onchange = () => { const l = Z.l.find(x => x.code == $("#s2l").value); if (l && !$("#s2z").value) $("#s2z").value = l.zones[0]; };
   $("#mf").querySelectorAll("[data-sd]").forEach(b => b.onclick = () => { SGN.d = b.dataset.sd; SGN.canal = SGN.d == "externe" ? "helpdesk" : "interne"; $("#mf").querySelectorAll("[data-sd]").forEach(x => x.classList.toggle("p", x === b)); $("#s2prw").style.display = SGN.d == "externe" ? "none" : ""; });
-  sgDest().then(() => { if ($("#s2as") && $("#s2c")) $("#s2as").innerHTML = sgAssH($("#s2c").value); });
-  $("#s2c").onchange = () => { const v = $("#s2c").value; if ($("#s2as")) $("#s2as").innerHTML = sgAssH(v); $("#s2eqw").style.display = v == "Technique" ? "" : "none"; if (v && !SGN.canal) { SGN.d = SG_EXT.some(x => x[0] == v) ? "externe" : "interne"; $("#mf").querySelectorAll("[data-sd]").forEach(x => x.classList.toggle("p", x.dataset.sd == SGN.d)); $("#s2prw").style.display = SGN.d == "externe" ? "none" : ""; } };
+  SGAS = { eq: "", p: SG_TECH.includes(cat) ? ["rt"] : [] }; if ($("#s2asw")) { sgAsDraw(); $("#s2ae").onchange = () => { SGAS.eq = $("#s2ae").value; sgAsDraw(); }; $("#s2aq").oninput = sgAsList; $("#s2ach").onclick = e => { const x = e.target.closest("[data-x]"); if (x) { SGAS.p = SGAS.p.filter(v => v != x.dataset.x); sgAsDraw(); } if (e.target.closest(".asadd")) { $("#s2apk").hidden = !$("#s2apk").hidden; sgAsDraw(); if (!$("#s2apk").hidden) $("#s2aq").focus(); } }; $("#s2als").onchange = e => { const v = e.target.dataset.v; if (!v) return; SGAS.p = e.target.checked ? [...SGAS.p, v] : SGAS.p.filter(x => x != v); sgAsDraw(1); }; }
+  sgDest().then(() => { if ($("#s2asw")) sgAsDraw(); });
+  $("#s2c").onchange = () => { const v = $("#s2c").value; if ($("#s2asw")) { if (SG_TECH.includes(v) && !SGAS.p.length) SGAS.p = ["rt"]; sgAsDraw(); } $("#s2eqw").style.display = v == "Technique" ? "" : "none"; if (v && !SGN.canal) { SGN.d = SG_EXT.some(x => x[0] == v) ? "externe" : "interne"; $("#mf").querySelectorAll("[data-sd]").forEach(x => x.classList.toggle("p", x.dataset.sd == SGN.d)); $("#s2prw").style.display = SGN.d == "externe" ? "none" : ""; } };
   $("#s2b").onclick = () => sgEtape1();
   $("#s2ok").onclick = async () => { const de = $("#s2d").value.trim(); if (!de) return toast("Décrivez le problème");
     const zg = Z.g.find(x => x.code == $("#s2z").value), li = Z.l.find(x => x.code == $("#s2l").value), pre = $("#s2p").value.trim(), zone = [zg && zg.libelle, li && li.libelle, pre].filter(Boolean).filter((x, i, a) => a.indexOf(x) == i).join(" — ");
-    const ca = $("#s2c").value || (SGN.d == "externe" ? "Autre (externe)" : "Problème / anomalie"), dest = SGN.d || (SG_EXT.some(x => x[0] == ca) ? "externe" : "interne"), cl = $("#s2cl").value, as = $("#s2as") ? $("#s2as").value : "", eq = $("#s2eq") ? $("#s2eq").value : "";
+    const ca = $("#s2c").value || (SGN.d == "externe" ? "Autre (externe)" : "Problème / anomalie"), dest = SGN.d || (SG_EXT.some(x => x[0] == ca) ? "externe" : "interne"), cl = $("#s2cl").value, eq = $("#s2eq") ? $("#s2eq").value : "";
     const pr = dest == "externe" ? (sgVolProche() ? "haute" : "normale") : $("#s2pr").value;
     const b = $("#s2ok"); b.disabled = true; b.textContent = "Enregistrement…";
     const { data, error } = await sb.from("signalements").insert({ canal: dest == "externe" ? "helpdesk" : "interne", test: !!($("#s2t") && $("#s2t").checked), objet: ($("#s2o").value.trim() || de.slice(0, 80)), zone: zone || null, categorie: ca, sous_categorie: null, priorite: pr, urgence: $("#s2u").value.trim() || null, description: de, consequences: $("#s2co").value.trim() || null, mesures: $("#s2m").value.trim() || null, intervention_demandee: $("#s2i").value.trim() || null, constat_le: cl ? fromL(cl) : null, constat_auteur: $("#s2ca").value.trim() || null, constat_source: $("#s2so").value.trim() || null, equipement_id: eq ? +eq : null,
-      ...(ca == "Technique" ? { assigne_role: "responsable_technique" } : ME.role == "responsable_technique" ? { assigne_role: "direction" } : {}), ...(SG_EQ.includes(ca) ? { assigne_role: "equipe_service", equipe_garde: garde(shiftStart(cl ? new Date(fromL(cl)) : new Date())) } : {}), ...sgAssV(as) }).select("id,ref").single();
+      ...(ca == "Technique" ? { assigne_role: "responsable_technique" } : ME.role == "responsable_technique" ? { assigne_role: "direction" } : {}), ...(SG_EQ.includes(ca) ? { assigne_role: "equipe_service", equipe_garde: garde(shiftStart(cl ? new Date(fromL(cl)) : new Date())) } : {}), ...sgAsVal(cl) }).select("id,ref").single();
     if (error) { b.disabled = false; b.textContent = "✓ Enregistrer le signalement"; return toast("Refusé : " + error.message); }
     sb.from("signalements").select("id,domaine,objet,categorie,description").eq("id", data.id).then(r => domIA("signalements", r.data));
     if (SGN.ph.length) { SO = data.id; b.textContent = "Envoi des photos…"; try { await pjUpload(SGN.ph); } catch (x) { toast("Photos non envoyées : " + (x.message || x)); } }
@@ -2195,6 +2206,25 @@ const sgAssH = (cat, sel) => { sel = sel ?? (SG_TECH.includes(cat) ? "rt" : "");
 const sgAssO = cat => [["", "—"]].concat(...sgAssL(cat).map(([g, L]) => L.map(([v, l]) => [v, g + " · " + l])));
 const sgAssV = v => !v ? {} : v == "rt" ? { assigne_role: "responsable_technique" } : v == "ap" ? { assigne_role: "approvisionnement" } : v == "compta" ? { assigne_role: "responsable_comptabilite" } : v == "rh" ? { assigne_role: "assistante_rh" }
   : /^u:/.test(v) ? { assigne_role: "personne", assigne_uid: v.slice(2), assigne_nom: ((SGDEST || []).find(p => p.id == v.slice(2)) || {}).nom || null } : { assigne_matricule: v, assigne_role: "personne", assigne_nom: (AG.find(a => a.matricule == v) || {}).nom || null };
+/* assignation multiple : une équipe et/ou plusieurs personnes (superviseurs, chefs d’équipe, équipe opération, services) */
+let SGAS = { eq: "", p: [] };
+const SGROLE = ["rt", "ap", "compta", "rh"];
+const sgAsLab = v => { for (const [g, L] of sgAssL($("#s2c") ? $("#s2c").value : "")) { const o = L.find(x => x[0] == v); if (o) return [o[1].split(" — ")[0], o[1].split(" — ").slice(1).join(" — ")]; } const a = AG.find(x => x.matricule == v); return a ? [a.nom, a.equipe || ""] : [v, ""]; };
+function sgAsList() { const q = N($("#s2aq") ? $("#s2aq").value : ""), box = $("#s2als"); if (!box) return;
+  box.innerHTML = sgAssL($("#s2c").value).map(([g, L]) => { const M = L.filter(([, l]) => N(l).includes(q)); return M.length ? `<div class="g">${E(g)}</div>` + M.map(([v, l]) => `<label><input type="checkbox" data-v="${E(v)}" ${SGAS.p.includes(v) ? "checked" : ""}> <span>${E(l)}</span></label>`).join("") : ""; }).join("") || '<div class="m" style="padding:10px">Aucun nom.</div>'; }
+function sgAsDraw(sansListe) { const ch = $("#s2ach"); if (!ch) return; const ouvert = !$("#s2apk").hidden;
+  ch.innerHTML = SGAS.p.map(v => { const [n, d] = sgAsLab(v); return `<span class="asc">${E(n)}${d ? ` <small>${E(d)}</small>` : ""}<button type="button" data-x="${E(v)}" aria-label="Retirer">×</button></span>`; }).join("") + `<button type="button" class="asadd">${ouvert ? "✓ Fermer la liste" : "＋ Ajouter"}</button>`;
+  if (!sansListe) sgAsList();
+  const eq = SGAS.eq == "svc" ? "l’équipe en service" : SGAS.eq ? "tout l’encadrement de " + SGAS.eq : "", P = SGAS.p.map(v => sgAsLab(v)[0]);
+  $("#s2ares").textContent = "Notifiés : " + ([eq, P.join(", ")].filter(Boolean).join(" + ") || "personne en particulier (signalement général)"); }
+function sgAsVal(cl) { if (!$("#s2asw")) return {}; const R = SGAS.p.filter(v => SGROLE.includes(v)), Pv = SGAS.p.filter(v => !SGROLE.includes(v)), eq = SGAS.eq;
+  const ppl = Pv.map(v => /^u:/.test(v) ? { u: v.slice(2), nom: ((SGDEST || []).find(p => p.id == v.slice(2)) || {}).nom || "" } : { m: v, nom: (AG.find(a => a.matricule == v) || {}).nom || v });
+  if (!R.length && !ppl.length && !eq) return {};
+  const o = R.length ? sgAssV(R[0]) : ppl.length ? sgAssV(Pv[0]) : eq == "svc" ? { assigne_role: "equipe_service", equipe_garde: garde(shiftStart(cl ? new Date(fromL(cl)) : new Date())) } : { assigne_role: "equipe" };
+  o.assigne_equipe = eq && eq != "svc" ? eq : null; o.assignes = ppl;
+  if (o.assigne_role == "personne" || o.assigne_role == "equipe") o.assigne_nom = [o.assigne_equipe, ppl.map(x => x.nom).join(", ")].filter(Boolean).join(" · ") || null;
+  return o; }
+const sgAsTxt = s => [s.assigne_equipe, ...(s.assignes || []).map(x => x.nom)].filter(Boolean).join(" · ");
 const SG_PR = { basse: "#94a3b8", normale: "#0052cc", haute: "#f59e0b", urgente: "#e11d48" };
 const SGM = ["direction", "responsable_ops", "coordinateur_ops", "superviseur_principal", "superviseur_nettoyage", "superviseur_bagages"];
 let SG = [], SGE = {}, SQ = "", SGF = { st: "", bdm: "", rep: "" }, SO = 0;
@@ -2246,7 +2276,7 @@ function sigF(id) {
   const row = (l, v) => v ? `<div class="m"><b>${l}</b> ${E(v)}</div>` : "";
   $("#mf").innerHTML = `<div class="row"><h2>${E(s.objet)}${tstB(s)}</h2><span class="bd ${SG_B[s.statut]}">${SG_ST[s.statut]}</span></div>
 <div class="m">${E(s.ref)} · BDM : <b>${s.bdm ? E(s.bdm) : "—"}</b>${bdmOk(s) ? ` <button type="button" class="btn" style="padding:2px 8px" data-a="sigbdmmod" data-i="${s.id}">✏️ Modifier le BDM</button>` : ""} · ${E(s.categorie)}${s.sous_categorie ? " / " + E(s.sous_categorie) : ""} · ${E(s.zone) || "zone ?"} · priorité <b style="color:${SG_PR[s.priorite]}">${s.priorite}</b></div>
-${s.assigne_role ? `<div class="m"><b>Responsable :</b> ${s.assigne_role == "equipe_service" ? "équipe en service (garde " + (s.equipe_garde || "?") + ") — superviseur et chef d’équipe" : s.assigne_role == "assistante_rh" ? "Assistante RH" : s.assigne_role == "responsable_comptabilite" ? "Responsable Comptabilité" : s.assigne_role == "responsable_technique" ? "Responsable Technique" : s.assigne_role == "approvisionnement" ? "Approvisionnement" : s.assigne_role == "direction" ? "Direction (proposition / signalement du Responsable Technique)" : E(s.assigne_nom || (AG.find(x => x.matricule == s.assigne_matricule) || {}).nom || s.assigne_matricule || "—")}</div>
+${s.assigne_role ? `<div class="m"><b>Responsable :</b> ${s.assigne_role == "equipe_service" ? "équipe en service (garde " + (s.equipe_garde || "?") + ") — superviseur et chef d’équipe" : s.assigne_role == "assistante_rh" ? "Assistante RH" : s.assigne_role == "responsable_comptabilite" ? "Responsable Comptabilité" : s.assigne_role == "responsable_technique" ? "Responsable Technique" : s.assigne_role == "approvisionnement" ? "Approvisionnement" : s.assigne_role == "direction" ? "Direction (proposition / signalement du Responsable Technique)" : sgAsTxt(s) ? "👥 " + E(sgAsTxt(s)) : E(s.assigne_nom || (AG.find(x => x.matricule == s.assigne_matricule) || {}).nom || s.assigne_matricule || "—")}</div>
 <div class="m"><b>Justification :</b> ${s.justification ? E(JU(s.justification)) + " — " + E(s.justifie_par || "") : "aucune"} <button type="button" class="btn" data-a="sigjust" data-i="${s.id}">Justifier</button></div>` : ""}
 ${s.attente_le && !SG_FAIT.includes(s.statut) ? `<div class="al" style="margin:6px 0">⏸ <b>En attente</b> depuis ${dt(s.attente_le)}${s.attente_par ? " (" + E(s.attente_par) + ")" : ""} : ${E(s.attente_motif || "")}</div>` : ""}${row("Urgence :", s.urgence)}${row("Problème :", s.description)}${row("Conséquences :", s.consequences)}${row("Mesures conservatoires :", s.mesures)}${row("Intervention demandée :", s.intervention_demandee)}
 <h2 style="margin-top:6px">Chronologie</h2>${tl.map(e => `<div class="li" style="align-items:flex-start"><div><b>${SG_EV[e.type]}</b>${e.type == "envoi" && !e.confirme_manuel ? "" : ""}<div class="m">${e.contenu ? E(e.contenu) + " · " : ""}${e.canal ? E(e.canal) + " · " : ""}${e.destinataire ? "à " + E(e.destinataire) + " · " : ""}${e.type == "envoi" ? "envoi déclaré manuellement · " : ""}${e.source ? "source : " + E(e.source) + " · " : ""}${E(e.auteur_nom) || ""}</div></div><div class="m" style="white-space:nowrap">${dt(e.quand)}</div></div>`).join("") || '<div class="m">Aucun événement.</div>'}
