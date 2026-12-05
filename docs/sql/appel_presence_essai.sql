@@ -1146,3 +1146,8 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --        rpc mission_creer (catégorie + sous-catégorie, équipe = chefs/superviseurs de l'équipe + personnes,
 --        constat fait par, lancée par = personne connectée, exclu_destinataire respecté) ; rpc mission_constat.
 --        Case « Lancer une complainte Help Desk » : ouvre la complainte pré-remplie après l'envoi.
+
+-- v205 : cartes de présence compactes (présents / attendus, attendus = inscrits − congés − mises à pied ;
+--        compteurs Abs. non just. · Abs. just. · Mises à pied · Congés ; noms dans la page de détail, congés en dernier).
+--        Appel : absence justifiée = type (Permission, Repos médical, Maternité, Affectation à un autre site,
+--        Mission / formation, Autre) + « justifiée par » + précision ; lignes jsonb : jt, jp, pr (mo = texte composé).
