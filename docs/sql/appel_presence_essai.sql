@@ -1113,3 +1113,6 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 
 -- v197 (05/12/2026) : CORRECTIF — v196 bloquait l'ouverture (Object.assign(ACT, …) des Magasins exécuté avant
 --   la déclaration de ACT). Enveloppé dans queueMicrotask comme les autres ajouts. Testé : chargement sans erreur.
+
+-- v198 (05/12/2026) : page de chargement — logo EPS dans un médaillon blanc qui respire (variante C1 validée),
+--   « OPÉRATIONS » dessous, barre blanche. Logo intégré (data URI) pour affichage immédiat. Thème des fêtes inchangé.
