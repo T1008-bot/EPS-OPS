@@ -1678,7 +1678,7 @@ ${ed ? `<label>Signature du destinataire</label><canvas id="brS" style="width:10
     const bt = sig ? $("#brOk") : $("#brB"); bt.disabled = true; const { data, error } = await sb.rpc("reception_enregistrer", { p_groupe: k, p_lignes: P, p_sig: sig ? pad.png() : null, p_signer: !!sig });
     if (error) { bt.disabled = false; return toast("Refusé : " + error.message); } mdClose(); toast(data == "signe" ? "Bon de réception signé et envoyé" : "Brouillon enregistré : vous pouvez le reprendre avant de signer"); draw(); };
   $("#brB").onclick = () => go(false); $("#brOk").onclick = () => go(true); }
-Object.assign(ACT, {
+queueMicrotask(() => Object.assign(ACT, {
   bf(x) { BF = x.dataset.v; draw(); },
   mart(x) { MART = { a: +x.dataset.i, m: +x.dataset.m }; NAV == "maga" ? draw() : navGo("maga"); },
   mcm(x) { MCM = +x.dataset.i; draw(); },
@@ -1690,7 +1690,7 @@ Object.assign(ACT, {
   bcorr(x) { const b = BL.find(y => y.id == x.dataset.i); if (!b) return; const u = b.unite || b.articles?.unite || "";
     ask("Corriger (demande servie) — " + (b.articles?.nom || b.article_libre), [{ k: "q", l: "Quantité demandée", t: "number", v: String(+b.quantite), r: 1 }, { k: "s", l: "Quantité servie", t: "number", v: String(+b.qte_servie), r: 1 }, { k: "u", l: "Unité", v: u }, { k: "o", l: "Observation", v: b.observation || "" }, { k: "m", l: "Motif de la correction (obligatoire)", r: 1 }],
       async v => { const { data, error } = await sb.rpc("besoin_corriger", { p_id: b.id, p_qte: +v.q, p_servie: +v.s, p_unite: v.u, p_obs: v.o, p_motif: v.m }); toast(error ? "Refusé : " + error.message : "Corrigé (" + data + ") : l’ancienne version est conservée, le demandeur est informé"); bRefresh(); }); }
-});
+}));
 /* ---------- Tâches & planning ---------- */
 let TK = [], TD = 0, TFL = "";
 const moisC = (ref = new Date()) => { const y = ref.getUTCFullYear(), m = ref.getUTCMonth(), d = ref.getUTCDate(), a = d >= 26 ? new Date(Date.UTC(y, m, 26)) : new Date(Date.UTC(y, m - 1, 26)), b = new Date(Date.UTC(a.getUTCFullYear(), a.getUTCMonth() + 1, 25)); return { d: ymd(a), f: ymd(b) }; };

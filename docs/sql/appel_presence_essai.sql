@@ -1110,3 +1110,6 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --   et responsable_technique ; demandes d'achat (cmd_voit) : direction, resp./coord. ops, appro, compta, resp. technique
 --   (+ créateur) ; besoin_corriger (Sidahmed, El Moustapha, Ely Cheikh, ou qui a servi) + besoins_historique ;
 --   besoin_receptions + reception_enregistrer (brouillon, signature, écart signalé). servi_par rempli par déclencheur.
+
+-- v197 (05/12/2026) : CORRECTIF — v196 bloquait l'ouverture (Object.assign(ACT, …) des Magasins exécuté avant
+--   la déclaration de ACT). Enveloppé dans queueMicrotask comme les autres ajouts. Testé : chargement sans erreur.
