@@ -1173,3 +1173,8 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --        jf-form v8 : modes formulaires / scan / definir / renommer ; equipes {force:true}. nomEq ignore les mentions entre parenthèses.
 -- v209 : Page de détail d'une carte de présence : rubrique « Sources » (Jotform uniquement / appel uniquement / les deux),
 --        chaque source consultable (👁) et téléchargeable en PDF (⬇) ; l'appel consulté depuis le détail revient au détail (← Retour).
+-- v210 : PDF de l'appel = variante A validée (bandeau EPS, 5 chiffres clés, absences détaillées avec type / justifiée par,
+--        présents sur 3 colonnes, signatures chef / superviseur, pied « document de revue »).
+--        Fiche agent : carte « 💪 Renforts effectués » (même période que l'assiduité) + détail ; sans montant.
+--        Fonction renforts_agent(p_mat, p_debut, p_fin) : appels (08h/17h), shifts supplémentaires, rapports Jotform
+--        (badge ou matricule cité dans renforts_detail) ; une ligne par jour de shift ; lecture pour tout compte connecté.
