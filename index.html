@@ -2785,11 +2785,11 @@ const ACT = {
   async tnew() { if (tsAuteur()) return tsNew(); return ACT.tnewReg(); },
   async tnewReg() {
     const eqs = [...new Set(AG.map(a => a.equipe))].filter(Boolean).sort(), priv = ["direction", "responsable_ops", "coordinateur_ops", "superviseur_principal", "superviseur_nettoyage", "superviseur_bagages"].includes(ME.role);
-    const co = priv ? ((await sb.rpc("collaborateurs")).data || []) : [];
+    const co = priv ? ((await sb.rpc("destinataires_taches")).data || []) : [];
     ask("Nouvelle tâche", [
       { k: "ca", l: "1. Catégorie", o: [["", "— Choisir —"]].concat(SG_CATL.filter(x => !/^Externe/.test(x[1])).map(x => [x[0], x[1].replace("Interne — ", "")]).concat([["Réunion / administration", "Réunion / administration"], ["Évaluation", "Évaluation"], ["Planification / information", "Planification / information"], ["Intervention technique", "Intervention technique"]])) },
       { k: "ti", l: "Tâche (déduite des détails si vous dictez)", r: 1 }, { k: "de", l: "Détails (dictez ou écrivez)", t: "ta", obj: "ti" },
-      { k: "as", l: "Assigner à", o: [["", priv ? "— Personne (équipe / général) —" : "— Moi-même —"], ["me", "Moi-même"]].concat(co.filter(c => c.id != UID).map(c => [c.id, c.nom + " — " + (RL[c.role] || c.role)])) },
+      { k: "as", l: "Assigner à", o: [["", priv ? "— Personne (équipe / général) —" : "— Moi-même —"]].concat(ME.exclu_destinataire ? [] : [["me", "Moi-même"]]).concat(co.filter(c => c.id != UID).map(c => [c.id, c.nom + " — " + (RL[c.role] || c.role)])) },
       { k: "j", l: "Date", t: "date", v: dstr(TD), r: 1 }, { k: "e", l: "Délai : date et heure limite (facultatif)", t: "datetime-local" }, { k: "h", l: "Heure (ex. 14h30)" },
       { k: "ci", l: "Équipe concernée", o: [["", "— Toutes / non précisée —"], ...eqs] },
       { k: "q", l: "Agent précis (ID ou nom, facultatif)" }, { k: "li", l: "Lieu / zone" },
@@ -6570,7 +6570,7 @@ ${F.length ? `<div class="sc" style="overflow-x:auto"><table><tr><th>Élément</
 ${P.map(p => p.compte_rendu || (p.fiche_val || {}).obs ? `<div class="card" style="margin:6px 0;padding:8px 10px"><b>${E(p.assigne_nom || "")}</b>${p.compte_rendu ? `<div style="white-space:pre-wrap;font-size:13px">${E(p.compte_rendu)}</div>` : `<div class="m">Observation : ${E(p.fiche_val.obs)}</div>`}</div>` : "").join("")}
 <div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="no2">Fermer</button></div>`); $("#no").onclick = mdClose; $("#no2").onclick = mdClose; }
 /* création par l'auteur : dictée → l'IA rédige titre, consigne, catégorie et fiche ; tout reste modifiable */
-async function tsNew() { const co = ((await sb.rpc("collaborateurs")).data || []).filter(c => c.id != UID).sort((a, b) => a.nom.localeCompare(b.nom)), sel = new Set(); let F = [], ind = true;
+async function tsNew() { const co = ((await sb.rpc("destinataires_taches")).data || []).filter(c => c.id != UID).sort((a, b) => a.nom.localeCompare(b.nom)), sel = new Set(); let F = [], ind = true;
   const CATS = [...new Set([...SG_CATL.filter(x => !/^Externe/.test(x[1])).map(x => x[1].replace("Interne — ", "")), "Matériel", "Réunion / administration", "Évaluation", "Planification / information", "Intervention technique"])];
   mdOpen(`<div class="row"><h2>＋ Nouvelle tâche</h2><button type="button" class="btn" id="no">✕</button></div>
 <div style="display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--b);border-radius:10px;overflow:hidden;font-weight:800;text-align:center"><button type="button" id="tsReg" style="border:0;padding:9px;background:none;font:inherit;font-weight:800;color:inherit">Régulière</button><button type="button" style="border:0;padding:9px;background:#6d28d9;color:#fff;font:inherit;font-weight:800">⭐ Spéciale</button></div>

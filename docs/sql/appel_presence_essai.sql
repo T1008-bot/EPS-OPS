@@ -1132,3 +1132,7 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --        et/ou une ou plusieurs personnes (services, équipe opération, superviseurs, chefs d'équipe).
 --        Colonnes signalements.assigne_equipe (text) et signalements.assignes (jsonb [{m,u,nom}]).
 --        nt_sig notifie les personnes choisies + l'encadrement (chefs/superviseurs) de l'équipe choisie.
+
+-- v202 : profiles.exclu_destinataire (Sidahmed, Ely Cheikh et Abdallahi Labeid = true) : jamais destinataires
+--        des tâches, missions et assignations. Nouvelle rpc destinataires_taches() (formulaires de tâches) ;
+--        sig_destinataires() les exclut aussi. Option « Moi-même » masquée pour eux.
