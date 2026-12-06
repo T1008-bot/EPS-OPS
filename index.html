@@ -6252,7 +6252,7 @@ async function ctlOuvrir(t) { const sv = /^m_/.test(t.modele) ? "M" : "N", F = C
 <div class="m">${lu ? "Contrôle enregistré par " + E(t.cloture_nom || "") + " à " + hm(new Date(t.cloture_le || t.fait_le)) : V._pre ? "Pré-rempli avec le dernier contrôle (ou le recensement) : corrigez seulement ce qui change." : "Saisie en cours."}</div>
 ${F.map(([h, L]) => `<div class="card" style="margin:8px 0;padding:8px 12px"><b>${E(h)}</b>${L.map(row).join("")}</div>`).join("")}
 <label>Observation / anomalies (facultatif)</label><textarea id="ctO" rows="2" ${dis} placeholder="Ex. aspirateur vol ne démarre plus, clé AL manquante…">${E(V.obs || "")}</textarea>
-${lu ? (t.compte_rendu ? `<div class="card" style="padding:8px 10px"><b>📝 Compte rendu</b><div>${E(t.compte_rendu)}</div></div>` : "") : `<div class="row" style="justify-content:flex-end;gap:6px"><button type="button" class="btn" id="ctS">Enregistrer le brouillon</button><button type="button" class="btn p" id="ctOk">✓ Terminer le contrôle</button></div>`}`);
+${lu ? "" : `<div class="row" style="justify-content:flex-end;gap:6px"><button type="button" class="btn" id="ctS">Enregistrer le brouillon</button><button type="button" class="btn p" id="ctOk">✓ Terminer le contrôle</button></div>`}`);
   const back = () => ACT.tfiche({ dataset: { i: t.id } }); $("#no").onclick = back; if (lu) return;
   $("#mf").onclick = e => { const b = e.target.closest("[data-cm],[data-ce],[data-ck]"); if (!b) return;
     if (b.dataset.cm) { const k = b.dataset.cm, f = b.dataset.f, d = +b.dataset.d; if (f == "n") { V[k] = Math.max(0, (+V[k] || 0) + d); $(`[data-cv="${k}:n"]`).textContent = V[k]; } else { V[k][f] = Math.max(0, (+V[k][f] || 0) + d); $(`[data-cv="${k}:${f}"]`).textContent = V[k][f]; $(`[data-ct="${k}"]`).textContent = V[k].s + V[k].h + V[k].r; } }
@@ -6271,25 +6271,42 @@ ${lu ? (t.compte_rendu ? `<div class="card" style="padding:8px 10px"><b>📝 Com
     const { error } = await sb.rpc("controle_materiel", { p_id: t.id, p_val: V, p_terminer: fin, p_texte: fin ? tx : null, p_anomalies: fin ? an : null });
     if (error) return toast("Refusé : " + error.message); toast(fin ? (an ? "Contrôle terminé · anomalies signalées à l’équipe opération" : "Contrôle terminé") : "Brouillon enregistré"); mdClose(); draw(); };
   $("#ctS").onclick = () => send(false); $("#ctOk").onclick = () => send(true); }
-/* distribution quotidienne : quantités sorties pré-remplies avec la distribution habituelle (modifiables) ; nomenclature du magasin */
-const DISTH = [[28, 3, ""], [12, 1, ""], [9, 20, "terminal · corbeilles"], [22, 20, "vol"], [17, 1, ""], [19, 4, "Clenex rouleau"], [10, 5, "Clenex carré"], [25, 7, ""]];
+/* distribution quotidienne : quantités sorties pré-remplies avec la distribution habituelle (modifiables, 0 = non distribué) ;
+   nomenclature du magasin ; unité au choix selon l'article, convertie dans l'unité de stock ; sacs poubelle sans type imposé */
+const DISTH = [{ a: 28, q: 3, u: "Litre" }, { a: 31, q: 5, u: "Litre" }, { a: "sac", q: 20, l: "Sacs poubelle — terminal · corbeilles", u: "Unité" }, { a: "sac", q: 20, l: "Sacs poubelle — nettoyage avion (cabine)", u: "Unité" },
+  { a: 17, q: 1 }, { a: 6, q: 4, u: "Paquet de 12" }, { a: 10, q: 5 }, { a: 25, q: 7, u: "Litre" }, { a: 32, q: 0, u: "Litre" }, { a: 13, q: 0 }, { a: 5, q: 0 }, { a: 19, q: 0 }];
+const DNOM = { 6: "Papier hygiénique (ex-Kleenex rouleau)", 10: "Mouchoirs (Kleenex carré)", 19: "Papier de table (Kleenex grand rouleau)", 13: "Parfum Maxell FLEURS", 7: "Parfum Maxell OUD", 5: "Parfum Forsan" };
+const UNO = u => ({ Litre: [["Litre", 1], ["Bouteille 33 cl", .33], ["Bouteille 0,5 L", .5], ["Bouteille 1 L", 1], ["Bidon 5 L", 5], ["Bidon 20 L", 20]], Rouleau: [["Paquet de 12", 12], ["Paquet de 6", 6], ["Paquet de 4", 4], ["Rouleau", 1]],
+  Colis: [["Colis", 1], ["Emballage de 4 rouleaux", .5], ["Rouleau", .125]] })[u] || [[u || "Unité", 1]];
 let DART = null;
 async function distOuvrir(t) { if (!DART) { const { data } = await sb.from("articles").select("id,nom,unite,categorie").eq("actif", true).order("nom"); DART = data || []; }
-  const lu = t.statut == "fait"; let L = (t.fiche_val && t.fiche_val.lignes) || DISTH.map(([a, q, d]) => ({ a, q, d })), mg = (t.fiche_val && t.fiche_val.magasin) || 2;
-  const an = id => DART.find(x => x.id == id) || { nom: "?", unite: "" };
-  const opts = id => DART.map(x => `<option value="${x.id}" ${x.id == id ? "selected" : ""}>${E(x.nom)}</option>`).join("");
-  const draw0 = () => { $("#dsL").innerHTML = L.map((l, i) => `<div class="ctr" style="flex-wrap:wrap;row-gap:6px"><div style="flex:1 1 100%">${lu ? `<b>${E(an(l.a).nom)}</b>` : `<select data-da="${i}" style="font-weight:700;width:100%">${opts(l.a)}</select>`}${l.d ? `<div class="m">${E(l.d)}</div>` : ""}</div><span class="ctn">${lu ? "" : `<button type="button" data-dq="${i}" data-d="-1">−</button>`}<input data-dv="${i}" type="number" min="0" step="any" value="${l.q}" ${lu ? "disabled" : ""} style="width:62px;text-align:center">${lu ? "" : `<button type="button" data-dq="${i}" data-d="1">＋</button>`}</span><span class="m" style="flex:1">${E((an(l.a).unite || "").toLowerCase())}</span>${lu ? "" : `<button type="button" class="btn" data-dx="${i}" style="padding:4px 9px">✕</button>`}</div>`).join(""); };
+  const lu = t.statut == "fait"; let L = JSON.parse(JSON.stringify((t.fiche_val && t.fiche_val.lignes) || DISTH)), mg = (t.fiche_val && t.fiche_val.magasin) || 2;
+  const art = id => id == "sac" ? { nom: "Sacs poubelle", unite: "Unité" } : DART.find(x => x.id == id) || { nom: "?", unite: "" }, nomA = id => DNOM[id] || art(id).nom;
+  const uOf = l => { const O = UNO(art(l.a).unite); return O.find(x => x[0] == l.u) || O[0]; };
+  const opts = id => DART.filter(x => !/^Sacs poubelle/i.test(x.nom)).map(x => `<option value="${x.id}" ${x.id == id ? "selected" : ""}>${E(DNOM[x.id] || x.nom)}</option>`).join("") + '<option value="new">＋ Autre article…</option>';
+  const draw0 = () => { $("#dsL").innerHTML = L.map((l, i) => { const O = UNO(art(l.a).unite), u = uOf(l);
+    return `<div class="ctr" style="flex-wrap:wrap;row-gap:6px;${+l.q ? "" : "opacity:.6"}"><div style="flex:1 1 100%">${lu || l.a == "sac" ? `<b>${E(l.l || nomA(l.a))}</b>` : `<select data-da="${i}" style="font-weight:700;width:100%">${opts(l.a)}</select>`}</div>
+<span class="ctn">${lu ? "" : `<button type="button" data-dq="${i}" data-d="-1">−</button>`}<input data-dv="${i}" type="number" min="0" step="any" value="${l.q}" ${lu ? "disabled" : ""} style="width:62px;text-align:center">${lu ? "" : `<button type="button" data-dq="${i}" data-d="1">＋</button>`}</span>
+${O.length > 1 && !lu ? `<select data-du="${i}" style="flex:1;min-width:0">${O.map(([x]) => `<option ${x == u[0] ? "selected" : ""}>${E(x)}</option>`).join("")}</select>` : `<span class="m" style="flex:1">${E(u[0].toLowerCase())}</span>`}${lu ? "" : `<button type="button" class="btn" data-dx="${i}" style="padding:4px 9px">✕</button>`}</div>`; }).join(""); };
   mdOpen(`<div class="row"><h2>Distribution du matériel et des consommables</h2><button type="button" class="btn" id="no">← Retour</button></div>
-<div class="m">${E(t.cible || "")} · shift du ${fd(t.jour)} · ${lu ? "enregistrée par " + E(t.cloture_nom || "") : "quantités habituelles pré-remplies : corrigez ce qui a réellement été sorti"}</div>
+<div class="m">${E(t.cible || "")} · shift du ${fd(t.jour)} · ${lu ? "enregistrée par " + E(t.cloture_nom || "") : "distribution habituelle pré-remplie : corrigez ce qui a réellement été sorti (0 = non distribué)"}</div>
 <label>Magasin</label><select id="dsM" ${lu ? "disabled" : ""}><option value="2" ${mg == 2 ? "selected" : ""}>Aéroport – Magasin intérieur (côté piste)</option><option value="1" ${mg == 1 ? "selected" : ""}>Aéroport – Magasin extérieur (réserve)</option></select>
 <div class="card" style="margin:8px 0;padding:6px 12px" id="dsL"></div>
-${lu ? (t.compte_rendu ? `<div class="m">${E(t.compte_rendu)}</div>` : "") : `<button type="button" class="btn" id="dsA">＋ Article</button><label>Observation (facultatif)</label><textarea id="dsO" rows="2" placeholder="Ex. rupture de sacs poubelle vol, attente du magasin extérieur"></textarea>
+${lu ? "" : `<button type="button" class="btn" id="dsA">＋ Article</button><label>Observation (facultatif)</label><textarea id="dsO" rows="2" placeholder="Ex. rupture de sacs poubelle, attente du magasin extérieur"></textarea>
 <div class="row" style="justify-content:flex-end"><button type="button" class="btn p" id="dsOk">✓ Enregistrer les sorties et terminer</button></div>`}`);
   draw0(); $("#no").onclick = () => ACT.tfiche({ dataset: { i: t.id } }); if (lu) return;
-  $("#mf").onclick = e => { const b = e.target.closest("[data-dq],[data-dx]"); if (!b) return; if (b.dataset.dx != null) { L.splice(+b.dataset.dx, 1); return draw0(); } const i = +b.dataset.dq; L[i].q = Math.max(0, (+L[i].q || 0) + +b.dataset.d); $(`[data-dv="${i}"]`).value = L[i].q; };
-  $("#mf").onchange = e => { const x = e.target; if (x.dataset.da != null) L[+x.dataset.da].a = +x.value; if (x.dataset.dv != null) L[+x.dataset.dv].q = Math.max(0, +x.value || 0); if (x.dataset.da != null) draw0(); };
-  $("#dsA").onclick = () => { L.push({ a: DART[0] ? DART[0].id : 0, q: 1, d: "" }); draw0(); };
-  $("#dsOk").onclick = async () => { const P = L.filter(l => +l.q > 0); if (!P.length) return toast("Indiquez au moins une quantité sortie"); const b = $("#dsOk"); b.disabled = true;
+  $("#mf").onclick = e => { const b = e.target.closest("[data-dq],[data-dx]"); if (!b) return; if (b.dataset.dx != null) { L.splice(+b.dataset.dx, 1); return draw0(); } const i = +b.dataset.dq; L[i].q = Math.max(0, (+L[i].q || 0) + +b.dataset.d); $(`[data-dv="${i}"]`).value = L[i].q; b.closest(".ctr").style.opacity = L[i].q ? "" : ".6"; };
+  $("#mf").onchange = e => { const x = e.target;
+    if (x.dataset.da != null) { const i = +x.dataset.da; if (x.value == "new") { x.value = L[i].a; const keep = { L, mg: +$("#dsM").value, o: ($("#dsO").value || "") }; t.fiche_val = { lignes: L, magasin: keep.mg }; return nouvA(i, keep); } L[i].a = +x.value; L[i].u = null; draw0(); }
+    if (x.dataset.dv != null) L[+x.dataset.dv].q = Math.max(0, +x.value || 0);
+    if (x.dataset.du != null) L[+x.dataset.du].u = x.value; };
+  const nouvA = (i, keep) => ask("Autre article", [{ k: "n", l: "Nom de l’article (ex. Lave-mains Forsan 1 L)", r: 1 }, { k: "u", l: "Unité de stock", o: [["Litre", "Litre"], ["Bouteille", "Bouteille"], ["Paquet", "Paquet"], ["Unité", "Unité"], ["Rouleau", "Rouleau"], ["Bidon", "Bidon"], ["Kg", "Kg"]] }], async v => {
+    const { data, error } = await sb.rpc("distribution_article", { p_nom: v.n, p_unite: v.u, p_categorie: null }); if (error) toast("Refusé : " + error.message);
+    else { if (!DART.find(x => x.id == data)) DART.push({ id: data, nom: v.n.trim(), unite: v.u }); keep.L[i].a = data; keep.L[i].u = null; }
+    distOuvrir(Object.assign({}, t, { fiche_val: { lignes: keep.L, magasin: keep.mg } })); }, () => distOuvrir(Object.assign({}, t, { fiche_val: { lignes: keep.L, magasin: keep.mg } })));
+  $("#dsA").onclick = () => { const a0 = DART.find(x => !/^Sacs poubelle/i.test(x.nom)); L.push({ a: a0 ? a0.id : 0, q: 1 }); draw0(); };
+  $("#dsOk").onclick = async () => { const P = L.filter(l => +l.q > 0).map(l => { const u = uOf(l); return { a: l.a, q: +l.q, u: u[0], f: u[1], l: l.l || (l.a == "sac" ? "Sacs poubelle" : nomA(l.a)), d: l.a == "sac" ? (l.l || "").replace(/^Sacs poubelle — /, "") : "" }; });
+    if (!P.length) return toast("Indiquez au moins une quantité sortie"); const b = $("#dsOk"); b.disabled = true;
     const { error } = await sb.rpc("distribution_sortie", { p_id: t.id, p_magasin: +$("#dsM").value, p_lignes: P, p_obs: ($("#dsO").value || "").trim() || null }); b.disabled = false;
     if (error) return toast("Refusé : " + error.message); toast("Sorties enregistrées · distribution terminée"); mdClose(); draw(); }; }
 /* retour au glissé du bord gauche : la page suit le doigt ; relâchée au-delà de la moitié, elle se ferme */

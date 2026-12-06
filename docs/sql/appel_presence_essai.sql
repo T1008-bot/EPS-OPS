@@ -1215,3 +1215,9 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- 06/12 (base) : numérotation des tâches au-delà de 999 corrigée (taches_avant_insert : lpad tronquait 1000 en « 100 »,
 --        doublon → génération quotidienne en échec les 05 et 06/12, créations de tâches refusées). Tâches régulières du 06 au 08/12
 --        régénérées (68), dont les nouveaux contrôles du matériel.
+-- v219 : Contrôle du matériel : anomalies notifiées aussi au directeur des opérations, à Ismail Niass et au responsable technique ;
+--        carte « compte rendu » retirée de l'écran de saisie. Distribution : unité modifiable selon l'article (litre / bouteilles
+--        33 cl, 0,5 L, 1 L / bidons ; papier hygiénique en paquets de 12, 6, 4 ou rouleau ; papier de table en colis, emballage,
+--        rouleau), convertie dans l'unité de stock ; sacs poubelle « terminal · corbeilles » et « nettoyage avion (cabine) » sans
+--        couleur (type le plus disponible) ; articles créés : Javel (litre), Ajax (litre) ; Ajax, parfums Maxell et Forsan,
+--        papier de table à 0 par défaut ; « ＋ Autre article… » (rpc distribution_article).
