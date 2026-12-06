@@ -1189,3 +1189,8 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --        (taches.bdm / bdm_le / bdm_nom, rpc tache_bdm : recopié sur la complainte rattachée sans BDM, auteur notifié).
 --        Carte « 🛒 Demandes d'achat » retirée de la page Help Desk / Signalements ; déplacée dans Tâches & missions › Missions
 --        assignées (rôles ayant l'accès « cmd » : comptabilité, approvisionnement, équipe opération, direction).
+-- v213 : Menu en verre bleu clair (variante C2 validée : rgba(201,218,245,.30), flou 10px ; nuit : bleu nuit translucide) ;
+--        appliqué seulement hors thème d'occasion (html:not([class*="occ-"])) : les occasions et fêtes gardent leurs couleurs.
+--        Sur téléphone : panneau flottant à coins arrondis, voile de fond allégé. Contenu des pages, onglets, ordre et droits inchangés.
+--        Sous-onglets optionnels (flèche ›) : Tâches (shift, vol, missions), RH (présence, discipline, effectifs), Effectifs
+--        (classeurs, équipes), Magasins (besoins, stock, consommation) ; toucher la ligne ouvre la page complète.

@@ -243,6 +243,26 @@ input,select,textarea{font-size:16px;padding:12px}.btn{padding:10px 12px;min-hei
 .tlink{margin-top:6px;border-left:3px solid #e11d48;padding:6px 10px;background:#FDE7EC;color:#7a1430;border-radius:8px;font-size:13px}
 .tsheet{position:fixed;inset:0;z-index:60;background:rgba(10,20,40,.35);display:flex;align-items:flex-end;justify-content:center}.tsheet[hidden]{display:none}
 .tsheetb{background:var(--s,#fff);width:min(100%,560px);border-radius:20px 20px 0 0;padding:8px 14px calc(14px + env(safe-area-inset-bottom,0px));display:grid;gap:6px}.tsheetb .btn{justify-content:flex-start;text-align:left}.tsheetb .grab{width:40px;height:5px;border-radius:3px;background:var(--b);margin:2px auto 6px}
+/* Menu en verre bleu clair (variante C2 validée) : seulement hors thème d’occasion ; pendant une occasion, le menu garde ses couleurs */
+html:not([class*="occ-"]) nav{background:rgba(201,218,245,.30);backdrop-filter:blur(10px) saturate(1.6);-webkit-backdrop-filter:blur(10px) saturate(1.6);color:#13294F;border-right:1px solid rgba(255,255,255,.55)}
+html:not([class*="occ-"]) .nb{color:#13294F}html:not([class*="occ-"]) .nb .ic{opacity:.85}
+html:not([class*="occ-"]) .nb:hover{background:rgba(255,255,255,.35)}
+html:not([class*="occ-"]) .nb.on{background:rgba(47,111,208,.16);color:#2358A8;font-weight:800;box-shadow:inset 0 0 0 1px rgba(47,111,208,.28)}
+html:not([class*="occ-"]) .nu{border-top-color:rgba(19,41,79,.14)}html:not([class*="occ-"]) .nu small{color:#5B6D8C;opacity:1}
+html:not([class*="occ-"])[data-theme=nuit] nav{background:rgba(13,21,40,.55);color:#E3EAF6;border-right-color:rgba(255,255,255,.14)}
+html:not([class*="occ-"])[data-theme=nuit] .nb{color:#E3EAF6}html:not([class*="occ-"])[data-theme=nuit] .nb:hover{background:rgba(255,255,255,.07)}
+html:not([class*="occ-"])[data-theme=nuit] .nb.on{background:rgba(91,147,230,.22);color:#fff;box-shadow:inset 0 0 0 1px rgba(91,147,230,.35)}
+html:not([class*="occ-"])[data-theme=nuit] .nu{border-top-color:rgba(255,255,255,.14)}html:not([class*="occ-"])[data-theme=nuit] .nu small{color:#93A3BF}
+.nbw{display:flex;align-items:center;gap:2px}.nbw .nb{flex:1;min-width:0}
+.nbx{flex:none;width:34px;height:34px;border:0;background:none;border-radius:10px;display:grid;place-items:center;cursor:pointer;color:inherit;opacity:.7;transition:transform .2s}
+.nbx:hover{background:rgba(19,41,79,.08)}.nbx.op{transform:rotate(90deg)}.nbx svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nbs{margin:0 0 4px 30px;padding-left:10px;border-left:1.5px solid rgba(19,41,79,.18);display:grid}.nbs[hidden]{display:none}
+.nbs button{border:0;background:none;color:inherit;font:600 13.5px system-ui;text-align:left;padding:8px 10px;border-radius:10px;cursor:pointer}.nbs button:hover{background:rgba(255,255,255,.35)}
+html:not([class*="occ-"])[data-theme=nuit] .nbs{border-left-color:rgba(255,255,255,.22)}html:not([class*="occ-"])[data-theme=nuit] .nbs button:hover{background:rgba(255,255,255,.07)}
+html[class*="occ-"] .nbx,html[class*="occ-"] .nbs button{color:#dbe7fb}html[class*="occ-"] .nbs{border-left-color:#ffffff40}
+@media(max-width:800px){html:not([class*="occ-"]) nav{left:8px;top:calc(8px + env(safe-area-inset-top));bottom:calc(8px + env(safe-area-inset-bottom));border-radius:22px;border:1px solid rgba(255,255,255,.55);padding:12px 10px}
+html:not([class*="occ-"]) body.nvo nav{box-shadow:0 10px 34px rgba(19,41,79,.25)}html:not([class*="occ-"]) body.nvo::after{opacity:.12}}
+@media(prefers-reduced-transparency:reduce){html:not([class*="occ-"]) nav{background:#E9F0FB;backdrop-filter:none;-webkit-backdrop-filter:none}html:not([class*="occ-"])[data-theme=nuit] nav{background:#0F1A30}}
 </style>
 </head>
 <body>
@@ -3717,6 +3737,14 @@ async function cmSet(id, o, ok) { const { error } = await sb.from("commandes").u
 /* ---------- Interface ---------- */
 /* ===== Volet Ressources humaines : Suivi présence, Discipline, Effectifs & annuaire en cartes ===== */
 const RH_P = ["pres", "disc", "eff"];
+/* sous-onglets du menu (optionnels) : la flèche › les déplie ; la ligne elle-même ouvre la page complète */
+const NVSUB = new Set();
+function navSub(p) { const ok = ACC[ME.role] || [], A = [];
+  if (p == "tach") A.push(["Tâches du shift", () => ACT.tcard({ dataset: { k: "shift" } })], ["Tâches de vol", () => ACT.tcard({ dataset: { k: "vol" } })], ["Missions assignées", () => ACT.tcard({ dataset: { k: "miss" } })]);
+  if (p == "rh") RH_P.filter(k => ok.includes(k)).forEach(k => A.push([PL(k), () => navGo(k)]));
+  if (p == "eff") A.push(["Consulter (classeurs)", async () => { await navGo("eff"); ACT.clsouvrir(); }], ["Équipes", async () => { await navGo("eff"); ACT.eqopen({ dataset: { e: "*" } }); }]);
+  if (p == "mag") [["magb", "Expressions de besoin"], ["mags", "Stock & inventaire"], ["magc", "Consommation"]].filter(([k]) => ok.includes(k)).forEach(([k, l]) => A.push([l, () => navGo(k)]));
+  return A; }
 const rhOk = () => RH_P.some(k => (ACC[ME.role] || []).includes(k));
 function rhNav(L) { if (!rhOk()) return L; const o = L.filter(p => !RH_P.includes(p) && p != "rh"), i = o.indexOf("alertes"); o.splice(i >= 0 ? i + 1 : Math.min(1, o.length), 0, "rh"); return o; }
 let RHF = (() => { try { return JSON.parse(localStorage.getItem("rhf") || "null") || { site: "aino", sv: "" }; } catch (e) { return { site: "aino", sv: "" }; } })();
@@ -4938,7 +4966,8 @@ async function draw(m) { try { occApply(); } catch (e) { }
     document.body.classList.add("ldg"); const h = await sxLoad(k); document.body.classList.remove("ldg"); sxPut(k, h); sxScroll(); return;
   }
   const okN = rhNav(ok.filter(p => (!sxHost(p) || p == "veille" || (p == "tach" && !ok.includes("shift"))) && !(p == "alertes" && ok.includes("msg")) && !(["ir", "fau"].includes(p) && ok.includes("rap"))));
-  $("#nv").innerHTML = `<div class="nl"><img src="${LG_EPS}" alt="EPS"><b>OPÉRATIONS</b></div>` + okN.map(p => `<button data-p="${p}" class="nb ${p == NAV || (p == "rh" && RH_P.includes(NAV)) ? "on" : ""}">${ic(p)}<span>${PL(p)}</span><i class="nbd" data-b="${p}"></i></button>`).join("") + `<div class="nu"><b>${E(ME.nom)}</b><small>${E((ME.poste || RL[ME.role]) || "")}</small><button class="nb" id="rgn">${ic("gear")}<span>Réglages</span></button><button class="nb" id="ins" style="display:none">⬇️<span>Télécharger l’app</span></button></div>`;
+  $("#nv").innerHTML = `<div class="nl"><img src="${LG_EPS}" alt="EPS"><b>OPÉRATIONS</b></div>` + okN.map(p => { const sub = navSub(p), b = `<button data-p="${p}" class="nb ${p == NAV || (p == "rh" && RH_P.includes(NAV)) ? "on" : ""}">${ic(p)}<span>${PL(p)}</span><i class="nbd" data-b="${p}"></i></button>`;
+    return sub.length ? `<div class="nbw">${b}<button type="button" class="nbx ${NVSUB.has(p) ? "op" : ""}" data-a="navsub" data-k="${p}" aria-label="Sous-onglets"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button></div><div class="nbs" ${NVSUB.has(p) ? "" : "hidden"}>${sub.map(([l], i) => `<button type="button" data-a="navgo2" data-k="${p}" data-i="${i}">${l}</button>`).join("")}</div>` : b; }).join("") + `<div class="nu"><b>${E(ME.nom)}</b><small>${E((ME.poste || RL[ME.role]) || "")}</small><button class="nb" id="rgn">${ic("gear")}<span>Réglages</span></button><button class="nb" id="ins" style="display:none">⬇️<span>Télécharger l’app</span></button></div>`;
   const hn = $("#ht"); if (hn) hn.textContent = PL(NAV); navClose();
   $("#rgn").onclick = () => { navClose(); ACT.rgl(); };
   const g = ++DG, ref = NAV, mn = $("#mn"); navEcrit();
@@ -5725,6 +5754,8 @@ ${li("Nouveaux", nv, x => `${E(x.m)} ${E(x.n)} · ${E(x.e)}`)}${li("Matricule at
   const b = $("#clsgo"); if (b) b.onclick = async () => { b.disabled = true; b.textContent = "Mise à jour…"; const { data, error } = await sb.rpc("agents_import_classeur", { p_rows: R, p_service: kind == "M" ? "manutention" : "nettoyage", p_source: XL.nom }); if (error) { b.disabled = false; b.textContent = "Appliquer à l’annuaire"; return toast("Refusé : " + error.message); } mdClose(); await loadAG(); toast(`Annuaire mis à jour : ${data.nouveaux} nouveau(x), ${data.maj} mis à jour, ${data.departs} départ(s) à confirmer`); };
 }
 Object.assign(ACT, {
+  navsub(b) { const k = b.dataset.k; NVSUB.has(k) ? NVSUB.delete(k) : NVSUB.add(k); b.classList.toggle("op", NVSUB.has(k)); const s = b.parentElement.nextElementSibling; if (s) s.hidden = !NVSUB.has(k); },
+  navgo2(b) { const f = (navSub(b.dataset.k)[+b.dataset.i] || [])[1]; navClose(); if (f) Promise.resolve(f()).catch(e => toast("Erreur : " + e.message)); },
   clsouvrir() { clsListe(); }, infcomp(b) { infComp(b.dataset.m); }, agedit(b) { agForm(b.dataset.m); }, exemp() { exEmployes(); },
   agmaj() { mdOpen(`<div class="row"><h2>✏️ Mettre à jour l’effectif</h2><button type="button" class="btn" id="no">✕</button></div><div style="display:grid;gap:10px;margin-top:6px"><button type="button" class="btn p" data-a="agnew" style="justify-content:center;padding:16px;font-size:16px">➕ Ajouter une nouvelle recrue</button><button type="button" class="btn w" data-a="agdep" style="justify-content:center;padding:16px;font-size:16px">🚪 Enregistrer un départ</button></div><div class="m" style="margin-top:6px">Pour modifier un agent : ouvrez sa fiche puis « ✏️ Modifier la fiche ».</div>`); $("#no").onclick = mdClose; },
   agnew() { agForm(null); }, agdep() { agDepart(null); }, depval(b) { agDepart(b.dataset.m, b.dataset.d || today()); }, depdate(b) { agDepart(b.dataset.m, b.dataset.d || today()); },
