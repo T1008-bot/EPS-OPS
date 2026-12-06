@@ -1205,3 +1205,10 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- v217 : profiles.sans_acces_app (pas encore d'accès à l'application) : vrai pour Moussa Demba Traoré et Souleymane Kalilou
 --        Ndiaye ; rpc noms_sans_acces_app ; « Shift en cours » ne les signale plus (⚠ pas de prise de service).
 --        Pour lever l'exception : update profiles set sans_acces_app = false where nom = '…';
+-- v218 : Contrôle quotidien du matériel (maquette validée) : modèles n_controle_materiel / m_controle_materiel (08h → 09h) ;
+--        fiche pré-remplie (dernier contrôle, sinon recensement) ; rpc controle_materiel (brouillon / terminer, compte rendu,
+--        alerte à l'équipe opération si anomalie). « Téléphone pro (GFU) » = un seul appareil.
+--        Distribution du matériel et des consommables (n_materiel, limite 10h30) : saisie des quantités sorties, pré-remplies avec
+--        la distribution habituelle (lave-mains 3 L, javel 1 bidon de 5 L, sacs poubelle terminal 20 / vol 20, gants 1 paquet,
+--        Clenex rouleau 4, Clenex carré 5, lave-sol 7 L), nomenclature du magasin ; rpc distribution_sortie : sorties de stock
+--        (nature « Distribution quotidienne », ref distrib:<id>) et clôture ; « ⏰ Signaler un retard » après la limite.
