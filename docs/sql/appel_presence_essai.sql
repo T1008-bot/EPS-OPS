@@ -1226,3 +1226,6 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --        rpc distribution_sortie / distribution_remettre) puis « Reçu par » (seule la personne désignée confirme, conforme ou
 --        avec écart ; rpc distribution_reception). La tâche ne se ferme qu'à la réception ; écart notifié à l'équipe opération
 --        et à la personne qui a sorti le matériel.
+-- v222 : Distribution : liste regroupée par catégorie (Consommables, Produits d'entretien, Matériel, EPI) ; « ＋ Autre article /
+--        matériel… » avec catégorie ; 14 articles « Matériel » ajoutés au catalogue (balai, serpillière, seau, raclettes, pelle,
+--        microfibres, éponges, pulvérisateur, panneau sol glissant, chariot de ménage…) ; magasin intérieur par défaut.
