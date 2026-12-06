@@ -6275,7 +6275,7 @@ ${lu ? "" : `<div class="row" style="justify-content:flex-end;gap:6px"><button t
    nomenclature du magasin ; unité au choix selon l'article, convertie dans l'unité de stock ; sacs poubelle sans type imposé */
 const DISTH = [{ a: 28, q: 3, u: "Litre" }, { a: 31, q: 5, u: "Litre" }, { a: "sac", q: 20, l: "Sacs poubelle — terminal · corbeilles", u: "Unité" }, { a: "sac", q: 20, l: "Sacs poubelle — nettoyage avion (cabine)", u: "Unité" },
   { a: 17, q: 1 }, { a: 6, q: 4, u: "Paquet de 12" }, { a: 10, q: 5 }, { a: 25, q: 7, u: "Litre" }, { a: 32, q: 0, u: "Litre" }, { a: 13, q: 0 }, { a: 5, q: 0 }, { a: 19, q: 0 }];
-const DNOM = { 6: "Papier hygiénique (ex-Kleenex rouleau)", 10: "Mouchoirs (Kleenex carré)", 19: "Papier de table (Kleenex grand rouleau)", 13: "Parfum Maxell FLEURS", 7: "Parfum Maxell OUD", 5: "Parfum Forsan" };
+const DNOM = {}; /* noms affichés = noms du catalogue du magasin, sans les appellations des messages */
 const UNO = u => ({ Litre: [["Litre", 1], ["Bouteille 33 cl", .33], ["Bouteille 0,5 L", .5], ["Bouteille 1 L", 1], ["Bidon 5 L", 5], ["Bidon 20 L", 20]], Rouleau: [["Paquet de 12", 12], ["Paquet de 6", 6], ["Paquet de 4", 4], ["Rouleau", 1]],
   Colis: [["Colis", 1], ["Emballage de 4 rouleaux", .5], ["Rouleau", .125]] })[u] || [[u || "Unité", 1]];
 let DART = null;

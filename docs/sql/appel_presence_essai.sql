@@ -1221,3 +1221,4 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --        rouleau), convertie dans l'unité de stock ; sacs poubelle « terminal · corbeilles » et « nettoyage avion (cabine) » sans
 --        couleur (type le plus disponible) ; articles créés : Javel (litre), Ajax (litre) ; Ajax, parfums Maxell et Forsan,
 --        papier de table à 0 par défaut ; « ＋ Autre article… » (rpc distribution_article).
+-- v220 : Distribution : noms affichés = noms du catalogue de l'application uniquement (plus d'appellations « Kleenex »).
