@@ -1212,3 +1212,6 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --        la distribution habituelle (lave-mains 3 L, javel 1 bidon de 5 L, sacs poubelle terminal 20 / vol 20, gants 1 paquet,
 --        Clenex rouleau 4, Clenex carré 5, lave-sol 7 L), nomenclature du magasin ; rpc distribution_sortie : sorties de stock
 --        (nature « Distribution quotidienne », ref distrib:<id>) et clôture ; « ⏰ Signaler un retard » après la limite.
+-- 06/12 (base) : numérotation des tâches au-delà de 999 corrigée (taches_avant_insert : lpad tronquait 1000 en « 100 »,
+--        doublon → génération quotidienne en échec les 05 et 06/12, créations de tâches refusées). Tâches régulières du 06 au 08/12
+--        régénérées (68), dont les nouveaux contrôles du matériel.
