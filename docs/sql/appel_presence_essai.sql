@@ -1194,3 +1194,5 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --        Sur téléphone : panneau flottant à coins arrondis, voile de fond allégé. Contenu des pages, onglets, ordre et droits inchangés.
 --        Sous-onglets optionnels (flèche ›) : Tâches (shift, vol, missions), RH (présence, discipline, effectifs), Effectifs
 --        (classeurs, équipes), Magasins (besoins, stock, consommation) ; toucher la ligne ouvre la page complète.
+-- v214 : Effet verre conservé pendant les occasions et fêtes : le verre du menu prend la couleur de l'occasion
+--        (color-mix avec --n de la palette, ligne active et sous-onglets à la couleur de l'occasion) ; thème général inchangé.

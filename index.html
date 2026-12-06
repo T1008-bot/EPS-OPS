@@ -243,26 +243,30 @@ input,select,textarea{font-size:16px;padding:12px}.btn{padding:10px 12px;min-hei
 .tlink{margin-top:6px;border-left:3px solid #e11d48;padding:6px 10px;background:#FDE7EC;color:#7a1430;border-radius:8px;font-size:13px}
 .tsheet{position:fixed;inset:0;z-index:60;background:rgba(10,20,40,.35);display:flex;align-items:flex-end;justify-content:center}.tsheet[hidden]{display:none}
 .tsheetb{background:var(--s,#fff);width:min(100%,560px);border-radius:20px 20px 0 0;padding:8px 14px calc(14px + env(safe-area-inset-bottom,0px));display:grid;gap:6px}.tsheetb .btn{justify-content:flex-start;text-align:left}.tsheetb .grab{width:40px;height:5px;border-radius:3px;background:var(--b);margin:2px auto 6px}
-/* Menu en verre bleu clair (variante C2 validée) : seulement hors thème d’occasion ; pendant une occasion, le menu garde ses couleurs */
-html:not([class*="occ-"]) nav{background:rgba(201,218,245,.30);backdrop-filter:blur(10px) saturate(1.6);-webkit-backdrop-filter:blur(10px) saturate(1.6);color:#13294F;border-right:1px solid rgba(255,255,255,.55)}
-html:not([class*="occ-"]) .nb{color:#13294F}html:not([class*="occ-"]) .nb .ic{opacity:.85}
-html:not([class*="occ-"]) .nb:hover{background:rgba(255,255,255,.35)}
-html:not([class*="occ-"]) .nb.on{background:rgba(47,111,208,.16);color:#2358A8;font-weight:800;box-shadow:inset 0 0 0 1px rgba(47,111,208,.28)}
-html:not([class*="occ-"]) .nu{border-top-color:rgba(19,41,79,.14)}html:not([class*="occ-"]) .nu small{color:#5B6D8C;opacity:1}
-html:not([class*="occ-"])[data-theme=nuit] nav{background:rgba(13,21,40,.55);color:#E3EAF6;border-right-color:rgba(255,255,255,.14)}
-html:not([class*="occ-"])[data-theme=nuit] .nb{color:#E3EAF6}html:not([class*="occ-"])[data-theme=nuit] .nb:hover{background:rgba(255,255,255,.07)}
-html:not([class*="occ-"])[data-theme=nuit] .nb.on{background:rgba(91,147,230,.22);color:#fff;box-shadow:inset 0 0 0 1px rgba(91,147,230,.35)}
-html:not([class*="occ-"])[data-theme=nuit] .nu{border-top-color:rgba(255,255,255,.14)}html:not([class*="occ-"])[data-theme=nuit] .nu small{color:#93A3BF}
+/* Menu en verre bleu clair (variante C2 validée) ; pendant une occasion, le verre est conservé et prend la couleur de l’occasion */
+html nav{background:rgba(201,218,245,.30);backdrop-filter:blur(10px) saturate(1.6);-webkit-backdrop-filter:blur(10px) saturate(1.6);color:#13294F;border-right:1px solid rgba(255,255,255,.55)}
+html .nb{color:#13294F}html .nb .ic{opacity:.85}
+html .nb:hover{background:rgba(255,255,255,.35)}
+html .nb.on{background:rgba(47,111,208,.16);color:#2358A8;font-weight:800;box-shadow:inset 0 0 0 1px rgba(47,111,208,.28)}
+html .nu{border-top-color:rgba(19,41,79,.14)}html .nu small{color:#5B6D8C;opacity:1}
+html[data-theme=nuit] nav{background:rgba(13,21,40,.55);color:#E3EAF6;border-right-color:rgba(255,255,255,.14)}
+html[data-theme=nuit] .nb{color:#E3EAF6}html[data-theme=nuit] .nb:hover{background:rgba(255,255,255,.07)}
+html[data-theme=nuit] .nb.on{background:rgba(91,147,230,.22);color:#fff;box-shadow:inset 0 0 0 1px rgba(91,147,230,.35)}
+html[data-theme=nuit] .nu{border-top-color:rgba(255,255,255,.14)}html[data-theme=nuit] .nu small{color:#93A3BF}
 .nbw{display:flex;align-items:center;gap:2px}.nbw .nb{flex:1;min-width:0}
 .nbx{flex:none;width:34px;height:34px;border:0;background:none;border-radius:10px;display:grid;place-items:center;cursor:pointer;color:inherit;opacity:.7;transition:transform .2s}
 .nbx:hover{background:rgba(19,41,79,.08)}.nbx.op{transform:rotate(90deg)}.nbx svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .nbs{margin:0 0 4px 30px;padding-left:10px;border-left:1.5px solid rgba(19,41,79,.18);display:grid}.nbs[hidden]{display:none}
 .nbs button{border:0;background:none;color:inherit;font:600 13.5px system-ui;text-align:left;padding:8px 10px;border-radius:10px;cursor:pointer}.nbs button:hover{background:rgba(255,255,255,.35)}
-html:not([class*="occ-"])[data-theme=nuit] .nbs{border-left-color:rgba(255,255,255,.22)}html:not([class*="occ-"])[data-theme=nuit] .nbs button:hover{background:rgba(255,255,255,.07)}
-html[class*="occ-"] .nbx,html[class*="occ-"] .nbs button{color:#dbe7fb}html[class*="occ-"] .nbs{border-left-color:#ffffff40}
-@media(max-width:800px){html:not([class*="occ-"]) nav{left:8px;top:calc(8px + env(safe-area-inset-top));bottom:calc(8px + env(safe-area-inset-bottom));border-radius:22px;border:1px solid rgba(255,255,255,.55);padding:12px 10px}
-html:not([class*="occ-"]) body.nvo nav{box-shadow:0 10px 34px rgba(19,41,79,.25)}html:not([class*="occ-"]) body.nvo::after{opacity:.12}}
-@media(prefers-reduced-transparency:reduce){html:not([class*="occ-"]) nav{background:#E9F0FB;backdrop-filter:none;-webkit-backdrop-filter:none}html:not([class*="occ-"])[data-theme=nuit] nav{background:#0F1A30}}
+html[data-theme=nuit] .nbs{border-left-color:rgba(255,255,255,.22)}html[data-theme=nuit] .nbs button:hover{background:rgba(255,255,255,.07)}
+@media(max-width:800px){html nav{left:8px;top:calc(8px + env(safe-area-inset-top));bottom:calc(8px + env(safe-area-inset-bottom));border-radius:22px;border:1px solid rgba(255,255,255,.55);padding:12px 10px}
+html body.nvo nav{box-shadow:0 10px 34px rgba(19,41,79,.25)}html body.nvo::after{opacity:.12}}
+@media(prefers-reduced-transparency:reduce){html nav{background:#E9F0FB;backdrop-filter:none;-webkit-backdrop-filter:none}html[data-theme=nuit] nav{background:#0F1A30}}
+html[class*="occ-"] nav{background:color-mix(in srgb,var(--n) 30%,rgba(255,255,255,.18));border-right-color:color-mix(in srgb,var(--n) 30%,#fff)}
+html[class*="occ-"] .nb.on{background:color-mix(in srgb,var(--n) 20%,transparent);color:var(--n);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--n) 40%,transparent)}
+html[class*="occ-"] .nbs{border-left-color:color-mix(in srgb,var(--n) 40%,transparent)}
+html[class*="occ-"][data-theme=nuit] nav{background:color-mix(in srgb,var(--n) 40%,rgba(13,21,40,.6))}html[class*="occ-"][data-theme=nuit] .nb.on{color:#fff}
+@media(prefers-reduced-transparency:reduce){html[class*="occ-"] nav{background:color-mix(in srgb,var(--n) 18%,#fff)}}
 </style>
 </head>
 <body>
