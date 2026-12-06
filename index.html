@@ -267,6 +267,13 @@ html[class*="occ-"] .nb.on{background:color-mix(in srgb,var(--n) 20%,transparent
 html[class*="occ-"] .nbs{border-left-color:color-mix(in srgb,var(--n) 40%,transparent)}
 html[class*="occ-"][data-theme=nuit] nav{background:color-mix(in srgb,var(--n) 40%,rgba(13,21,40,.6))}html[class*="occ-"][data-theme=nuit] .nb.on{color:#fff}
 @media(prefers-reduced-transparency:reduce){html[class*="occ-"] nav{background:color-mix(in srgb,var(--n) 18%,#fff)}}
+/* Fête nationale : verre vert du drapeau, écriture jaune doré, liserés rouges en haut et en bas */
+html.occ-mauritanie nav,html.occ-mauritanie[data-theme=nuit] nav{background:rgba(0,132,61,.72);border-right-color:rgba(245,197,24,.45);border-top:4px solid #c8102e;border-bottom:4px solid #c8102e}
+html.occ-mauritanie .nb,html.occ-mauritanie .nbx,html.occ-mauritanie .nbs button,html.occ-mauritanie .nu,html.occ-mauritanie .nu small{color:#F5C518}
+html.occ-mauritanie .nb:hover,html.occ-mauritanie .nbs button:hover{background:rgba(245,197,24,.12)}
+html.occ-mauritanie .nb.on,html.occ-mauritanie[data-theme=nuit] .nb.on{background:rgba(245,197,24,.18);color:#FFD84A;box-shadow:inset 0 0 0 1px rgba(245,197,24,.55)}
+html.occ-mauritanie .nbs{border-left-color:rgba(245,197,24,.5)}html.occ-mauritanie .nu{border-top-color:rgba(245,197,24,.35)}
+@media(max-width:800px){html.occ-mauritanie nav{border:1px solid rgba(245,197,24,.45);border-top:4px solid #c8102e;border-bottom:4px solid #c8102e}}
 </style>
 </head>
 <body>

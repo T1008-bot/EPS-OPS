@@ -1196,3 +1196,5 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --        (classeurs, équipes), Magasins (besoins, stock, consommation) ; toucher la ligne ouvre la page complète.
 -- v214 : Effet verre conservé pendant les occasions et fêtes : le verre du menu prend la couleur de l'occasion
 --        (color-mix avec --n de la palette, ligne active et sous-onglets à la couleur de l'occasion) ; thème général inchangé.
+-- v215 : Fête nationale (occ-mauritanie) : menu en verre vert du drapeau (rgba(0,132,61,.72)), écriture jaune doré (#F5C518),
+--        ligne active dorée, liserés rouges (#c8102e) en haut et en bas ; les autres occasions gardent la teinte de leur palette.
