@@ -2944,7 +2944,7 @@ const ACT = {
     const rest = ec && ouv ? Math.round((ec - Date.now()) / 6e4) : null, B = (a, l, c, x = "") => `<button type="button" class="btn${c ? " " + c : ""}" data-a="${a}" data-i="${id}" ${x}>${l}</button>`;
     const prim = !ouv ? (t.statut == "fait" ? (CTLM.test(t.modele || "") ? B("tctl", "🔎 Voir le contrôle", "p tbig") : DISTM(t) ? B("tdist", "🔎 Voir les quantités sorties", "p tbig") : B("tvoir", "🔎 Consulter la clôture", "p tbig")) : "") : TEE(t) ? EEBTN(t)
       : CTLM.test(t.modele || "") ? B("tctl", t.statut == "a_faire" ? "▶ Remplir le contrôle du matériel" : "▶ Continuer le contrôle", "p tbig")
-      : DISTM(t) ? B("tdist", "📦 Saisir les quantités sorties", "p tbig")
+      : DISTM(t) ? B("tdist", !(t.fiche_val && t.fiche_val.sortie) ? "📦 Saisir les quantités sorties" : t.fiche_val.sortie.uid != UID && (!t.fiche_val.sortie.dest_uid || t.fiche_val.sortie.dest_uid == UID) ? "📦 Confirmer la réception" : "📦 Voir la distribution (réception en attente)", "p tbig")
       : t.statut == "a_faire" ? B(TINT(t) ? "tdem" : TMEN(t) ? "tmen" : tEtape(t) ? "tgo" : "tst", "▶ Démarrer", "p tbig", `data-w="en_cours"`)
       : TREM(t) ? `<div class="row" style="gap:6px">${B("tremo", "➕ Remonter", "p")}${B("tras", "✓ RAS")}${B("tclo", "Clôturer", "w")}</div>`
       : TINT(t) ? B("tinterv", "▶ Reprendre / clôturer l’intervention", "p tbig")
@@ -6280,7 +6280,10 @@ const UNO = u => ({ Litre: [["Litre", 1], ["Bouteille 33 cl", .33], ["Bouteille 
   Colis: [["Colis", 1], ["Emballage de 4 rouleaux", .5], ["Rouleau", .125]] })[u] || [[u || "Unité", 1]];
 let DART = null;
 async function distOuvrir(t) { if (!DART) { const { data } = await sb.from("articles").select("id,nom,unite,categorie").eq("actif", true).order("nom"); DART = data || []; }
-  const lu = t.statut == "fait"; let L = JSON.parse(JSON.stringify((t.fiche_val && t.fiche_val.lignes) || DISTH)), mg = (t.fiche_val && t.fiche_val.magasin) || 2;
+  const SO = t.fiche_val && t.fiche_val.sortie, RC = t.fiche_val && t.fiche_val.reception, lu = t.statut == "fait" || !!SO; let L = JSON.parse(JSON.stringify((t.fiche_val && t.fiche_val.lignes) || DISTH)), mg = (t.fiche_val && t.fiche_val.magasin) || 2;
+  let DEST = []; if (!SO) { const { data } = await sb.rpc("destinataires_taches"); DEST = (data || []).filter(x => x.id != UID && /chef|superviseur/.test(x.role || "")); }
+  const moiDest = SO && !RC && SO.uid != UID && (!SO.dest_uid || SO.dest_uid == UID), hh = d => d ? dmy(d) + " à " + hm(new Date(d)) : "";
+  const qui = SO ? `<div class="card" style="margin:8px 0;padding:8px 12px"><div class="li" style="padding:3px 0"><span class="m">Sorti par</span><b>${E(SO.nom || "")} · ${hh(SO.le)}</b></div><div class="li" style="padding:3px 0"><span class="m">Reçu par</span><b>${RC ? E(RC.nom || "") + " · " + hh(RC.le) + (RC.ecart ? ` <span class="bd bad">écart</span>` : ' <span class="bd ok">conforme</span>') : `<span class="bd warn">⏳ en attente${SO.dest_nom ? " de " + E(SO.dest_nom) : ""}</span>`}</b></div>${RC && RC.ecart ? `<div class="m">Écart signalé : ${E(RC.ecart)}</div>` : ""}</div>` : "";
   const art = id => id == "sac" ? { nom: "Sacs poubelle", unite: "Unité" } : DART.find(x => x.id == id) || { nom: "?", unite: "" }, nomA = id => DNOM[id] || art(id).nom;
   const uOf = l => { const O = UNO(art(l.a).unite); return O.find(x => x[0] == l.u) || O[0]; };
   const opts = id => DART.filter(x => !/^Sacs poubelle/i.test(x.nom)).map(x => `<option value="${x.id}" ${x.id == id ? "selected" : ""}>${E(DNOM[x.id] || x.nom)}</option>`).join("") + '<option value="new">＋ Autre article…</option>';
@@ -6289,12 +6292,16 @@ async function distOuvrir(t) { if (!DART) { const { data } = await sb.from("arti
 <span class="ctn">${lu ? "" : `<button type="button" data-dq="${i}" data-d="-1">−</button>`}<input data-dv="${i}" type="number" min="0" step="any" value="${l.q}" ${lu ? "disabled" : ""} style="width:62px;text-align:center">${lu ? "" : `<button type="button" data-dq="${i}" data-d="1">＋</button>`}</span>
 ${O.length > 1 && !lu ? `<select data-du="${i}" style="flex:1;min-width:0">${O.map(([x]) => `<option ${x == u[0] ? "selected" : ""}>${E(x)}</option>`).join("")}</select>` : `<span class="m" style="flex:1">${E(u[0].toLowerCase())}</span>`}${lu ? "" : `<button type="button" class="btn" data-dx="${i}" style="padding:4px 9px">✕</button>`}</div>`; }).join(""); };
   mdOpen(`<div class="row"><h2>Distribution du matériel et des consommables</h2><button type="button" class="btn" id="no">← Retour</button></div>
-<div class="m">${E(t.cible || "")} · shift du ${fd(t.jour)} · ${lu ? "enregistrée par " + E(t.cloture_nom || "") : "distribution habituelle pré-remplie : corrigez ce qui a réellement été sorti (0 = non distribué)"}</div>
+<div class="m">${E(t.cible || "")} · shift du ${fd(t.jour)}${lu ? "" : " · distribution habituelle pré-remplie : corrigez ce qui a réellement été sorti (0 = non distribué)"}</div>${qui}
 <label>Magasin</label><select id="dsM" ${lu ? "disabled" : ""}><option value="2" ${mg == 2 ? "selected" : ""}>Aéroport – Magasin intérieur (côté piste)</option><option value="1" ${mg == 1 ? "selected" : ""}>Aéroport – Magasin extérieur (réserve)</option></select>
 <div class="card" style="margin:8px 0;padding:6px 12px" id="dsL"></div>
-${lu ? "" : `<button type="button" class="btn" id="dsA">＋ Article</button><label>Observation (facultatif)</label><textarea id="dsO" rows="2" placeholder="Ex. rupture de sacs poubelle, attente du magasin extérieur"></textarea>
-<div class="row" style="justify-content:flex-end"><button type="button" class="btn p" id="dsOk">✓ Enregistrer les sorties et terminer</button></div>`}`);
-  draw0(); $("#no").onclick = () => ACT.tfiche({ dataset: { i: t.id } }); if (lu) return;
+${lu ? (moiDest ? `<div class="row" style="justify-content:flex-end;gap:6px;flex-wrap:wrap"><button type="button" class="btn" id="dsE" style="color:#b45309;border-color:#f59e0b">⚠ Reçu avec écart</button><button type="button" class="btn p" id="dsR">✓ Confirmer la réception</button></div>` : SO && !RC && SO.uid == UID ? `<div class="m">La réception doit être confirmée par ${E(SO.dest_nom || "le destinataire")}, depuis son compte.</div>` : "") : `<button type="button" class="btn" id="dsA">＋ Article</button><label>Observation (facultatif)</label><textarea id="dsO" rows="2" placeholder="Ex. rupture de sacs poubelle, attente du magasin extérieur"></textarea>
+<label>Remis à (reçu par)</label><select id="dsD"><option value="">— choisir la personne qui reçoit —</option>${DEST.map(x => `<option value="${x.id}">${E(x.nom)}</option>`).join("")}</select>
+<div class="row" style="justify-content:flex-end"><button type="button" class="btn p" id="dsOk">✓ Valider la sortie (sorti par moi)</button></div>`}`);
+  draw0(); $("#no").onclick = () => ACT.tfiche({ dataset: { i: t.id } });
+  if (moiDest) { const fin = async ec => { const { error } = await sb.rpc("distribution_reception", { p_id: t.id, p_ecart: ec || null }); if (error) return toast("Refusé : " + error.message); toast("Réception confirmée · distribution terminée"); mdClose(); draw(); };
+    $("#dsR").onclick = () => fin(null); $("#dsE").onclick = () => ask("Reçu avec écart", [{ k: "x", l: "Écart constaté (ex. 15 sacs au lieu de 20)", t: "ta", r: 1 }], v => fin(v.x.trim())); }
+  if (lu) return;
   $("#mf").onclick = e => { const b = e.target.closest("[data-dq],[data-dx]"); if (!b) return; if (b.dataset.dx != null) { L.splice(+b.dataset.dx, 1); return draw0(); } const i = +b.dataset.dq; L[i].q = Math.max(0, (+L[i].q || 0) + +b.dataset.d); $(`[data-dv="${i}"]`).value = L[i].q; b.closest(".ctr").style.opacity = L[i].q ? "" : ".6"; };
   $("#mf").onchange = e => { const x = e.target;
     if (x.dataset.da != null) { const i = +x.dataset.da; if (x.value == "new") { x.value = L[i].a; const keep = { L, mg: +$("#dsM").value, o: ($("#dsO").value || "") }; t.fiche_val = { lignes: L, magasin: keep.mg }; return nouvA(i, keep); } L[i].a = +x.value; L[i].u = null; draw0(); }
@@ -6306,9 +6313,10 @@ ${lu ? "" : `<button type="button" class="btn" id="dsA">＋ Article</button><lab
     distOuvrir(Object.assign({}, t, { fiche_val: { lignes: keep.L, magasin: keep.mg } })); }, () => distOuvrir(Object.assign({}, t, { fiche_val: { lignes: keep.L, magasin: keep.mg } })));
   $("#dsA").onclick = () => { const a0 = DART.find(x => !/^Sacs poubelle/i.test(x.nom)); L.push({ a: a0 ? a0.id : 0, q: 1 }); draw0(); };
   $("#dsOk").onclick = async () => { const P = L.filter(l => +l.q > 0).map(l => { const u = uOf(l); return { a: l.a, q: +l.q, u: u[0], f: u[1], l: l.l || (l.a == "sac" ? "Sacs poubelle" : nomA(l.a)), d: l.a == "sac" ? (l.l || "").replace(/^Sacs poubelle — /, "") : "" }; });
-    if (!P.length) return toast("Indiquez au moins une quantité sortie"); const b = $("#dsOk"); b.disabled = true;
-    const { error } = await sb.rpc("distribution_sortie", { p_id: t.id, p_magasin: +$("#dsM").value, p_lignes: P, p_obs: ($("#dsO").value || "").trim() || null }); b.disabled = false;
-    if (error) return toast("Refusé : " + error.message); toast("Sorties enregistrées · distribution terminée"); mdClose(); draw(); }; }
+    if (!P.length) return toast("Indiquez au moins une quantité sortie"); const dst = $("#dsD").value; if (!dst) return toast("Choisissez la personne qui reçoit (remis à)"); const b = $("#dsOk"); b.disabled = true;
+    const { error } = await sb.rpc("distribution_sortie", { p_id: t.id, p_magasin: +$("#dsM").value, p_lignes: P, p_obs: ($("#dsO").value || "").trim() || null });
+    if (error) { b.disabled = false; return toast("Refusé : " + error.message); } const r2 = await sb.rpc("distribution_remettre", { p_id: t.id, p_dest: dst }); b.disabled = false;
+    toast(r2.error ? "Sortie validée · destinataire non enregistré : " + r2.error.message : "Sortie validée · en attente de la confirmation de réception"); mdClose(); draw(); }; }
 /* retour au glissé du bord gauche : la page suit le doigt ; relâchée au-delà de la moitié, elle se ferme */
 (() => { let D = null; const mnE = () => $("#mn");
   document.addEventListener("touchstart", e => { const t = e.touches[0], m = mnE(); if (!m || !NAVH.length || t.clientX > 24 || navOpen() || document.querySelector("#md.on") || pgRM()) return;

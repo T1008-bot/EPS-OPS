@@ -1222,3 +1222,7 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --        couleur (type le plus disponible) ; articles créés : Javel (litre), Ajax (litre) ; Ajax, parfums Maxell et Forsan,
 --        papier de table à 0 par défaut ; « ＋ Autre article… » (rpc distribution_article).
 -- v220 : Distribution : noms affichés = noms du catalogue de l'application uniquement (plus d'appellations « Kleenex »).
+-- v221 : Distribution en deux validations, chacune depuis son compte : « Sorti par » (sorties de stock + choix « Remis à »,
+--        rpc distribution_sortie / distribution_remettre) puis « Reçu par » (seule la personne désignée confirme, conforme ou
+--        avec écart ; rpc distribution_reception). La tâche ne se ferme qu'à la réception ; écart notifié à l'équipe opération
+--        et à la personne qui a sorti le matériel.
