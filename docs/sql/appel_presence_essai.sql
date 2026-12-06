@@ -1202,3 +1202,6 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --        s'assombrit ; retour : l'inverse ; titre du haut en fondu ; glissé du bord gauche = retour qui suit le doigt (page
 --        précédente affichée dessous depuis le cache), ouverture du menu seulement s'il n'y a pas de page précédente.
 --        Coupé si « Réduire les animations ». Contenu des pages inchangé.
+-- v217 : profiles.sans_acces_app (pas encore d'accès à l'application) : vrai pour Moussa Demba Traoré et Souleymane Kalilou
+--        Ndiaye ; rpc noms_sans_acces_app ; « Shift en cours » ne les signale plus (⚠ pas de prise de service).
+--        Pour lever l'exception : update profiles set sans_acces_app = false where nom = '…';

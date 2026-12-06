@@ -635,7 +635,9 @@ function shGo(o) { SHV = o; SHO = o; VD = -o; const s = new Date(shiftStart().ge
 document.addEventListener("change", async e => { const i = e.target; if (!i.classList || !i.classList.contains("shsi")) return; const v = i.dataset.v, row = {}; document.querySelectorAll(`.shsi[data-v="${v}"]`).forEach(x => row[x.dataset.k] = x.value === "" ? null : +x.value);
   const { error } = await sb.from("shift_vols_saisie").upsert({ vol_id: v, ...row, saisi_par: ME.nom, maj_le: new Date().toISOString() }); toast(error ? "Refusé : " + error.message : "Enregistré"); });
 document.addEventListener("change", e => { if (e.target.id != "shd" || !e.target.value) return; shGo(Math.round((shiftStart().getTime() - Date.parse(e.target.value + "T08:00:00Z")) / 864e5)); });
-V.shift = async () => {
+/* comptes sans accès à l'application pour le moment : jamais signalés pour une prise de service manquante */
+let SANSAPP = null;
+V.shift = async () => { if (!SANSAPP) SANSAPP = await sb.rpc("noms_sans_acces_app").then(r => (r.data || []).map(x => typeof x == "string" ? x : Object.values(x)[0]), () => []);
   const TBP = sxHost("tach") && !SHV ? V.tach(1).catch(() => "") : Promise.resolve("");
   if (SHV) SHO = SHV; const s = new Date(shiftStart().getTime() - SHV * 24 * H), g = garde(s), n = new Date(), h = n.getUTCHours(), h4 = SHV ? true : h >= 8 && h < 16, en = new Date(s.getTime() + 24 * H);
   const fq = d => d.toISOString().slice(0, 19).replace("T", " "), since = fq(new Date(s.getTime() - 3 * H));
@@ -652,7 +654,7 @@ V.shift = async () => {
   const encDecl = (sv, gr, k) => { const L = (rp || []).filter(r => r.service == sv && gnum(r.groupe) == String(gr) && Date.parse(T(r.cree_le)) >= s.getTime() - H && Date.parse(T(r.cree_le)) < en.getTime()), out = [];
     L.slice().reverse().forEach(r => { let a = r[k]; try { a = typeof a == "string" ? JSON.parse(a) : a; } catch (_) { a = [a]; } (Array.isArray(a) ? a : [a]).filter(Boolean).forEach(n => { n = String(n).trim(); if (n && !out.some(x => nomEq(x, n))) out.push(n); }); }); return out; };
   const encBloc = (sv, gr, rr, svc, titre) => { const sup = encDecl(svc, gr, "superviseurs"), ch = encDecl(svc, gr, "chefs"), cur = !SHV;
-    const sansPS = cur ? [...sup, ...ch].filter(n => !(PSV || []).some(p => p.type == "prise" && nomEq(p.nom, n))) : [];
+    const sansPS = cur ? [...sup, ...ch].filter(n => !(PSV || []).some(p => p.type == "prise" && nomEq(p.nom, n)) && !(SANSAPP || []).some(x => nomEq(x, n))) : [];
     const col = (L, k) => L.length ? L.map(n => E(n) + (sansPS.includes(n) ? ' <span title="Pas de prise de service dans l’application" style="color:#dc2626">⚠</span>' : "")).join(", ") : encFb(sv, k, gr) || "—";
     return `<div class="svl"><div class="svt">${sansPS.length ? '<span style="color:#dc2626">⚠</span> ' : ""}${titre || (sv == "M" ? "Manutention · M" : "Nettoyage · N") + gr}</div><div class="svg"><div><div class="m">Superviseur(s)</div><b>${col(sup, "sup")}</b></div><div><div class="m">Chef(s) d’équipe</div><b>${col(ch, "chef")}</b></div></div>${sansPS.length ? `<div class="m" style="color:#dc2626">⚠ Pas de prise de service dans l’application : ${sansPS.map(E).join(", ")}</div>` : ""}${rr ? "" : `<div class="m"><span class="bd warn">⏳ En attente</span></div>`}</div>`; };
   const open = AL.filter(a => (a.statut == "ouverte" || a.statut == "prise_en_charge") && pourMoi(a.titre));
