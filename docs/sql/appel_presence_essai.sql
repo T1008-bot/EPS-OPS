@@ -1198,3 +1198,7 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --        (color-mix avec --n de la palette, ligne active et sous-onglets à la couleur de l'occasion) ; thème général inchangé.
 -- v215 : Fête nationale (occ-mauritanie) : menu en verre vert du drapeau (rgba(0,132,61,.72)), écriture jaune doré (#F5C518),
 --        ligne active dorée, liserés rouges (#c8102e) en haut et en bas ; les autres occasions gardent la teinte de leur palette.
+-- v216 : Mouvements étape 2 (maquette validée) : la nouvelle page glisse par-dessus (0,3 s), l'ancienne recule d'un tiers et
+--        s'assombrit ; retour : l'inverse ; titre du haut en fondu ; glissé du bord gauche = retour qui suit le doigt (page
+--        précédente affichée dessous depuis le cache), ouverture du menu seulement s'il n'y a pas de page précédente.
+--        Coupé si « Réduire les animations ». Contenu des pages inchangé.

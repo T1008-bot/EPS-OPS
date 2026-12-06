@@ -4939,6 +4939,19 @@ queueMicrotask(() => Object.assign(ACT, { occanniv() { const o = (OCCL || []).fi
 let NAVH = (() => { const o = navLu(); return !new URLSearchParams(location.search).get("p") && Array.isArray(o.h) && o.p == NAV ? o.h.filter(x => typeof x == "string") : []; })(), NAVY = navLu().p == NAV ? +navLu().y || 0 : 0;
 let NAVDIR = "", PANIM = "";
 function pgAnim(el) { el.classList.remove("pgf", "pgb"); void el.offsetWidth; el.classList.add(NAVDIR == "b" ? "pgb" : "pgf"); clearTimeout(pgAnim.t); pgAnim.t = setTimeout(() => el.classList.remove("pgf", "pgb"), 700); }
+/* étape 2 des mouvements : la nouvelle page glisse par-dessus, l'ancienne recule d'un tiers et s'assombrit ; au retour, l'inverse */
+const PGE = "cubic-bezier(.22,.8,.24,1)", pgRM = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function pgSnap(mn) { if (pgRM() || !mn || !mn.animate) return null; const r = mn.getBoundingClientRect(), c = mn.cloneNode(true); c.removeAttribute("id"); c.querySelectorAll("[id]").forEach(x => x.removeAttribute("id"));
+  c.className = "pgsnap"; c.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;margin:0;overflow:hidden;pointer-events:none;background:var(--bg)`; const st = mn.scrollTop; document.body.appendChild(c); c.scrollTop = st; return c; }
+function pgSlide(mn, snap, dir, from) { if (!snap) return; const w = mn.clientWidth || innerWidth, d = 300;
+  mn.style.position = "relative"; mn.style.background = "var(--bg)";
+  if (dir == "b") { snap.style.zIndex = 40; snap.style.boxShadow = "-8px 0 24px rgba(6,16,42,.18)"; snap.animate([{ transform: `translateX(${from || 0}px)` }, { transform: `translateX(${w}px)` }], { duration: d, easing: PGE, fill: "forwards" });
+    mn.animate([{ transform: `translateX(${-w / 3 + (from || 0) / 3}px)`, filter: "brightness(.82)" }, { transform: "none", filter: "none" }], { duration: d, easing: PGE }); }
+  else { snap.style.zIndex = 0; mn.style.zIndex = 1; mn.style.boxShadow = "-8px 0 24px rgba(6,16,42,.18)"; mn.animate([{ transform: `translateX(${w}px)` }, { transform: "none" }], { duration: d, easing: PGE });
+    snap.animate([{ transform: "none", filter: "none" }, { transform: `translateX(${-w / 3}px)`, filter: "brightness(.82)" }], { duration: d, easing: PGE, fill: "forwards" }); }
+  setTimeout(() => { snap.remove(); mn.style.boxShadow = ""; mn.style.zIndex = ""; }, d + 30); }
+function pgTitre(t) { const h = $("#ht"); if (!h || h.textContent == t) { if (h) h.textContent = t; return; } h.textContent = t; if (!pgRM() && h.animate) h.animate([{ opacity: 0, transform: "translateX(18px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: PGE }); }
+let PGFROM = 0, PGNOANIM = false;
 async function navGo(p) { if (p == NAV) return draw(); NAVDIR = "f"; NAVH.push(NAV); if (NAVH.length > 30) NAVH.shift(); NAV = p; SXA = null; try { history.pushState({ eps: NAVH.length }, ""); } catch (e) { } return draw(); }
 function navBack() { if (!NAVH.length) return; const p = NAVH.pop(); if (p == "eff" && NAV == "eff" && EQS.length) EQS.pop(); if (p == "prof" && NAV == "prof") PRI = false; if (p == "pres" && NAV == "pres" && PM == "nj") PM = PMB || "suivi"; if (p == "disc" && NAV == "disc") DSEC = ""; if (p == "arc" && NAV == "arc") ARK = ""; NAV = p; NAVDIR = "b"; SXA = null; draw(); }
 addEventListener("popstate", () => { if ($("#md")?.classList.contains("on")) { mdClose(); return; } if (NAVH.length) navBack(); });
@@ -4979,11 +4992,11 @@ async function draw(m) { try { occApply(); } catch (e) { }
   const okN = rhNav(ok.filter(p => (!sxHost(p) || p == "veille" || (p == "tach" && !ok.includes("shift"))) && !(p == "alertes" && ok.includes("msg")) && !(["ir", "fau"].includes(p) && ok.includes("rap"))));
   $("#nv").innerHTML = `<div class="nl"><img src="${LG_EPS}" alt="EPS"><b>OPÉRATIONS</b></div>` + okN.map(p => { const sub = navSub(p), b = `<button data-p="${p}" class="nb ${p == NAV || (p == "rh" && RH_P.includes(NAV)) ? "on" : ""}">${ic(p)}<span>${PL(p)}</span><i class="nbd" data-b="${p}"></i></button>`;
     return sub.length ? `<div class="nbw">${b}<button type="button" class="nbx ${NVSUB.has(p) ? "op" : ""}" data-a="navsub" data-k="${p}" aria-label="Sous-onglets"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button></div><div class="nbs" ${NVSUB.has(p) ? "" : "hidden"}>${sub.map(([l], i) => `<button type="button" data-a="navgo2" data-k="${p}" data-i="${i}">${l}</button>`).join("")}</div>` : b; }).join("") + `<div class="nu"><b>${E(ME.nom)}</b><small>${E((ME.poste || RL[ME.role]) || "")}</small><button class="nb" id="rgn">${ic("gear")}<span>Réglages</span></button><button class="nb" id="ins" style="display:none">⬇️<span>Télécharger l’app</span></button></div>`;
-  const hn = $("#ht"); if (hn) hn.textContent = PL(NAV); navClose();
+  pgTitre(PL(NAV)); navClose();
   $("#rgn").onclick = () => { navClose(); ACT.rgl(); };
   const g = ++DG, ref = NAV, mn = $("#mn"); navEcrit();
   /* affichage immédiat de la dernière version connue de la page, puis actualisation */
-  if (SHOWN != NAV) { mn.innerHTML = backBar() + (VC[NAV] || LDG); if (VC[NAV]) { post(mn); __mk("cache_affiche"); } mn.scrollTop = 0; SHOWN = NAV; if (NAVDIR) { if (VC[NAV]) pgAnim(mn); else PANIM = NAV; } NAVDIR = ""; }
+  if (SHOWN != NAV) { if (PGNOANIM) mn.getAnimations().forEach(a => a.cancel()); const sn = NAVDIR && SHOWN && !PGNOANIM ? pgSnap(mn) : null; mn.innerHTML = backBar() + (VC[NAV] || LDG); if (VC[NAV]) { post(mn); __mk("cache_affiche"); } mn.scrollTop = 0; SHOWN = NAV; if (sn) pgSlide(mn, sn, NAVDIR, PGFROM); else if (NAVDIR && !PGNOANIM) { if (VC[NAV]) pgAnim(mn); else PANIM = NAV; } NAVDIR = ""; PGFROM = 0; PGNOANIM = false; }
   const keys = [], sp = [];
   document.body.classList.add("ldg");
   let h; try { h = await (NAV == "shift" ? V.shift() : BOOT.then(() => V[NAV]())); VC[ref] = h; if (!(ref == "shift" && SHV) && h.length < 300000 && !VUE) try { localStorage.setItem("vc_" + ref + "_" + UID, h); } catch (e) { try { localStorage.removeItem("vc_" + ref + "_" + UID); } catch (x) { } } } catch (e) { h = `<div class="al">Erreur : ${E(e.message)}</div>`; }
@@ -6200,8 +6213,21 @@ document.addEventListener("input", e => { if (e.target.id == "fq") { F.q = e.tar
   document.addEventListener("touchmove", e => { if (y0 == null) return; dy = e.touches[0].clientY - y0; const i = ind(); if (dy > 12 && el().scrollTop <= 0) { i.style.opacity = 1; i.style.transform = "translateY(" + Math.min(dy / 2, 50) + "px)"; i.innerHTML = "<b>" + (dy > 90 ? "↻ Relâchez pour actualiser" : "↓ Tirez pour actualiser") + "</b>"; } else i.style.opacity = 0; }, { passive: true });
   document.addEventListener("touchend", async () => { if (y0 == null) return; const go = dy > 90, i = ind(); y0 = null; if (go) { busy = true; i.innerHTML = "<b>Actualisation…</b>"; try { await draw(1); toast("Actualisé"); } catch (_) { toast("Actualisation impossible"); } busy = false; } i.style.opacity = 0; }, { passive: true }); })();
 (() => { let x0 = null, y0 = 0; document.addEventListener("touchstart", e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; }, { passive: true });
-  document.addEventListener("touchend", e => { if (x0 == null || innerWidth > 800) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = Math.abs(t.clientY - y0); if (dy < 60 && !document.querySelector("#md.on")) { if (!navOpen() && x0 < 28 && dx > 60) document.body.classList.add("nvo"); else if (navOpen() && dx < -60) navClose(); } x0 = null; }, { passive: true });
+  document.addEventListener("touchend", e => { if (x0 == null || innerWidth > 800) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = Math.abs(t.clientY - y0); if (dy < 60 && !document.querySelector("#md.on")) { if (!navOpen() && x0 < 28 && dx > 60 && !NAVH.length) document.body.classList.add("nvo"); else if (navOpen() && dx < -60) navClose(); } x0 = null; }, { passive: true });
   addEventListener("resize", () => { if (innerWidth > 800) navClose(); }); document.addEventListener("keydown", e => { if (e.key == "Escape") navClose(); }); })();
+/* retour au glissé du bord gauche : la page suit le doigt ; relâchée au-delà de la moitié, elle se ferme */
+(() => { let D = null; const mnE = () => $("#mn");
+  document.addEventListener("touchstart", e => { const t = e.touches[0], m = mnE(); if (!m || !NAVH.length || t.clientX > 24 || navOpen() || document.querySelector("#md.on") || pgRM()) return;
+    const r = m.getBoundingClientRect(), u = document.createElement("main"), pv = NAVH[NAVH.length - 1]; u.className = "pgsnap"; u.innerHTML = VC[pv] || "";
+    u.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;overflow:hidden;pointer-events:none;background:var(--bg);z-index:0;transform:translateX(${-r.width / 3}px);filter:brightness(.82)`;
+    document.body.appendChild(u); D = { x0: t.clientX, y0: t.clientY, w: r.width, u, m, dx: 0, on: false }; }, { passive: true });
+  document.addEventListener("touchmove", e => { if (!D) return; const t = e.touches[0], dx = t.clientX - D.x0, dy = Math.abs(t.clientY - D.y0);
+    if (!D.on) { if (dy > 14 && dy > dx) { D.u.remove(); D = null; return; } if (dx < 8) return; D.on = true; D.m.style.position = "relative"; D.m.style.zIndex = 1; D.m.style.background = "var(--bg)"; D.m.style.boxShadow = "-8px 0 24px rgba(6,16,42,.18)"; }
+    D.dx = Math.max(0, dx); D.m.style.transform = `translateX(${D.dx}px)`; D.u.style.transform = `translateX(${-D.w / 3 + D.dx / 3}px)`; D.u.style.filter = `brightness(${.82 + .18 * D.dx / D.w})`; }, { passive: true });
+  document.addEventListener("touchend", () => { if (!D) return; const { dx, w, u, m, on } = D; D = null; const fin = () => { m.style.transform = ""; m.style.zIndex = ""; m.style.boxShadow = ""; };
+    if (!on) { u.remove(); return; }
+    if (dx > w / 2) { m.animate([{ transform: `translateX(${dx}px)` }, { transform: `translateX(${w}px)` }], { duration: 180, easing: PGE, fill: "forwards" }).onfinish = a => { u.remove(); fin(); PGNOANIM = true; ACT.navback(); }; }
+    else { m.animate([{ transform: `translateX(${dx}px)` }, { transform: "none" }], { duration: 200, easing: PGE }); u.animate([{ transform: `translateX(${-w / 3 + dx / 3}px)` }, { transform: `translateX(${-w / 3}px)` }], { duration: 200, easing: PGE }).onfinish = () => u.remove(); fin(); } }, { passive: true }); })();
 /* ===== Veille des appels d'offres (beta.mr) : nettoyage professionnel et lutte anti-parasitaire ===== */
 let VAF = "ouverts";
 V.veille = async () => { const { data, error } = await sb.from("veille_ao").select("*").order("created_at", { ascending: false }).limit(300); if (error) throw error;
