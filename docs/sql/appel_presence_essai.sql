@@ -1234,3 +1234,7 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --        menu en verre teinté ciel, confettis bleus et or. Occasion « aviation » : palette = 'aviation', sous-titre EPS.
 -- v224 : Magasins — formulaires Entrée / retour, Sortie, Bilan adaptés au téléphone : article sur toute la largeur, quantité et
 --        unité dessous, en-tête de colonnes masqué, champs date / nature empilés jusqu'à 430 px, champ date sans débordement.
+-- v225 : Magasins de l'aéroport — « Entrée / retour » pour l'extérieur ET l'intérieur : choix Entrée (alimentation) ou Retour
+--        d'une sortie précise (sorties des 30 derniers jours, lignes pré-remplies, quantités modifiables).
+--        Provenance par défaut : extérieur ← Magasin central (Ville) ; intérieur ← Magasin extérieur (réserve), central possible.
+--        mouvement_saisir : p.transfert_de = 1 (intérieur ← extérieur) crée aussi la sortie au magasin extérieur (transfert).
