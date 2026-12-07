@@ -1257,3 +1257,7 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- v229 : accueil — le bloc personnel (nom, Marquer arrivée / départ, Signalement / Tâche) reste affiché
 --        même quand on consulte un autre jour du calendrier des shifts ; retour automatique au shift
 --        en cours quand on revient dans l'application.
+
+-- v230 : programme de vols — rotation reconnue même sans immatriculation ni numéros successifs :
+--        même compagnie, même poste au Flight Allocation, départ 30 min à 5 h après l'arrivée, aucune autre
+--        arrivée de la compagnie entre les deux (AF594 → AF537 ; ajouté aussi aux rotations connues).

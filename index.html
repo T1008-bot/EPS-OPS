@@ -885,7 +885,7 @@ const vCpx = v => { const n = vAlias(v.numero || ""); return /^D0/.test(n) || ["
 const vLab = (x, n) => (x.pfx ? x.pfx + " " : "") + (n == null ? x.num : n);
 const vNum = v => { const p = vCpx(v); return (p ? p + " " : "") + (v.numero || ""); };
 /* retours confirmés par l'exploitation : AH4014 → AH4015, et plus généralement Air Algérie N (pair) → N+1 */
-const VRET = { AH4014: "AH4015" };
+const VRET = { AH4014: "AH4015", AF594: "AF537" };
 const vRet = n => { if (VRET[n]) return VRET[n]; const m = /^AH(\d+)$/.exec(n || ""); return m && +m[1] % 2 == 0 ? "AH" + (+m[1] + 1) : null; };
 /* vol spécial : privé, État, affaires, navette MSS, indicatif technique, ou vol commercial d'une compagnie absente du programme régulier */
 const vSpecial = (v, R) => { if (vCat(v) != "com") return true; if (!R) return false; const n = vAlias(v.numero); return !R.regN.has(n) && !R.regP.has(n.slice(0, 2)); };
@@ -1169,7 +1169,9 @@ V.vols = async () => {
   const { data: ALC } = await sb.from("allocation_vol").select("*").gte("jour", ymd(d.getTime() - 864e5)).lte("jour", ymd(f.getTime() + 864e5));
   const alo = v => (ALC || []).find(x => x.sens == v.sens && nvol(x.numero_brut || x.numero) == nvol(v.numero) && x.jour == ymd(v.heure_prevue));
   const num = n => +((String(n).match(/(\d+)\s*$/) || [])[1]), used = new Set(), RW = [];
-  L.forEach(a => { if (used.has(a.id) || a.sens != "A" || vMAI(a)) return; const rn = vRet(vAlias(a.numero)), c = (rn && L.find(x => x.sens == "D" && !used.has(x.id) && vAlias(x.numero) == rn && t(x) > t(a) && t(x) - t(a) < 8 * H)) || L.find(x => x.sens == "D" && !used.has(x.id) && !vMAI(x) && t(x) > t(a) && t(x) - t(a) < 8 * H && ((a.rotation && a.rotation == x.rotation) || (a.immat && a.immat == x.immat) || (!a.rotation && !x.rotation && !a.immat && !x.immat && a.compagnie && a.compagnie == x.compagnie && Math.abs(num(a.numero) - num(x.numero)) <= 1))); if (c) { used.add(a.id); used.add(c.id); RW.push({ r: [a, c], k: t(a) }); } });
+  L.forEach(a => { if (used.has(a.id) || a.sens != "A" || vMAI(a)) return; const rn = vRet(vAlias(a.numero)), c = (rn && L.find(x => x.sens == "D" && !used.has(x.id) && vAlias(x.numero) == rn && t(x) > t(a) && t(x) - t(a) < 8 * H)) || L.find(x => x.sens == "D" && !used.has(x.id) && !vMAI(x) && t(x) > t(a) && t(x) - t(a) < 8 * H && ((a.rotation && a.rotation == x.rotation) || (a.immat && a.immat == x.immat) || (!a.rotation && !x.rotation && !a.immat && !x.immat && a.compagnie && a.compagnie == x.compagnie && Math.abs(num(a.numero) - num(x.numero)) <= 1)))
+    /* même compagnie, même poste de stationnement au Flight Allocation, départ 30 min à 5 h après l'arrivée et aucune autre arrivée de la compagnie entre les deux : même avion (ex. AF594 → AF537) */
+    || L.find(x => { if (x.sens != "D" || used.has(x.id) || vMAI(x) || vCie(x) != vCie(a)) return false; const g = t(x) - t(a); if (g < 30 * 6e4 || g > 5 * H) return false; const pa = (alo(a) || {}).poste, px = (alo(x) || {}).poste; if (pa && px && pa != px) return false; return !L.some(y => y.sens == "A" && y.id != a.id && vCie(y) == vCie(a) && t(y) > t(a) && t(y) < t(x)); }); if (c) { used.add(a.id); used.add(c.id); RW.push({ r: [a, c], k: t(a) }); } });
   L.forEach(v => { if (!used.has(v.id)) RW.push({ r: [v], k: t(v) }); }); RW.sort((x, y) => x.k - y.k);
   const RWG = vGroup(RW.map(w => { const [a, b] = w.r, d0 = t(a); return { w, k0: d0.getTime(), md: d0.getUTCHours() * 60 + d0.getUTCMinutes(), cie: vCie(a), typ: b ? "R" : a.sens, cargo: vCargo(a) || (b && vCargo(b)) }; }), VTRI.get()).flatMap(([l, xs]) => [...(l ? [{ h: l, n: xs.reduce((s, x) => s + (x.typ == "R" ? 2 : 1), 0) }] : []), ...xs.map(x => x.w)]);
   const etaOf = v => volEta(v, alo(v)), schOf = v => volSch(v, alo(v)), stv = v => volSt(v, alo(v), MS);
