@@ -554,13 +554,15 @@ function chkItems(v) {
     if (v.decolle_le) o.push({ k: "m_dec", sv: "M", d: new Date(v.decolle_le), l: `Vol décollé de ${ap(v.provenance_destination)} à ${hm(new Date(v.decolle_le))} — ETA NKC ${hm(new Date(v.heure_estimee || v.heure_prevue))} (STA ${hm(new Date(v.heure_prevue))}). Informer les équipes.` });
     // rappel 2 : un seul, 20 min avant l’arrivée, avec toutes les tâches
     const p = PMRV[v.id], wc = !p ? "• Équipe Wheelchair : à confirmer dès réception du PSM" : p.aucun ? "" : p.n > 0 ? `• Équipe Wheelchair prête (${p.n} PMR : ${Object.entries(p.ssr).map(([k, c]) => c + " " + k).join(", ")})` : "";
-    o.push({ k: "m_20", sv: "M", d: m(15), l: ["Préparation de l’arrivée (indiquer les matricules) :", "• Équipe de chargement/déchargement en position selon l’affectation et le PSM", "• Équipe de déchargement au tapis bagages arrivée et agent(s) au litige bagages", "• Position de parking : cales et cônes en place, FOD check fait", "• PSM et LDM reçus et transmis (sinon : « Aucun message » sur la fiche du vol)", "• Équipe préparée et mise en position", wc].filter(Boolean).join("\n") });
-  } else o.push({ k: "n_dep", sv: "N", d: m(210), l: "Départ : confirmer les agents présents dans les zones de départ, inspection faite et nettoyage effectué si nécessaire" }, { k: "m_dep", sv: "M", d: m(195), l: "Départ : agents en position (matricules) — rayon X départ, tri bagages départ, agent wheelchair au comptoir d’enregistrement" });
+    o.push({ k: "m_cc", sv: "M", d: m(60), l: "Position de parking : cônes et cales en place, FOD check (peut être fait bien avant l’arrivée)" });
+    if (!p || !p.aucun) o.push({ k: "m_wc", sv: "M", d: m(15), l: p && p.n > 0 ? `Wheelchairs en position — ${p.n} PMR : ${Object.entries(p.ssr).map(([k, c]) => c + " " + k).join(", ")} (indiquer les matricules)` : "Wheelchairs en position (à confirmer dès réception du PSM)" });
+    o.push({ k: "m_20", sv: "M", d: m(10), l: ["Agents en position (indiquer les matricules) :", "• Tapis bagages arrivée et litige bagages", "• Rampe : équipe de déchargement (et de chargement en cas de rotation) selon l’affectation et le PSM", "• PSM et LDM reçus et distribués (sinon : « Aucun message » sur la fiche du vol)"].join("\n") });
+  } else o.push({ k: "n_dep", sv: "N", d: m(210), l: "Départ : confirmer les agents présents dans les zones de départ, inspection faite et nettoyage effectué si nécessaire" }, { k: "m_dep", sv: "M", d: m(180), l: "Départ : agents en position 3 h avant (matricules) — rayon X départ, tri bagages départ, wheelchairs au comptoir d’enregistrement" }, { k: "m_chg", sv: "M", d: m(60), l: "Départ : agents de chargement en rampe 60 min avant (matricules)" });
   return o;
 }
 async function loadChk() {
-  const now = Date.now(), { data: vs } = await sb.from("vols").select("id,numero,sens,heure_prevue,heure_estimee,statut,source,decolle_le,phase,provenance_destination").gte("heure_prevue", new Date(now - 6 * H).toISOString()).lt("heure_prevue", new Date(now + 14 * H).toISOString());
-  const L = (vs || []).filter(v => v.statut != "annule" && v.source != "prevision"), ids = L.map(v => v.id); await loadPMR(ids);
+  const now = Date.now(), { data: vs } = await sb.from("vols").select("id,numero,sens,heure_prevue,heure_estimee,statut,source,decolle_le,phase,provenance_destination,confirme").gte("heure_prevue", new Date(now - 6 * H).toISOString()).lt("heure_prevue", new Date(now + 14 * H).toISOString());
+  const L = (vs || []).filter(v => v.statut != "annule" && (v.source != "prevision" || v.confirme)), ids = L.map(v => v.id); await loadPMR(ids);
   const { data: ck } = ids.length ? await sb.from("alerte_checks").select("*").in("vol_id", ids) : { data: [] };
   CKD = {}; (ck || []).forEach(c => CKD[c.vol_id + "|" + c.item] = c);
   const mine = SVN.includes(ME.role) ? "N" : SVM.includes(ME.role) ? "M" : "";
@@ -2040,7 +2042,7 @@ V.tach = async (tb) => { const TBL = !!tb; await BOOT; await apLoad().catch(() =
   /* bureaux (comptabilité, approvisionnement, technique) : seulement leurs tâches et celles de leur service, pas celles des équipes */
   const BUR = { responsable_comptabilite: "Comptabilité", approvisionnement: "Approvisionnement", responsable_technique: "Technique" };
   TK = TK.filter(domOk);
-  const VL = BUR[ME.role] && ME.role != "responsable_technique" ? [] : (vl.data || []).filter(v => v.statut != "annule" && v.source != "prevision"), ids = VL.map(v => v.id); if (!TBL) await loadPMR(ids);
+  const VL = BUR[ME.role] && ME.role != "responsable_technique" ? [] : (vl.data || []).filter(v => v.statut != "annule" && (v.source != "prevision" || v.confirme)), ids = VL.map(v => v.id); if (!TBL) await loadPMR(ids);
   const [ck, rp] = ids.length && !TBL ? await Promise.all([sb.from("alerte_checks").select("*").in("vol_id", ids), sb.from("rapports_staff").select("vol_id,categorie,pdf_url,recu_le,envoye_le").in("vol_id", ids)]) : [{ data: [] }, { data: [] }];
   const CK = {}; (ck.data || []).forEach(c => CK[c.vol_id + "|" + c.item] = c);
   const RP = {}; (rp.data || []).forEach(r => (RP[r.vol_id + "|" + r.categorie] = RP[r.vol_id + "|" + r.categorie] || r));

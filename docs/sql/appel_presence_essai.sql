@@ -1247,3 +1247,9 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --        « Flight » est lu avec ses propres colonnes repérées par leurs titres (STA/ETA/ATA/BELT/FROM = arrivée ;
 --        STD/ETD/ATD/GATE/COUNTERS/TO = départ ; ou titre de section). Import du 07/12 21h37 : départs lus comme arrivées
 --        (ex. TK571 10h40 IST) → réimporter le fichier pour corriger ; lignes erronées à nettoyer ensuite.
+-- v228 : Tâches / alertes de vol — Flightradar24 en erreur 402 : tous les vols restaient « prévision », exclus des rappels et de
+--        l'écran des tâches de vol. Vol présent dans le Flight Allocation = confirmé (vols.confirme, trigger al_confirmer ;
+--        heures de l'allocation reprises pour les vols prévus). rappels_vols : vols confirmés ; arrivée : cônes et cales 60 min
+--        avant, wheelchairs 15 min avant, tapis arrivée + rampe 10 min avant, PSM/LDM ; départ : placement 3 h avant (rayon X,
+--        tri bagages, wheelchairs), chargement 60 min avant ; poste / tapis / porte de l'allocation dans les messages.
+--        Écran « Tâches de vol » aligné sur les mêmes horaires (m_cc, m_wc, m_20 à -10 min, m_dep à -3 h, m_chg à -60 min).
