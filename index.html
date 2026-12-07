@@ -285,6 +285,12 @@ html.occ-aviation .nb,html.occ-aviation .nbx,html.occ-aviation .nbs button,html.
 html.occ-aviation[data-theme=nuit] .nb,html.occ-aviation[data-theme=nuit] .nbx,html.occ-aviation[data-theme=nuit] .nbs button,html.occ-aviation[data-theme=nuit] .nu,html.occ-aviation[data-theme=nuit] .nu small{color:#E3EAF6}
 html.occ-aviation .nb.on{background:rgba(242,193,78,.22);color:#0B2A5B;box-shadow:inset 0 0 0 1px rgba(242,193,78,.7)}html.occ-aviation[data-theme=nuit] .nb.on{color:#fff}
 @media(max-width:800px){html.occ-aviation nav{border:1px solid rgba(242,193,78,.5)}}
+/* formulaires de magasin (entrée / retour, sorties, bilan) sur téléphone : article sur toute la largeur, quantité et unité dessous */
+input[type=date],input[type=time]{min-width:0;max-width:100%}
+@media(max-width:560px){.stl:not(.stlh){grid-template-columns:minmax(0,1fr) minmax(0,1fr);row-gap:6px}.stl:not(.stlh)>.ds{grid-column:1/-1}
+.stl.st4:not(.stlh){grid-template-columns:auto minmax(0,1fr) minmax(0,1fr)}.stl.st4:not(.stlh)>.ds{grid-column:1/-1}
+.stlh{display:none}.stl .ds select{width:100%}}
+@media(max-width:430px){#mf .fc:has(input,select){grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>

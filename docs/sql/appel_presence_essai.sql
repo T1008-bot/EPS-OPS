@@ -1232,3 +1232,5 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- v223 : Journée internationale de l'aviation civile : thème « Ciel de fête » (variante A validée) — palette « aviation »,
 --        bannière animée (ciel bleu nuit → doré, avion dessiné et sa traînée, nuages, étincelles or), barre du haut à liseré or,
 --        menu en verre teinté ciel, confettis bleus et or. Occasion « aviation » : palette = 'aviation', sous-titre EPS.
+-- v224 : Magasins — formulaires Entrée / retour, Sortie, Bilan adaptés au téléphone : article sur toute la largeur, quantité et
+--        unité dessous, en-tête de colonnes masqué, champs date / nature empilés jusqu'à 430 px, champ date sans débordement.
