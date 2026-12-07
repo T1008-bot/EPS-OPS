@@ -52,6 +52,11 @@ Deno.serve(async (req) => {
       }
       return J({ resultats: out });
     }
+    if (b.mode === "creer") {
+      /* crée un NOUVEAU formulaire (aucun formulaire existant n'est modifié) : b.questions = { "1": {type, text, name, ...} }, b.properties = { title, ... } */
+      const r = await jf(`/form`, { method: "PUT", body: JSON.stringify({ questions: b.questions || {}, properties: b.properties || {} }), headers: { "Content-Type": "application/json" } });
+      return J({ form: r.content });
+    }
     if (b.mode === "formulaires") {
       /* tous les formulaires du compte : id, titre, statut, nb de soumissions, dernière soumission */
       const L = (await jf(`/user/forms?limit=1000`)).content || [];
