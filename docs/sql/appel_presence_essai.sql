@@ -1253,3 +1253,7 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --        avant, wheelchairs 15 min avant, tapis arrivée + rampe 10 min avant, PSM/LDM ; départ : placement 3 h avant (rayon X,
 --        tri bagages, wheelchairs), chargement 60 min avant ; poste / tapis / porte de l'allocation dans les messages.
 --        Écran « Tâches de vol » aligné sur les mêmes horaires (m_cc, m_wc, m_20 à -10 min, m_dep à -3 h, m_chg à -60 min).
+
+-- v229 : accueil — le bloc personnel (nom, Marquer arrivée / départ, Signalement / Tâche) reste affiché
+--        même quand on consulte un autre jour du calendrier des shifts ; retour automatique au shift
+--        en cours quand on revient dans l'application.
