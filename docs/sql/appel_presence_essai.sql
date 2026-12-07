@@ -1229,3 +1229,6 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- v222 : Distribution : liste regroupée par catégorie (Consommables, Produits d'entretien, Matériel, EPI) ; « ＋ Autre article /
 --        matériel… » avec catégorie ; 14 articles « Matériel » ajoutés au catalogue (balai, serpillière, seau, raclettes, pelle,
 --        microfibres, éponges, pulvérisateur, panneau sol glissant, chariot de ménage…) ; magasin intérieur par défaut.
+-- v223 : Journée internationale de l'aviation civile : thème « Ciel de fête » (variante A validée) — palette « aviation »,
+--        bannière animée (ciel bleu nuit → doré, avion dessiné et sa traînée, nuages, étincelles or), barre du haut à liseré or,
+--        menu en verre teinté ciel, confettis bleus et or. Occasion « aviation » : palette = 'aviation', sous-titre EPS.
