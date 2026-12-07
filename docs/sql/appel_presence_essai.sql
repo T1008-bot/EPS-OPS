@@ -1238,3 +1238,8 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --        d'une sortie précise (sorties des 30 derniers jours, lignes pré-remplies, quantités modifiables).
 --        Provenance par défaut : extérieur ← Magasin central (Ville) ; intérieur ← Magasin extérieur (réserve), central possible.
 --        mouvement_saisir : p.transfert_de = 1 (intérieur ← extérieur) crée aussi la sortie au magasin extérieur (transfert).
+-- v226 : Flight Allocation — aucun import enregistré depuis le 05/12 (aucune tentative n'atteignait le serveur : lecture refusée
+--        sur le téléphone) ; journal de réception par e-mail vide (relais jamais reçu). Lecture rendue tolérante : toutes les
+--        feuilles, en-tête « FLIGHT… » / « FLT » où qu'il soit, colonnes repérées depuis l'en-tête, dates (07-Dec, 07/12/2026,
+--        2026-12-07, date Excel) et heures (0130, 01:30, heure Excel) ; fichiers .xlsx/.xls/.xlsm/.csv acceptés ; écran de
+--        résultat (lignes, jours) ou d'erreur détaillée avec le début du fichier.

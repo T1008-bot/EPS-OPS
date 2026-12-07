@@ -818,25 +818,46 @@ const volSt = (v, a, ms) => { const A = v.sens == "A", eta = volEta(v, a), lt = 
 const SJS = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
 const loadXLSX = () => window.XLSX ? Promise.resolve() : new Promise((ok, ko) => { const s = document.createElement("script"); s.src = SJS; s.onload = ok; s.onerror = () => ko(new Error("Bibliothèque Excel indisponible")); document.head.appendChild(s); });
 const MON = { JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6, JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12 };
+/* lecture du Flight Allocation : tolérante (toutes les feuilles, en-tête « FLIGHT » ou « FLT » où qu'il soit, dates et heures en texte, en date Excel ou en nombre) */
 function parseAlloc(rows) {
-  const ym = String(rows[1] && rows[1][0] || "").match(/(\d{1,2})-([A-Za-z]{3})-(\d{4})/), ry = ym ? +ym[3] : new Date().getUTCFullYear(), rm = ym ? MON[ym[2].toUpperCase()] : new Date().getUTCMonth() + 1;
-  const hi = rows.findIndex(r => String(r[0] || "").toUpperCase() == "FLIGHT"); if (hi < 0) throw new Error("Format non reconnu : en-tête « FLIGHT » introuvable");
-  const day = c => { const m = String(c || "").match(/(\d{1,2})-([A-Za-z]{3})/); if (!m) return null; const mo = MON[m[2].toUpperCase()]; if (!mo) return null; let y = ry; if (mo - rm > 6) y--; else if (rm - mo > 6) y++; return `${y}-${String(mo).padStart(2, "0")}-${String(+m[1]).padStart(2, "0")}`; };
-  const tm = x => { x = String(x ?? "").trim(); return /^\d{3,4}$/.test(x) ? x.padStart(4, "0").replace(/(\d\d)(\d\d)/, "$1:$2") : x || null; }, tx = x => (x == null || String(x).trim() == "" ? null : String(x).trim());
-  const out = [];
-  rows.slice(hi + 1).forEach(r => {
-    const a = tx(r[0]), dpt = tx(r[11]);
-    if (a && day(r[1])) out.push({ sens: "A", numero_brut: a, numero: nvol(a), jour: day(r[1]), station: tx(r[2]), heure_prevue: tm(r[3]), heure_estimee: tm(r[4]), heure_reelle: tm(r[5]), tapis: tx(r[6]), poste: tx(r[7]), pbb: tx(r[8]), statut: tx(r[9]), porte: null, comptoirs: null });
-    if (dpt && day(r[12])) out.push({ sens: "D", numero_brut: dpt, numero: nvol(dpt), jour: day(r[12]), station: tx(r[13]), heure_prevue: tm(r[14]), heure_estimee: tm(r[15]), heure_reelle: tm(r[16]), porte: tx(r[17]), poste: tx(r[18]), pbb: tx(r[19]), comptoirs: tx(r[20]), statut: tx(r[21]), tapis: null });
-  });
+  const U = x => String(x ?? "").trim().toUpperCase();
+  const hi = rows.findIndex(r => (r || []).some(c => /^(FLIGHT|FLT)\b/.test(U(c)))); if (hi < 0) throw new Error("en-tête « FLIGHT » introuvable");
+  const H = rows[hi].map(U), fa = H.findIndex(c => /^(FLIGHT|FLT)\b/.test(c)), fd0 = H.findIndex((c, i) => i > fa && /^(FLIGHT|FLT)\b/.test(c));
+  let ry = new Date().getUTCFullYear(), rm = new Date().getUTCMonth() + 1; for (const r of rows.slice(0, hi)) for (const c of (r || [])) { const m = String(c ?? "").match(/(\d{1,2})[-\s/]([A-Za-z]{3})[A-Za-z]*[-\s/](\d{2,4})/); if (m && MON[m[2].toUpperCase()]) { ry = +m[3] < 100 ? 2000 + +m[3] : +m[3]; rm = MON[m[2].toUpperCase()]; break; } }
+  const p2 = n => String(n).padStart(2, "0"), ymdOf = (y, mo, d) => `${y}-${p2(mo)}-${p2(d)}`;
+  const yAuto = mo => mo - rm > 6 ? ry - 1 : rm - mo > 6 ? ry + 1 : ry;
+  const day = c => { if (c == null || c === "") return null;
+    if (c instanceof Date && !isNaN(c)) return ymdOf(c.getFullYear(), c.getMonth() + 1, c.getDate());
+    if (typeof c == "number" && c > 30000 && c < 80000) { const d = new Date(Math.round((c - 25569) * 864e5)); return ymdOf(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()); }
+    const t = String(c).trim(); let m;
+    if ((m = t.match(/^(\d{1,2})[-\s.]([A-Za-z]{3})[A-Za-z]*(?:[-\s.](\d{2,4}))?/)) && MON[m[2].toUpperCase()]) { const mo = MON[m[2].toUpperCase()]; return ymdOf(m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : yAuto(mo), mo, +m[1]); }
+    if ((m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return ymdOf(+m[1], +m[2], +m[3]);
+    if ((m = t.match(/^(\d{1,2})[/.](\d{1,2})(?:[/.](\d{2,4}))?/))) { const mo = +m[2], y = m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : yAuto(mo); return mo >= 1 && mo <= 12 ? ymdOf(y, mo, +m[1]) : null; }
+    return null; };
+  const tm = x => { if (x == null || x === "") return null; if (x instanceof Date && !isNaN(x)) return p2(x.getHours()) + ":" + p2(x.getMinutes());
+    if (typeof x == "number" && x >= 0 && x < 1) { const mn = Math.round(x * 1440); return p2(Math.floor(mn / 60) % 24) + ":" + p2(mn % 60); }
+    const t = String(x).trim(); let m; if ((m = t.match(/^(\d{1,2})[:hH.](\d{2})/))) return p2(+m[1]) + ":" + m[2]; if (/^\d{3,4}$/.test(t)) return t.padStart(4, "0").replace(/(\d\d)(\d\d)/, "$1:$2"); return t || null; };
+  const tx = x => (x == null || String(x).trim() == "" ? null : x instanceof Date ? tm(x) : String(x).trim());
+  const out = [], A = fa, D = fd0 >= 0 ? fd0 : 11;
+  rows.slice(hi + 1).forEach(r => { r = r || [];
+    const a = tx(r[A]); if (a && !/^(FLIGHT|FLT)\b/i.test(a) && day(r[A + 1])) out.push({ sens: "A", numero_brut: a, numero: nvol(a), jour: day(r[A + 1]), station: tx(r[A + 2]), heure_prevue: tm(r[A + 3]), heure_estimee: tm(r[A + 4]), heure_reelle: tm(r[A + 5]), tapis: tx(r[A + 6]), poste: tx(r[A + 7]), pbb: tx(r[A + 8]), statut: tx(r[A + 9]), porte: null, comptoirs: null });
+    const d = tx(r[D]); if (d && !/^(FLIGHT|FLT)\b/i.test(d) && day(r[D + 1])) out.push({ sens: "D", numero_brut: d, numero: nvol(d), jour: day(r[D + 1]), station: tx(r[D + 2]), heure_prevue: tm(r[D + 3]), heure_estimee: tm(r[D + 4]), heure_reelle: tm(r[D + 5]), porte: tx(r[D + 6]), poste: tx(r[D + 7]), pbb: tx(r[D + 8]), comptoirs: tx(r[D + 9]), statut: tx(r[D + 10]), tapis: null }); });
   return out;
 }
+async function allocLire(f) { await loadXLSX(); const buf = await f.arrayBuffer(), err = [];
+  const wb = /\.csv$/i.test(f.name) ? XLSX.read(new TextDecoder().decode(buf), { type: "string", cellDates: true }) : XLSX.read(buf, { type: "array", cellDates: true });
+  for (const n of wb.SheetNames) { const rows = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: null }); try { const L = parseAlloc(rows); if (L.length) return { L, feuille: n }; err.push(`« ${n} » : aucun vol lisible`); } catch (x) { err.push(`« ${n} » : ${x.message}`); } }
+  const r0 = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: "" }).slice(0, 6).map(r => r.slice(0, 8).join(" | ")).join("\n");
+  throw Object.assign(new Error(err.join(" ; ")), { apercu: r0 }); }
 document.addEventListener("change", async e => { if (e.target.id != "alf") return; const f = e.target.files[0]; e.target.value = ""; if (!f) return;
-  try { toast("Lecture du fichier…"); await loadXLSX(); const wb = XLSX.read(await f.arrayBuffer(), { type: "array" }), rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: null }), L = parseAlloc(rows);
-    if (!L.length) return toast("Aucun vol trouvé dans ce fichier");
-    const { error } = await sb.from("allocation_vol").upsert(L.map(x => ({ ...x, importe_par: ME.nom, importe_le: new Date().toISOString() })), { onConflict: "jour,sens,numero" });
-    toast(error ? "Refusé : " + error.message : `Flight allocation importé : ${L.length} lignes (${L.filter(x => x.sens == "A").length} arrivées, ${L.filter(x => x.sens == "D").length} départs)`); if (!error) draw();
-  } catch (x) { toast("Import impossible : " + (x.message || x)); } }, true);
+  try { toast("Lecture du fichier…"); const { L } = await allocLire(f);
+    const dd = {}; L.forEach(x => dd[x.jour + "|" + x.sens + "|" + x.numero] = x); const L2 = Object.values(dd);
+    const { error } = await sb.from("allocation_vol").upsert(L2.map(x => ({ ...x, importe_par: ME.nom, importe_le: new Date().toISOString() })), { onConflict: "jour,sens,numero" });
+    if (error) throw error;
+    const jours = [...new Set(L2.map(x => x.jour))].sort().map(j => fd(j)).join(", ");
+    mdOpen(`<div class="row"><h2>✅ Flight Allocation importé</h2><button type="button" class="btn" id="no">✕</button></div><div class="m">${E(f.name)}</div><div class="li"><span>Lignes</span><b>${L2.length} (${L2.filter(x => x.sens == "A").length} arrivées, ${L2.filter(x => x.sens == "D").length} départs)</b></div><div class="li"><span>Jour(s)</span><b>${E(jours)}</b></div><div class="m" style="margin-top:6px">Les affectations (tapis, poste, passerelle, porte, comptoirs) sont rattachées aux vols correspondants.</div><div class="row" style="justify-content:flex-end"><button type="button" class="btn p" id="no2">OK</button></div>`);
+    $("#no").onclick = $("#no2").onclick = () => { mdClose(); draw(); };
+  } catch (x) { mdOpen(`<div class="row"><h2>⚠ Import impossible</h2><button type="button" class="btn" id="no">✕</button></div><div class="m">${E(f.name)} · ${E(f.type || "type inconnu")} · ${Math.round(f.size / 1024)} Ko</div><div class="al" style="margin:8px 0">${E(x.message || String(x))}</div>${x.apercu ? `<div class="m">Début du fichier :</div><pre style="white-space:pre-wrap;font-size:11px;max-height:160px;overflow:auto;background:var(--bg);padding:6px;border-radius:8px">${E(x.apercu)}</pre>` : ""}<div class="m">Faites une capture de cet écran et envoyez-la : le format sera ajouté.</div><div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="no2">Fermer</button></div>`); $("#no").onclick = $("#no2").onclick = mdClose; } }, true);
 
 /* ---------- Vols réguliers : programme indicatif reconstitué à partir de l'historique Flightradar24 ---------- */
 let VM = "prog", VSP = null, VRD = null, VRW = "shift", VRWM = false, VRLAST = null, VRJ = 0, VRF = "T", VRI = "T";
@@ -1142,7 +1163,7 @@ V.vols = async () => {
   const RWG = vGroup(RW.map(w => { const [a, b] = w.r, d0 = t(a); return { w, k0: d0.getTime(), md: d0.getUTCHours() * 60 + d0.getUTCMinutes(), cie: vCie(a), typ: b ? "R" : a.sens, cargo: vCargo(a) || (b && vCargo(b)) }; }), VTRI.get()).flatMap(([l, xs]) => [...(l ? [{ h: l, n: xs.reduce((s, x) => s + (x.typ == "R" ? 2 : 1), 0) }] : []), ...xs.map(x => x.w)]);
   const etaOf = v => volEta(v, alo(v)), schOf = v => volSch(v, alo(v)), stv = v => volSt(v, alo(v), MS);
   const tb = (i, l) => `<button class="btn ${VD == i ? "p" : ""}" data-a="vd" data-i="${i}">${l}</button>`;
-  return head("Vols & chevauchements", `Shift du ${dmy(d)} 08h → ${dmy(f)} 08h`, `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button class="btn" data-a="volmaj" title="Reprendre les informations réelles (Flightradar)">🔄 Recharger</button>${vspCard(SPX.length)}</div>`) + `<div style="display:flex;gap:6px;flex-wrap:wrap">${tb(0, "Shift actuel")} ${tb(1, "Demain")} ${tb(2, "Après-demain")} ${VR.includes(ME.role) ? `<button class="btn w" data-a="vol">+ Vol</button> <label class="btn" title="Importer le Flight Allocation Report (xlsx)">📥 Flight allocation<input type="file" id="alf" accept=".xlsx,.xls" hidden></label>` : ""}${MSGR.includes(ME.role) ? ` <button class="btn" data-a="msgadd">+ PSM / LDM / CPM</button>` : ""}</div>`
+  return head("Vols & chevauchements", `Shift du ${dmy(d)} 08h → ${dmy(f)} 08h`, `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button class="btn" data-a="volmaj" title="Reprendre les informations réelles (Flightradar)">🔄 Recharger</button>${vspCard(SPX.length)}</div>`) + `<div style="display:flex;gap:6px;flex-wrap:wrap">${tb(0, "Shift actuel")} ${tb(1, "Demain")} ${tb(2, "Après-demain")} ${VR.includes(ME.role) ? `<button class="btn w" data-a="vol">+ Vol</button> <label class="btn" title="Importer le Flight Allocation Report (xlsx)">📥 Flight allocation<input type="file" id="alf" accept=".xlsx,.xls,.xlsm,.csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" hidden></label>` : ""}${MSGR.includes(ME.role) ? ` <button class="btn" data-a="msgadd">+ PSM / LDM / CPM</button>` : ""}</div>`
 
     + vregBtn() + `<div class="card sc"><h2>Chevauchements détectés</h2><table><tr><th>Service</th><th>Période</th><th>Vols</th><th>Agents</th><th>Niveau</th></tr>${(ov || []).map(o => `<tr><td>${o.service == "cabine" ? "Nettoyage cabine" : "Manutention"}</td><td>${hm(o.debut)}–${hm(o.fin)}</td><td>${E(o.vols)}</td><td><b>${o.besoin}</b> (${o.nb_vols} vols)</td><td><span class="bd ${o.niveau == "alerte" ? "bad" : "warn"}">${o.niveau == "alerte" ? "Alerte" : "Surveillance"}</span></td></tr>`).join("") || `<tr><td colspan="5" class="m">Aucun chevauchement significatif.</td></tr>`}</table></div>
 <div class="card sc"><div class="row" style="flex-wrap:wrap;gap:8px"><h2>Programme (${RW.length} lignes · ${L.length} vols)</h2>${vTriSel("p", VTRI.get())}</div><table class="vt"><tr><th>STA / STD</th><th>Vol</th><th>Type</th><th>Appareil</th><th>From → To</th><th>Statut</th><th>Messages</th></tr>${RWG.map(w => { if (w.h) return `<tr class="vg"><td colspan="7">${E(w.h)} · ${w.n} vol${w.n > 1 ? "s" : ""}</td></tr>`; const [a, b] = w.r, one = !b, st = [a, b].filter(Boolean).map(stv); const fl = v => `<span class="lk" data-a="volfiche" data-i="${E(v.id)}"><b>${E(vNum(v))}</b></span>`; const tm = (v, inb) => { const e = etaOf(v), s0 = schOf(v); let x = e && e != s0 ? ` <span class="m">ETA ${e}</span>` : "";
