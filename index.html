@@ -820,12 +820,10 @@ const loadXLSX = () => window.XLSX ? Promise.resolve() : new Promise((ok, ko) =>
 const MON = { JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6, JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12 };
 /* lecture du Flight Allocation : tolérante (toutes les feuilles, en-tête « FLIGHT » ou « FLT » où qu'il soit, dates et heures en texte, en date Excel ou en nombre) */
 function parseAlloc(rows) {
-  const U = x => String(x ?? "").trim().toUpperCase();
-  const hi = rows.findIndex(r => (r || []).some(c => /^(FLIGHT|FLT)\b/.test(U(c)))); if (hi < 0) throw new Error("en-tête « FLIGHT » introuvable");
-  const H = rows[hi].map(U), fa = H.findIndex(c => /^(FLIGHT|FLT)\b/.test(c)), fd0 = H.findIndex((c, i) => i > fa && /^(FLIGHT|FLT)\b/.test(c));
-  let ry = new Date().getUTCFullYear(), rm = new Date().getUTCMonth() + 1; for (const r of rows.slice(0, hi)) for (const c of (r || [])) { const m = String(c ?? "").match(/(\d{1,2})[-\s/]([A-Za-z]{3})[A-Za-z]*[-\s/](\d{2,4})/); if (m && MON[m[2].toUpperCase()]) { ry = +m[3] < 100 ? 2000 + +m[3] : +m[3]; rm = MON[m[2].toUpperCase()]; break; } }
-  const p2 = n => String(n).padStart(2, "0"), ymdOf = (y, mo, d) => `${y}-${p2(mo)}-${p2(d)}`;
-  const yAuto = mo => mo - rm > 6 ? ry - 1 : rm - mo > 6 ? ry + 1 : ry;
+  const U = x => String(x ?? "").trim().toUpperCase(), isF = c => /^(FLIGHT|FLT)\b/.test(U(c));
+  if (!rows.some(r => (r || []).some(isF))) throw new Error("en-tête « FLIGHT » introuvable");
+  let ry = new Date().getUTCFullYear(), rm = new Date().getUTCMonth() + 1; for (const r of rows.slice(0, 6)) for (const c of (r || [])) { const m = String(c ?? "").match(/(\d{1,2})[-\s/]([A-Za-z]{3})[A-Za-z]*[-\s/](\d{2,4})/); if (m && MON[m[2].toUpperCase()]) { ry = +m[3] < 100 ? 2000 + +m[3] : +m[3]; rm = MON[m[2].toUpperCase()]; break; } if (c instanceof Date) { ry = c.getFullYear(); rm = c.getMonth() + 1; } }
+  const p2 = n => String(n).padStart(2, "0"), ymdOf = (y, mo, d) => `${y}-${p2(mo)}-${p2(d)}`, yAuto = mo => mo - rm > 6 ? ry - 1 : rm - mo > 6 ? ry + 1 : ry;
   const day = c => { if (c == null || c === "") return null;
     if (c instanceof Date && !isNaN(c)) return ymdOf(c.getFullYear(), c.getMonth() + 1, c.getDate());
     if (typeof c == "number" && c > 30000 && c < 80000) { const d = new Date(Math.round((c - 25569) * 864e5)); return ymdOf(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()); }
@@ -838,10 +836,21 @@ function parseAlloc(rows) {
     if (typeof x == "number" && x >= 0 && x < 1) { const mn = Math.round(x * 1440); return p2(Math.floor(mn / 60) % 24) + ":" + p2(mn % 60); }
     const t = String(x).trim(); let m; if ((m = t.match(/^(\d{1,2})[:hH.](\d{2})/))) return p2(+m[1]) + ":" + m[2]; if (/^\d{3,4}$/.test(t)) return t.padStart(4, "0").replace(/(\d\d)(\d\d)/, "$1:$2"); return t || null; };
   const tx = x => (x == null || String(x).trim() == "" ? null : x instanceof Date ? tm(x) : String(x).trim());
-  const out = [], A = fa, D = fd0 >= 0 ? fd0 : 11;
-  rows.slice(hi + 1).forEach(r => { r = r || [];
-    const a = tx(r[A]); if (a && !/^(FLIGHT|FLT)\b/i.test(a) && day(r[A + 1])) out.push({ sens: "A", numero_brut: a, numero: nvol(a), jour: day(r[A + 1]), station: tx(r[A + 2]), heure_prevue: tm(r[A + 3]), heure_estimee: tm(r[A + 4]), heure_reelle: tm(r[A + 5]), tapis: tx(r[A + 6]), poste: tx(r[A + 7]), pbb: tx(r[A + 8]), statut: tx(r[A + 9]), porte: null, comptoirs: null });
-    const d = tx(r[D]); if (d && !/^(FLIGHT|FLT)\b/i.test(d) && day(r[D + 1])) out.push({ sens: "D", numero_brut: d, numero: nvol(d), jour: day(r[D + 1]), station: tx(r[D + 2]), heure_prevue: tm(r[D + 3]), heure_estimee: tm(r[D + 4]), heure_reelle: tm(r[D + 5]), porte: tx(r[D + 6]), poste: tx(r[D + 7]), pbb: tx(r[D + 8]), comptoirs: tx(r[D + 9]), statut: tx(r[D + 10]), tapis: null }); });
+  /* un bloc = une colonne FLIGHT et les colonnes qui la suivent ; le sens se lit dans les titres (STA/ETA/BELT/FROM = arrivée, STD/ETD/GATE/COUNTER/TO = départ) ou dans un titre de section ARRIVALS / DEPARTURES */
+  const blocs = (H, sec) => { const F = H.map((c, i) => isF(c) ? i : -1).filter(i => i >= 0);
+    return F.map((f, k) => { const end = k + 1 < F.length ? F[k + 1] : H.length, cols = H.slice(f, end), fi = re => { const i = cols.findIndex(c => re.test(U(c))); return i < 0 ? null : f + i; };
+      const dep = cols.some(c => /^(STD|ETD|ATD)\b|GATE|PORTE|COUNTER|COMPTOIR|CHECK|^TO\b|DEST/.test(U(c))), arr = cols.some(c => /^(STA|ETA|ATA)\b|BELT|TAPIS|CAROUSEL|^FROM\b|ORIG/.test(U(c)));
+      const sens = dep && !arr ? "D" : arr && !dep ? "A" : sec || (k ? "D" : "A");
+      const def = sens == "A" ? { d: 1, st: 2, s: 3, e: 4, a: 5, b: 6, p: 7, pb: 8, sta: 9 } : { d: 1, st: 2, s: 3, e: 4, a: 5, g: 6, p: 7, pb: 8, c: 9, sta: 10 }, o = n => def[n] == null ? null : f + def[n];
+      return { sens, f, d: fi(/DATE|JOUR|DAY/) ?? o("d"), st: fi(/^(FROM|TO|ORIG|DEST|STATION|ROUTE|PROV)/) ?? o("st"), s: fi(/^(STA|STD|SCHED|PREV)/) ?? o("s"), e: fi(/^(ETA|ETD|EST)/) ?? o("e"), a: fi(/^(ATA|ATD|ACT|REEL)/) ?? o("a"),
+        b: fi(/BELT|TAPIS|CAROUSEL/) ?? o("b"), p: fi(/STAND|PARK|POSTE/) ?? o("p"), pb: fi(/PBB|BRIDGE|PASSER/) ?? o("pb"), g: fi(/GATE|PORTE/) ?? o("g"), c: fi(/COUNTER|COMPTOIR|CHECK/) ?? o("c"), sta: fi(/STATUS|STATUT|REMARK/) ?? o("sta") }; }); };
+  const out = []; let B = null, sec = null;
+  rows.forEach(r => { r = r || []; const txt = r.map(U).join(" ");
+    if (r.some(isF)) { B = blocs(r, sec); return; }
+    if (/\bDEPART/.test(txt) && r.filter(c => c != null && c !== "").length <= 2) { sec = "D"; return; } if (/\bARRIV/.test(txt) && r.filter(c => c != null && c !== "").length <= 2) { sec = "A"; return; }
+    if (!B) return;
+    B.forEach(b => { const n = tx(r[b.f]), j = b.d != null ? day(r[b.d]) : null; if (!n || !j) return; const g = k => k == null ? null : r[k];
+      out.push({ sens: b.sens, numero_brut: n, numero: nvol(n), jour: j, station: tx(g(b.st)), heure_prevue: tm(g(b.s)), heure_estimee: tm(g(b.e)), heure_reelle: tm(g(b.a)), tapis: b.sens == "A" ? tx(g(b.b)) : null, poste: tx(g(b.p)), pbb: tx(g(b.pb)), porte: b.sens == "D" ? tx(g(b.g)) : null, comptoirs: b.sens == "D" ? tx(g(b.c)) : null, statut: tx(g(b.sta)) }); }); });
   return out;
 }
 async function allocLire(f) { await loadXLSX(); const buf = await f.arrayBuffer(), err = [];

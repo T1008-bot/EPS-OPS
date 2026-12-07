@@ -1243,3 +1243,7 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --        feuilles, en-tête « FLIGHT… » / « FLT » où qu'il soit, colonnes repérées depuis l'en-tête, dates (07-Dec, 07/12/2026,
 --        2026-12-07, date Excel) et heures (0130, 01:30, heure Excel) ; fichiers .xlsx/.xls/.xlsm/.csv acceptés ; écran de
 --        résultat (lignes, jours) ou d'erreur détaillée avec le début du fichier.
+-- v227 : Flight Allocation — nouveau format (tableau ARRIVALS puis tableau DEPARTURES, chacun avec son en-tête) : chaque bloc
+--        « Flight » est lu avec ses propres colonnes repérées par leurs titres (STA/ETA/ATA/BELT/FROM = arrivée ;
+--        STD/ETD/ATD/GATE/COUNTERS/TO = départ ; ou titre de section). Import du 07/12 21h37 : départs lus comme arrivées
+--        (ex. TK571 10h40 IST) → réimporter le fichier pour corriger ; lignes erronées à nettoyer ensuite.
