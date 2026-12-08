@@ -1293,3 +1293,5 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 
 -- Relais e-mail (archiveseps@gmail.com) : PSM actif (msg-ingest) ; Flight Allocation (alloc-ingest) et BDM (bdm-ingest) jamais appelés au 08/12.
 --   Nouveau script docs/apps-script/eps_relais.gs : relaisAllocation + relaisBDM toutes les 5 min, doPost « mail » sur demande ; mdp-email v3 utilise MAIL_URL + MAIL_CLE.
+
+-- mdp-email v6 : script Google (MAIL URL / MAIL CLE acceptés sous plusieurs noms), essai d'envoi réussi ; app_reglages.mdp_email_actif = true (lien par e-mail actif).

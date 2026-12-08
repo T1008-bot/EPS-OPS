@@ -6,7 +6,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
 /* envoi : script Google du compte archiveseps@gmail.com (secrets MAIL_URL + MAIL_CLE, docs/apps-script/eps_relais.gs),
    sinon Gmail SMTP (SMTP_USER + SMTP_PASS), sinon Resend (RESEND_API_KEY) */
-const SU = Deno.env.get("SMTP_USER"), SP = Deno.env.get("SMTP_PASS"), RK = Deno.env.get("RESEND_API_KEY"), MU = Deno.env.get("MAIL_URL"), MK = Deno.env.get("MAIL_CLE");
+const SU = Deno.env.get("SMTP_USER"), SP = Deno.env.get("SMTP_PASS"), RK = Deno.env.get("RESEND_API_KEY"), MU = ["MAIL_URL", "MAILURL", "MAIL_URT", "MAILURT", "MAIL URL", "MAIL URT"].map((k) => Deno.env.get(k)).find(Boolean), MK = ["MAIL_CLE", "MAILCLE", "MAIL CLE"].map((k) => Deno.env.get(k)).find(Boolean);
 async function envoyer(to: string, sujet: string, html: string, text: string): Promise<string> {
   if (MU && MK) { try { const r = await fetch(MU, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ action: "mail", cle: MK, to, sujet, html, texte: text }), redirect: "follow" }); const t = await r.text(); let o: any = {}; try { o = JSON.parse(t); } catch (_) { }
     if (o.ok) return ""; if (!(SU && SP) && !RK) return "script : " + (o.erreur || t.slice(0, 120)); } catch (e) { if (!(SU && SP) && !RK) return "script : " + String(e).slice(0, 120); } }
@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
       /* test d'envoi par l'administrateur (jeton technique) */
       if (req.headers.get("x-mdp-token") !== "mdp-7f2c91e4a8") return J({ erreur: "interdit" }, 403);
       const err = await envoyer(String(b.to || "archiveseps@gmail.com"), "EPS OPS — test d'envoi", "<p>Test d'envoi depuis EPS OPS : la configuration fonctionne.</p>", "Test d'envoi depuis EPS OPS : la configuration fonctionne.");
-      return J({ ok: !err, erreur: err || undefined, script: !!(MU && MK), smtp: !!(SU && SP), resend: !!RK });
+      return J({ ok: !err, erreur: err || undefined, script: !!(MU && MK), url: !!MU, cle: !!MK, noms: Object.keys(Deno.env.toObject()).filter((k) => /MAIL/i.test(k)), smtp: !!(SU && SP), resend: !!RK });
     }
     if (b.mode === "definir") {
       const mdp = String(b.mdp || ""); if (mdp.length < 8) return J({ erreur: "8 caractères minimum." });
