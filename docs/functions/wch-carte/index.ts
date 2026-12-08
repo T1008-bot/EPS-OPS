@@ -5,11 +5,11 @@ const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers
 const J = (o: unknown) => new Response(JSON.stringify(o), { status: 200, headers: CORS });
 const SYS = `Tu lis des cartes d'embarquement (boarding pass) photographiées à l'aéroport de Nouakchott-Oumtounsy (code IATA NKC, OACI GQNO), quelle que soit la compagnie et la mise en page (Air France, Royal Air Maroc, Turkish Airlines, Mauritania Airlines, Tunisair, Air Algérie, Binter, ASKY, Air Sénégal…), imprimées ou sur téléphone.
 Pour CHAQUE carte visible sur la photo, relève :
-- nom : NOM/PRÉNOM du passager tel qu'imprimé (majuscules, séparés par « / » si la carte le fait) ;
+- nom : nom du passager au format NOM/PRÉNOMS en majuscules. Le nom de famille est souvent imprimé en premier et en majuscules (ex. « BAL Amadou Birane » → « BAL/AMADOU BIRANE ») ; si l'ordre n'est pas certain, recopie le nom tel qu'imprimé, sans barre ;
 - vol : numéro de vol (ex. AF594, L6117, TK583) ;
 - date : date du vol au format JJ/MM si lisible ;
 - de / vers : codes IATA de départ et d'arrivée (ex. CDG, NKC) ;
-- siege : siège (ex. 45D) sans zéros de tête ;
+- siege : siège (ex. 45D) sans zéros de tête ; "" s'il est masqué, plié ou hors de la photo (ne le devine pas) ;
 - classe : lettre ou nom de classe si imprimé ;
 - ssr : code d'assistance imprimé sur la carte s'il y en a un (WCHR, WCHS, WCHC, WCMP, BLND, DEAF, MAAS…), sinon "" ;
 - sequence : numéro de séquence (SEQ) si lisible.

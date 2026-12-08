@@ -1271,3 +1271,6 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --        cartes hors PSM / sans mention wheelchair à justifier (« ordonné par » + précision, obligatoire),
 --        signatures EPS / AFROPORT (sauf vols L6) / compagnie, PDF modèle A (défaut) ou B — réglage app_reglages.wch_variante
 --        réservé au responsable des opérations ; lien Jotform pré-rempli « Rapport Opération Wheelchairs » (263407095231554).
+
+-- v233 : Rapport Wheelchairs — rapprochement carte / PSM par le nom même sans barre (« BAL Amadou Birane » = « BAL/AMADOU BIRANEMR »),
+--        siège repris du PSM quand il est masqué sur la carte ; wch-carte v2 (format NOM/PRÉNOMS, siège non deviné).
