@@ -1288,3 +1288,5 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- v237 : Mot de passe oublié par e-mail — fonction mdp-email (lien à usage unique 1 h, table mdp_jetons, page « Nouveau mot de passe » via ?mdpjeton=…).
 --        Inactif tant que : secret RESEND_API_KEY absent (Supabase › Edge Functions › Secrets) et app_reglages.mdp_email_actif = false.
 --        Activation : ajouter le secret (et MAIL_FROM si l'expéditeur n'est pas no-reply@eps.mr), puis update app_reglages set valeur='true' where cle='mdp_email_actif'.
+
+-- mdp-email v2 : envoi par Gmail (secrets SMTP_USER = archive.ps@gmail.com, SMTP_PASS = mot de passe d'application), Resend en secours ; mode « essai » pour tester l'envoi.

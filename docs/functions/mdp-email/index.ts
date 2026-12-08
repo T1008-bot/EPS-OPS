@@ -1,8 +1,17 @@
 /* EPS OPS — Mot de passe oublié par e-mail.
    mode "envoyer" { ident, url } : si le compte a une adresse e-mail réelle et que l'envoi est activé (app_reglages.mdp_email_actif = true,
-     secret RESEND_API_KEY présent), envoie un lien à usage unique valable 1 heure (url?mdpjeton=…). Réponse toujours « ok ».
+     secrets SMTP_USER + SMTP_PASS (Gmail, mot de passe d'application) ou RESEND_API_KEY), envoie un lien à usage unique valable 1 heure (url?mdpjeton=…). Réponse toujours « ok ».
    mode "definir" { jeton, mdp } : vérifie le lien et enregistre le nouveau mot de passe. */
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
+/* envoi : Gmail (SMTP_USER + SMTP_PASS, mot de passe d'application) ou, à défaut, Resend (RESEND_API_KEY) */
+const SU = Deno.env.get("SMTP_USER"), SP = Deno.env.get("SMTP_PASS"), RK = Deno.env.get("RESEND_API_KEY");
+async function envoyer(to: string, sujet: string, html: string, text: string): Promise<string> {
+  if (SU && SP) { const c = new SMTPClient({ connection: { hostname: Deno.env.get("SMTP_HOST") || "smtp.gmail.com", port: 465, tls: true, auth: { username: SU, password: SP } } });
+    try { await c.send({ from: Deno.env.get("MAIL_FROM") || `EPS OPS <${SU}>`, to, subject: sujet, content: text, html }); return ""; } catch (e) { return String((e as Error).message || e).slice(0, 150); } finally { try { await c.close(); } catch (_) { } } }
+  if (RK) { const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { authorization: "Bearer " + RK, "content-type": "application/json" }, body: JSON.stringify({ from: Deno.env.get("MAIL_FROM") || "EPS OPS <no-reply@eps.mr>", to: [to], subject: sujet, html, text }) });
+    return r.ok ? "" : (await r.text()).slice(0, 150); }
+  return "aucun service d'envoi configuré"; }
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Content-Type": "application/json" };
 const J = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: CORS });
 const RESP = "ecb07109-40c1-48d8-bf91-50166dea6212";
@@ -14,7 +23,7 @@ Deno.serve(async (req) => {
   try {
     const b = await req.json().catch(() => ({}));
     if (b.mode === "envoyer") {
-      const key = Deno.env.get("RESEND_API_KEY"); if (!key) return J({ ok: true });
+      if (!(SU && SP) && !RK) return J({ ok: true });
       const { data: on } = await sb.from("app_reglages").select("valeur").eq("cle", "mdp_email_actif").maybeSingle(); if (!on || on.valeur !== true) return J({ ok: true });
       const { data: uid } = await sb.rpc("mdp_compte", { p_ident: String(b.ident || "") }); if (!uid) return J({ ok: true });
       const { data: p } = await sb.from("profiles").select("nom,poste,role,email").eq("id", uid).maybeSingle();
@@ -23,12 +32,15 @@ Deno.serve(async (req) => {
       const jeton = [...crypto.getRandomValues(new Uint8Array(24))].map((x) => x.toString(16).padStart(2, "0")).join("");
       await sb.from("mdp_jetons").insert({ user_id: uid, hash: await sha(jeton), expire_le: new Date(Date.now() + 36e5).toISOString() });
       const base = /^https:\/\//.test(String(b.url || "")) ? String(b.url).split("?")[0].split("#")[0] : "https://eps-ops.vercel.app/", lien = base + "?mdpjeton=" + jeton;
-      const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { authorization: "Bearer " + key, "content-type": "application/json" }, body: JSON.stringify({
-        from: Deno.env.get("MAIL_FROM") || "EPS OPS <no-reply@eps.mr>", to: [p.email], subject: "EPS OPS — Réinitialisation de votre mot de passe",
-        html: `<div style="font-family:Arial,sans-serif;font-size:15px;color:#13294F;max-width:520px"><p>Bonjour ${esc(p.nom)},</p><p>Vous avez demandé à réinitialiser votre mot de passe EPS OPS. Ce lien est valable <b>1 heure</b> et ne fonctionne qu’une fois :</p><p><a href="${lien}" style="display:inline-block;background:#2F6FD0;color:#fff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:bold">Choisir un nouveau mot de passe</a></p><p style="color:#5B6D8C;font-size:13px">Si vous n’êtes pas à l’origine de cette demande, ignorez ce message : votre mot de passe actuel reste valable.</p></div>`,
-        text: `Bonjour ${p.nom},\nPour choisir un nouveau mot de passe EPS OPS (lien valable 1 heure, à usage unique) :\n${lien}\nSi vous n'êtes pas à l'origine de cette demande, ignorez ce message.` }) });
-      await sb.from("mdp_demandes").insert({ user_id: uid, identifiant: String(b.ident || "").slice(0, 60), nom: p.nom, canal: "email", statut: "lien_envoye", message: r.ok ? "Lien envoyé à " + p.email : "Échec de l'envoi : " + (await r.text()).slice(0, 150) });
+      const err = await envoyer(p.email, "EPS OPS — Réinitialisation de votre mot de passe", `<div style="font-family:Arial,sans-serif;font-size:15px;color:#13294F;max-width:520px"><p>Bonjour ${esc(p.nom)},</p><p>Vous avez demandé à réinitialiser votre mot de passe EPS OPS. Ce lien est valable <b>1 heure</b> et ne fonctionne qu’une fois :</p><p><a href="${lien}" style="display:inline-block;background:#2F6FD0;color:#fff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:bold">Choisir un nouveau mot de passe</a></p><p style="color:#5B6D8C;font-size:13px">Si vous n’êtes pas à l’origine de cette demande, ignorez ce message : votre mot de passe actuel reste valable.</p></div>`, `Bonjour ${p.nom},\nPour choisir un nouveau mot de passe EPS OPS (lien valable 1 heure, à usage unique) :\n${lien}\nSi vous n'êtes pas à l'origine de cette demande, ignorez ce message.`);
+      await sb.from("mdp_demandes").insert({ user_id: uid, identifiant: String(b.ident || "").slice(0, 60), nom: p.nom, canal: "email", statut: "lien_envoye", message: !err ? "Lien envoyé à " + p.email : "Échec de l'envoi : " + err });
       return J({ ok: true });
+    }
+    if (b.mode === "essai") {
+      /* test d'envoi par l'administrateur (jeton technique) */
+      if (req.headers.get("x-mdp-token") !== "mdp-7f2c91e4a8") return J({ erreur: "interdit" }, 403);
+      const err = await envoyer(String(b.to || SU || ""), "EPS OPS — test d'envoi", "<p>Test d'envoi depuis EPS OPS : la configuration fonctionne.</p>", "Test d'envoi depuis EPS OPS : la configuration fonctionne.");
+      return J({ ok: !err, erreur: err || undefined, smtp: !!(SU && SP), resend: !!RK });
     }
     if (b.mode === "definir") {
       const mdp = String(b.mdp || ""); if (mdp.length < 8) return J({ erreur: "8 caractères minimum." });
