@@ -1300,3 +1300,7 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --        appel, interdits, zones & dispatching), Vols, Tâches (page tachx : Tâches & planning, Help Desk, camion balayeur),
 --        Rapports (sorti du menu principal), Formation & briefing. Vue du shift allégée (bloc personnel, calendrier,
 --        encadrement, effectifs, alertes). Appels d'offres reste un onglet à part.
+
+-- 08/12 : tâches régulières ajoutées (taches_modeles) : n_parking_mosquee (lun/mer/sam), n_collecte (quotidien), n_ramassage_pm (mar/ven),
+--   n_gm_mosquee (1er vendredi), n_gm_afroport (samedi), n_ramassage_repos (quotidien matin), n_controle_mosquee (quotidien),
+--   n_megots (mercredi), n_fod + m_fod (jeudi, Nettoyage + Manutention). Tâches du 08/12 créées après échéance : statut « annule » avec motif.
