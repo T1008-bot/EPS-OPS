@@ -1321,3 +1321,14 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --        qui clôt les tâches vm_fo / vol_fo des vols), plusieurs vols à la fois (Vols › « ✈️ Rapports de vol »), rotation = un rapport,
 --        pré-remplissage (appareil, PAX / tonnage LDM, PMR PSM, agents du dispatching), brouillon enregistré à chaque saisie,
 --        lien Jotform Flight Ops pré-rempli (formulaire inchangé), PDF « Opérations du vol <n°> du <date> ». Tâche vm_fo « Rapport de vol ».
+
+-- v242 (08/12/2026) Magasin : sortie réelle malgré un stock enregistré insuffisant
+--   magasin_avant_insert : « Stock insuffisant » levé sauf si mouvement_saisir est appelé avec force=true
+--     (set_config eps.force_sortie) → mouvements_stock.force_valide + stock_avant.
+--   mouvement_saisir(p) : p.force ; articles notés dans stock_verifs (à vérifier), notification
+--     « ⚠️ Inventaire à vérifier » (sup. principal, appro, resp./coord. ops + Ismail Niass pour l'AINO)
+--     et tâche « Refaire l’inventaire — <magasin> » (modele bilan_mag:<id>:verif, complétée si déjà ouverte).
+--   seuil_controle ignore les sorties forcées (pas de fausse « rupture »).
+--   Trigger t_bilan_verifs (bilans_magasin) : le bilan résout les articles comptés et clôt la tâche quand plus rien n'est à vérifier.
+--   Client : fenêtre « ⚠ Stock enregistré insuffisant » + case « Je confirme que cette sortie a réellement eu lieu » + « Valider quand même »,
+--     carte « ⚠️ Inventaire à vérifier » dans Mouvements & stock, badge « ⚠ À vérifier » (stock et bilan, articles en tête du bilan).
