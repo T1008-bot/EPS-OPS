@@ -1261,3 +1261,6 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- v230 : programme de vols — rotation reconnue même sans immatriculation ni numéros successifs :
 --        même compagnie, même poste au Flight Allocation, départ 30 min à 5 h après l'arrivée, aucune autre
 --        arrivée de la compagnie entre les deux (AF594 → AF537 ; ajouté aussi aux rotations connues).
+
+-- v231 : Magasins — la carte « Stock & inventaire » devient « Mouvements & stock » (même contenu).
+--        Données : destinataire « Aéroport » (magasins.id = 4) ; expression de besoin urgente EB-261208-135134-1fa.
