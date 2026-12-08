@@ -1274,3 +1274,5 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 
 -- v233 : Rapport Wheelchairs — rapprochement carte / PSM par le nom même sans barre (« BAL Amadou Birane » = « BAL/AMADOU BIRANEMR »),
 --        siège repris du PSM quand il est masqué sur la carte ; wch-carte v2 (format NOM/PRÉNOMS, siège non deviné).
+
+-- v234 : Rapport Wheelchairs — saisie manuelle sans nom affichée « Passager sans nom ».
