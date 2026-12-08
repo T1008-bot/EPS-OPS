@@ -2942,6 +2942,28 @@ const ACT = {
       toast(error ? "Refusé : " + error.message : "Noté : " + v.q); if (!error) $("#md").classList.remove("on"); draw();
     });
   },
+  async vmcc(b) { const id = +b.dataset.i, t = TKX[id] || {}, f = vmF(t);
+    if (b.dataset.k == "ok") { const { error } = await sb.rpc("tache_cloturer", { p_id: id, p_texte: "Cônes et cales en place" + (f.poste ? " au poste " + f.poste : "") }); if (error) return toast("Refusé : " + error.message); toast("Cônes et cales en place"); return ACT.tfiche({ dataset: { i: id } }); }
+    const P = [...new Set([f.poste, ...((vmV(t).insuffisant || {}).postes || [])].filter(Boolean).map(String))], x = { postes: P.slice(), cones: 0, cales: 0 };
+    mdOpen(`<div class="row"><button type="button" class="btn" id="no">← Retour</button><b>⚠ Cônes et cales insuffisants</b><span></span></div><div class="m">${E(f.numero || "")} · arrivée ${vmH(f.heure_vol)}</div>
+<label>Positions à préparer</label><div id="vmP" style="display:flex;flex-wrap:wrap;gap:6px"></div><div class="row" style="gap:6px;margin-top:6px"><input id="vmPa" placeholder="Autre poste (n°)" inputmode="numeric" style="flex:1"><button type="button" class="btn" id="vmPb">＋ Ajouter</button></div>
+<div class="fc"><div><label>Cônes manquants</label><input id="vmCo" type="number" min="0" inputmode="numeric" value="0"></div><div><label>Cales manquantes</label><input id="vmCa" type="number" min="0" inputmode="numeric" value="0"></div></div>
+<label>Message à l’équipe rampe AFROPORT</label><div id="vmM" class="card" style="margin:0;white-space:pre-wrap;background:#e7f8ee;border-color:#b7e4c7"></div>
+<div class="row" style="gap:6px"><button type="button" class="btn" id="vmCp" style="flex:1;justify-content:center">📋 Copier</button><a class="btn p" id="vmWa" target="_blank" rel="noopener" style="flex:1;justify-content:center;background:#1FA855;border-color:#1FA855">Ouvrir WhatsApp</a></div>
+<button type="button" class="btn p" id="vmOk" style="width:100%;justify-content:center">Enregistrer le signalement</button>`);
+    const maj = () => { x.cones = +$("#vmCo").value || 0; x.cales = +$("#vmCa").value || 0; $("#vmP").innerHTML = P.map(p => `<button type="button" class="btn ${x.postes.includes(p) ? "p" : ""}" data-vp="${E(p)}" style="padding:6px 12px">Poste ${E(p)}</button>`).join("") || '<span class="m">Ajoutez le poste concerné.</span>';
+      document.querySelectorAll("[data-vp]").forEach(q => q.onclick = () => { const p = q.dataset.vp; x.postes = x.postes.includes(p) ? x.postes.filter(y => y != p) : [...x.postes, p]; maj(); });
+      const m = vmMsgCC(t, x); $("#vmM").textContent = m; $("#vmWa").href = "https://wa.me/?text=" + encodeURIComponent(m); };
+    maj(); $("#vmCo").oninput = $("#vmCa").oninput = maj; $("#vmPb").onclick = () => { const p = $("#vmPa").value.trim(); if (p && !P.includes(p)) { P.push(p); x.postes.push(p); } $("#vmPa").value = ""; maj(); };
+    $("#vmCp").onclick = () => ACT.msgcopy({ dataset: { t: vmMsgCC(t, x) } }); $("#no").onclick = () => ACT.tfiche({ dataset: { i: id } });
+    $("#vmOk").onclick = async () => { if (!x.postes.length) return toast("Choisissez au moins un poste"); const { error } = await sb.rpc("tache_val", { p_id: id, p_val: { insuffisant: { ...x, le: new Date().toISOString(), par: ME.nom } } }); if (error) return toast("Refusé : " + error.message); toast("Signalement enregistré : envoyez le message à l’équipe rampe"); ACT.tfiche({ dataset: { i: id } }); }; },
+  vmccmsg(b) { const t = TKX[+b.dataset.i] || {}; vmShare(vmMsgCC(t, vmV(t).insuffisant || {})); },
+  async vmdp(b) { const id = +b.dataset.i, t = TKX[id] || {}, L = t.agents_mobilises || []; if (!L.length) { toast("Choisissez d’abord les agents placés"); return ACT.tmob({ dataset: { i: id } }); }
+    const { error } = await sb.rpc("tache_cloturer", { p_id: id, p_texte: "Dispatching confirmé : " + L.map(a => a.m + (a.n ? " " + a.n : "")).join(", ") }); if (error) return toast("Refusé : " + error.message); toast("Dispatching confirmé"); ACT.tfiche({ dataset: { i: id } }); },
+  async vmwc(b) { const id = +b.dataset.i, t = TKX[id] || {}, n = +($("#vmWn") || {}).value || 0, L = t.agents_mobilises || [];
+    await sb.rpc("tache_val", { p_id: id, p_val: { prepares: n } });
+    const { error } = await sb.rpc("tache_cloturer", { p_id: id, p_texte: `${n} fauteuil(s) préparé(s)` + (L.length ? " · agents : " + L.map(a => a.m).join(", ") : "") }); if (error) return toast("Refusé : " + error.message); toast("Fauteuils prêts"); ACT.tfiche({ dataset: { i: id } }); },
+  async faupart(b) { const { data } = await sb.from("fauteuils_situations").select("message,jour").eq("jour", b.dataset.j).order("saisi_le", { ascending: false }).limit(1).maybeSingle(); if (!data || !data.message) return toast("Aucune situation enregistrée pour ce jour : remplissez-la d’abord"); vmShare(String(data.message).replace(/\n*EPS[^\n]*$/i, "")); },
   async tst(b) { const w = b.dataset.w, go = async c => { const { error } = await sb.rpc("tache_statut", { p_id: +b.dataset.i, p_statut: w, p_comm: c || null }); toast(error ? "Refusé : " + error.message : "Tâche : " + TS[w]); if (!error) { $("#md").classList.remove("on"); if (TFL && TFL != w) TFL = ""; } draw(); }; if (w == "annule") ask("Motif d’annulation", [{ k: "c", l: "Motif", r: 1 }], v => go(v.c)); else go(); },
   temp(b) {
     const id = +b.dataset.i, t = TK.find(x => x.id == id);
@@ -3032,7 +3054,7 @@ const ACT = {
     /* écran d’exécution unifié : ① Démarrer → ② Exécuter → ③ Compte rendu ; un seul bouton principal, le reste dans « ⋯ Plus » */
     const ouv = t.statut == "a_faire" || t.statut == "en_cours", phy = tPhy(t), nav0 = (PJ || []).filter(x => x.phase == "avant").length, eq = tEq(t) || t.assigne_equipe || null, mob = t.agents_mobilises || null;
     const rest = ec && ouv ? Math.round((ec - Date.now()) / 6e4) : null, B = (a, l, c, x = "") => `<button type="button" class="btn${c ? " " + c : ""}" data-a="${a}" data-i="${id}" ${x}>${l}</button>`;
-    const prim = !ouv ? (t.statut == "fait" ? (CTLM.test(t.modele || "") ? B("tctl", "🔎 Voir le contrôle", "p tbig") : DISTM(t) ? B("tdist", "🔎 Voir les quantités sorties", "p tbig") : B("tvoir", "🔎 Consulter la clôture", "p tbig")) : "") : TEE(t) ? EEBTN(t)
+    const prim = VMT(t) && ouv ? "" : !ouv ? (t.statut == "fait" ? (CTLM.test(t.modele || "") ? B("tctl", "🔎 Voir le contrôle", "p tbig") : DISTM(t) ? B("tdist", "🔎 Voir les quantités sorties", "p tbig") : B("tvoir", "🔎 Consulter la clôture", "p tbig")) : "") : TEE(t) ? EEBTN(t)
       : CTLM.test(t.modele || "") ? B("tctl", t.statut == "a_faire" ? "▶ Remplir le contrôle du matériel" : "▶ Continuer le contrôle", "p tbig")
       : DISTM(t) ? B("tdist", !(t.fiche_val && t.fiche_val.sortie) ? "📦 Saisir les quantités sorties" : t.fiche_val.sortie.uid != UID && (!t.fiche_val.sortie.dest_uid || t.fiche_val.sortie.dest_uid == UID) ? "📦 Confirmer la réception" : "📦 Voir la distribution (réception en attente)", "p tbig")
       : t.statut == "a_faire" ? B(TINT(t) ? "tdem" : TMEN(t) ? "tmen" : tEtape(t) ? "tgo" : "tst", "▶ Démarrer", "p tbig", `data-w="en_cours"`)
@@ -3057,7 +3079,7 @@ ${t.description ? `<div class="tcons">${E(t.description)}</div>` : ""}${t.modele
 ${t.vu_le ? `<div class="m">👁 Vu le ${dmy(t.vu_le)} à ${hm(new Date(t.vu_le))}${t.vu_nom ? " par " + E(t.vu_nom) : ""}${ouv && ec ? " · rappels 30 min et 5 min avant l’échéance" : ""}</div>` : ouv && ec ? '<div class="m">⏰ Rappels 30 min et 5 min avant l’échéance</div>' : ""}${BLC}
 ${t.statut == "en_cours" && phy ? `<div class="card" style="margin:6px 0;padding:10px"><div class="row"><b>📷 Photos avant (${nav0})</b>${B("tphav", "＋ Ajouter")}</div><div class="m">${nav0 ? "Les photos après pourront être ajoutées au compte rendu." : "Facultatives pour le moment."}</div></div>` : ""}
 ${t.statut == "en_cours" && eq ? `<div class="card" style="margin:6px 0;padding:10px"><div class="row"><b>👥 Agents mobilisés${mob && mob.length ? " (" + mob.length + ")" : ""}</b>${B("tmob", mob && mob.length ? "Modifier" : "Choisir")}</div><div class="m">${mobTxt || "À choisir parmi les présents de " + E(apLab(eq)) + "."}</div></div>` : ""}
-${apTache(t)}${bilTache(t)}${besTache(t)}${fauTache(t)}${daTache(t)}
+${vmBloc(t, ouv)}${apTache(t)}${bilTache(t)}${besTache(t)}${fauTache(t)}${daTache(t)}
 ${TEE(t) ? "" : hdBloc(t, HD, t.statut != "annule" && (t.statut != "fait" || TMG.includes(ME.role)))}
 <div style="margin-top:8px">${prim}</div>${ouv && DISTM(t) && ec && Date.now() > ec ? `<div style="margin-top:6px">${B("tretard", "⏰ Signaler un retard", "w tbig")}</div>` : ""}
 <div class="sec2">${B("tnote", "💬 Question / info")}<button type="button" class="btn" id="tPl">⋯ Plus</button></div>
@@ -4153,7 +4175,31 @@ P.rap = ["📁", "Rapports"]; P.presd = ["👥", "Présence & dispatching"]; P.t
 P.fau = ["♿", "Fauteuils roulants"]; IC.fau = '<circle cx="10" cy="4.5" r="1.8"/><path d="M10 7.5v5.5h5l2.5 5"/><path d="M10 10h4.5"/><path d="M7.5 11a5 5 0 1 0 6.8 6.5"/>';
 const fauW = () => FAUW.includes(ME.role) || (ME.role == "direction" && /directeur des op/i.test(ME.poste || ""));
 let FAUT = "s", FAUH = "sit", FAUJ = null, FF = null, FAUL = [], FAUOK = null;
-const fauTache = t => t.modele == "fauteuils" && ["a_faire", "en_cours"].includes(t.statut) && fauW() ? `<div class="row" style="justify-content:flex-start;margin-top:6px"><button type="button" class="btn p" data-a="faugo" data-j="${E(t.jour)}">♿ Remplir la situation</button></div>` : "";
+const fauTache = t => t.modele != "fauteuils" ? "" : `<div class="row" style="justify-content:flex-start;gap:6px;margin-top:6px">${["a_faire", "en_cours"].includes(t.statut) && fauW() ? `<button type="button" class="btn p" data-a="faugo" data-j="${E(t.jour)}">♿ Remplir la situation</button>` : ""}<button type="button" class="btn" data-a="faupart" data-j="${E(t.jour)}">📤 Partager la situation</button></div>`;
+/* ===== Tâches de vol Manutention (vm_cc cônes et cales, vm_dp postes de dispatching, vm_wc préparation des fauteuils) ===== */
+const VMT = t => /^vm_/.test(t.modele || "");
+const vmF = t => t.fiche || {}, vmV = t => t.fiche_val || {};
+const vmH = d => d ? hh(d) : "";
+function vmMsgCC(t, x) { const f = vmF(t); return [`⚠️ Cônes et cales insuffisants — ${f.numero || ""} (arrivée ${vmH(f.heure_vol)})`, `Positions à préparer : ${(x.postes || []).map(p => "poste " + p).join(", ") || "—"}`,
+  `Manque : ${[x.cones ? x.cones + " cône" + (x.cones > 1 ? "s" : "") : "", x.cales ? x.cales + " cale" + (x.cales > 1 ? "s" : "") : ""].filter(Boolean).join(", ") || "cônes et cales"}`, "Merci de les mettre à notre disposition avant l’arrivée du vol."].join("\n"); }
+function vmBloc(t, ouv) { if (!VMT(t)) return ""; const f = vmF(t), v = vmV(t), id = t.id, B = (a, l, c = "", x = "") => `<button type="button" class="btn${c ? " " + c : ""}" data-a="${a}" data-i="${id}" ${x}>${l}</button>`;
+  const ag = (t.agents_mobilises || []).map(a => a.m + (a.n ? " " + String(a.n).split(" ")[0] : "")).join(" · ");
+  const agB = `<div class="card" style="margin:6px 0;padding:10px"><div class="row"><b>👥 Agents ${t.modele.startsWith("vm_wc") ? "wheelchairs" : "placés"}${t.agents_mobilises && t.agents_mobilises.length ? " (" + t.agents_mobilises.length + ")" : ""}</b>${ouv ? B("tmob", ag ? "Modifier" : "Choisir") : ""}</div><div class="m">${E(ag) || "Aucun agent choisi pour l’instant (présents de l’équipe de garde)."}</div></div>`;
+  if (t.modele.startsWith("vm_cc")) { const x = v.insuffisant;
+    return `<div class="card" style="margin:6px 0;padding:10px"><b>🚧 Cônes et cales${f.poste ? " · poste " + E(f.poste) : ""}</b><div class="m">Arrivée de ${E(f.numero || "")} à ${vmH(f.heure_vol)}</div>
+${x ? `<div class="al" style="margin-top:6px">⚠ Signalé insuffisant à ${hm(x.le)} par ${E(x.par || "")} : postes ${E((x.postes || []).join(", "))} · ${x.cones || 0} cône(s), ${x.cales || 0} cale(s)</div>` : ""}
+${ouv ? `<div class="row" style="gap:6px;margin-top:8px"><button type="button" class="btn p tbig" data-a="vmcc" data-i="${id}" data-k="ok" style="flex:1">✓ En place</button><button type="button" class="btn d tbig" data-a="vmcc" data-i="${id}" data-k="ko" style="flex:1">⚠ Insuffisants</button></div>` : ""}${x ? `<div style="margin-top:6px">${B("vmccmsg", "💬 Message WhatsApp")}</div>` : ""}</div>`; }
+  if (t.modele.startsWith("vm_dp")) return `<div class="card" style="margin:6px 0;padding:10px"><b>🕐 Créneau</b><div class="m">Agents en place à partir de <b>${E(t.heure || "")}</b>, au plus tard <b>${t.echeance ? hh(t.echeance) : ""}</b> · vol ${E(f.numero || "")} ${f.sens == "A" ? "arrivée" : "départ"} ${vmH(f.heure_vol)}${f.poste ? " · poste " + E(f.poste) : ""}${f.tapis && /tap/.test(f.type || "") ? " · tapis " + E(f.tapis) : ""}</div></div>${agB}
+${ouv ? `<button type="button" class="btn p tbig" data-a="vmdp" data-i="${id}" style="width:100%;justify-content:center">✓ Confirmer le dispatching${t.agents_mobilises && t.agents_mobilises.length ? " (" + t.agents_mobilises.length + " agent" + (t.agents_mobilises.length > 1 ? "s" : "") + ")" : ""}</button>` : ""}`;
+  if (t.modele.startsWith("vm_wc")) { const w = f.wch || {}, T = (+w.R || 0) + (+w.S || 0) + (+w.C || 0);
+    return `<div class="card" style="margin:6px 0;padding:10px"><b>♿ Fauteuils · ${E(f.numero || "")}</b><div class="m">PSM reçu${w.recu ? " à " + hh(w.recu) : ""} · ${T} WCH : ${+w.R || 0} WCHR · ${+w.S || 0} WCHS · ${+w.C || 0} WCHC</div>
+<div class="row" style="justify-content:flex-start;gap:8px;margin-top:8px"><span>Fauteuils préparés</span><input id="vmWn" type="number" min="0" inputmode="numeric" value="${v.prepares != null ? +v.prepares : T}" ${ouv ? "" : "disabled"} style="width:90px"></div></div>${agB}
+${ouv ? `<button type="button" class="btn p tbig" data-a="vmwc" data-i="${id}" style="width:100%;justify-content:center">✓ Fauteuils prêts</button>` : ""}`; }
+  return ""; }
+function vmShare(txt) { const u = "https://wa.me/?text=" + encodeURIComponent(txt);
+  mdOpen(`<div class="row"><b>💬 Message WhatsApp</b><button type="button" class="btn" id="no">✕</button></div><div class="card" style="margin:0;white-space:pre-wrap;background:#e7f8ee;border-color:#b7e4c7">${E(txt)}</div>
+<div class="row" style="gap:6px"><button type="button" class="btn" id="vmCp" style="flex:1;justify-content:center">📋 Copier</button><a class="btn p" href="${E(u)}" target="_blank" rel="noopener" style="flex:1;justify-content:center;background:#1FA855;border-color:#1FA855">Ouvrir WhatsApp</a></div>`);
+  $("#no").onclick = mdClose; $("#vmCp").onclick = () => ACT.msgcopy({ dataset: { t: txt } }); }
 const fauHS = f => Math.max((+f.total || 0) - (+f.en_service || 0), 0);
 function fauMsg(f) {
   const L = ["Situation des fauteuils roulants", "Shift du " + fd(f.jour), "", `*Nombre total de chaise :${+f.total || 0}`, `*Chaise en service :${+f.en_service || 0}`];

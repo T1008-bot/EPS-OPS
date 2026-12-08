@@ -1310,3 +1310,9 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --        nouveau : grand ménage des bâtiments annexes (mercredi, rotation gendarmerie / commissariat / infirmerie, annexe_prevue,
 --        liste déroulante dans la tâche, rpc tache_lieu) ; notifications aussi à Ismail Niass et Malodo Hamady Sy (tache_destinataires) ;
 --        photos avant / après facultatives pour toutes les tâches.
+
+-- v240 : tâches de vol Manutention (generer_taches_vols_manut, cron taches-vols-manut toutes les 15 min, vols confirmés ou FR24) :
+--        vm_cc cônes et cales (STA−60, « En place » / « Insuffisants » + message WhatsApp à l'équipe rampe AFROPORT, sans signature),
+--        vm_dp postes de dispatching (déchargement, tapis intérieur / extérieur, rayon X, grille B, chargement : agents + confirmation),
+--        vm_wc préparation des fauteuils dès le PSM (WCH). rpc tache_val. rappels_vols : alertes Manutention retirées (remplacées par
+--        les rappels 30 / 5 min des tâches), alertes Nettoyage et rapports conservées. Situation des fauteuils : bouton « Partager ».
