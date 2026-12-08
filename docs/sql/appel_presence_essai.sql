@@ -1276,3 +1276,5 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --        siège repris du PSM quand il est masqué sur la carte ; wch-carte v2 (format NOM/PRÉNOMS, siège non deviné).
 
 -- v234 : Rapport Wheelchairs — saisie manuelle sans nom affichée « Passager sans nom ».
+
+-- v235 : Mon shift / Accueil — encadrement : une personne présente dans deux équipes (ex. N2 et N4) n'est affichée qu'une fois, « (+ N4) » ; le bloc N4 renvoie à « voir N2 ».
