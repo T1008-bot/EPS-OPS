@@ -1304,3 +1304,9 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- 08/12 : tâches régulières ajoutées (taches_modeles) : n_parking_mosquee (lun/mer/sam), n_collecte (quotidien), n_ramassage_pm (mar/ven),
 --   n_gm_mosquee (1er vendredi), n_gm_afroport (samedi), n_ramassage_repos (quotidien matin), n_controle_mosquee (quotidien),
 --   n_megots (mercredi), n_fod + m_fod (jeudi, Nettoyage + Manutention). Tâches du 08/12 créées après échéance : statut « annule » avec motif.
+
+-- v239 : tâches Nettoyage revues (trottoirs et pavés du parking de la mosquée, collecte des déchets, ramassage jardins et parkings,
+--        grand ménage mosquée détaillé, bâtiment administratif AFROPORT, mégots le vendredi + parking, FOD mardi et jeudi) ;
+--        nouveau : grand ménage des bâtiments annexes (mercredi, rotation gendarmerie / commissariat / infirmerie, annexe_prevue,
+--        liste déroulante dans la tâche, rpc tache_lieu) ; notifications aussi à Ismail Niass et Malodo Hamady Sy (tache_destinataires) ;
+--        photos avant / après facultatives pour toutes les tâches.
