@@ -1264,3 +1264,10 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 
 -- v231 : Magasins — la carte « Stock & inventaire » devient « Mouvements & stock » (même contenu).
 --        Données : destinataire « Aéroport » (magasins.id = 4) ; expression de besoin urgente EB-261208-135134-1fa.
+
+-- v232 : Rapport Opération Wheelchairs intégré à l'application (fiche du vol › « ♿ Rapport Wheelchairs »).
+--        Table wch_rapports (brouillon / envoyé, référence WCH_AA_MM_NNN via wch_envoyer), stockage « wch-cartes »,
+--        fonction wch-carte (lecture IA des cartes d'embarquement), saisie manuelle et modification des cartes,
+--        cartes hors PSM / sans mention wheelchair à justifier (« ordonné par » + précision, obligatoire),
+--        signatures EPS / AFROPORT (sauf vols L6) / compagnie, PDF modèle A (défaut) ou B — réglage app_reglages.wch_variante
+--        réservé au responsable des opérations ; lien Jotform pré-rempli « Rapport Opération Wheelchairs » (263407095231554).
