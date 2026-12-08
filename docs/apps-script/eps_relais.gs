@@ -23,7 +23,7 @@ const Q_BDM = "newer_than:2d -label:" + LBL_BDM.replace("/", "-") + " from:(" + 
 const props = () => PropertiesService.getScriptProperties();
 const label = (n) => GmailApp.getUserLabelByName(n) || GmailApp.createLabel(n);
 function appel(fn, corps) {
-  const r = UrlFetchApp.fetch(BASE + fn, { method: "post", contentType: "application/json", payload: JSON.stringify(corps), headers: { "x-eps-secret": props().getProperty("EPS_SECRET") || "" }, muteHttpExceptions: true });
+  const r = UrlFetchApp.fetch(BASE + fn, { method: "post", contentType: "application/json", payload: JSON.stringify(corps), headers: { "x-eps-secret": String(props().getProperty("EPS_SECRET") || "").trim().replace(/^["'\s]+|["';\s]+$/g, "") }, muteHttpExceptions: true });
   let o = {}; try { o = JSON.parse(r.getContentText()); } catch (e) { }
   return { code: r.getResponseCode(), o };
 }
