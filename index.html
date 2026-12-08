@@ -691,8 +691,14 @@ document.addEventListener("change", async e => { const i = e.target; if (!i.clas
 document.addEventListener("change", e => { if (e.target.id != "shd" || !e.target.value) return; shGo(Math.round((shiftStart().getTime() - Date.parse(e.target.value + "T08:00:00Z")) / 864e5)); });
 /* comptes sans accès à l'application pour le moment : jamais signalés pour une prise de service manquante */
 let SANSAPP = null;
+let SHMODE = "";
+V.presd = async () => { SHMODE = "presd"; try { return await V.shift(); } finally { SHMODE = ""; } };
+/* Tâches (sous-onglet de Mon shift) : tâches & planning, Help Desk, camion balayeur */
+V.tachx = async () => { const t = (k, ic, l, st) => sxHost(k) ? `<button class="mtile" data-a="sxgo" data-k="${k}"><span class="mti">${ic}</span><b>${l}</b><span class="m">${st}</span><i class="nbd" data-b="${k}" style="position:absolute;top:10px;right:10px"></i></button>` : "";
+  const B = await balCarte().catch(() => "");
+  return `<div class="mtiles">${t("tach", "✅", "Tâches & planning", "tâches du shift, tâches de vol, missions")}${t("sig", "📣", "Help Desk", "signalements et complaintes")}${t("bal", "🚛", "Camion balayeur", "planning et historique")}</div>${B}`; };
 V.shift = async () => { if (!SANSAPP) SANSAPP = await sb.rpc("noms_sans_acces_app").then(r => (r.data || []).map(x => typeof x == "string" ? x : Object.values(x)[0]), () => []);
-  const TBP = sxHost("tach") && !SHV ? V.tach(1).catch(() => "") : Promise.resolve("");
+  const PD = SHMODE == "presd", TBP = Promise.resolve("");
   if (SHV) SHO = SHV; const s = new Date(shiftStart().getTime() - SHV * 24 * H), g = garde(s), n = new Date(), h = n.getUTCHours(), h4 = SHV ? true : h >= 8 && h < 16, en = new Date(s.getTime() + 24 * H);
   const fq = d => d.toISOString().slice(0, 19).replace("T", " "), since = fq(new Date(s.getTime() - 3 * H));
   let q = sb.from("rapports_detail").select("*").gte("cree_le", since); if (SHV) q = q.lt("cree_le", fq(new Date(en.getTime() + 3 * H)));
@@ -718,24 +724,18 @@ V.shift = async () => { if (!SANSAPP) SANSAPP = await sb.rpc("noms_sans_acces_ap
   const EN = encL("N", g, "nettoyage"), E4 = h4 ? encL("N", 4, "nettoyage") : null, comm = E4 ? [...E4.sup.L, ...E4.ch.L].filter(n => [...EN.sup.L, ...EN.ch.L].some(x => nomEq(x, n))) : [];
   const open = AL.filter(a => (a.statut == "ouverte" || a.statut == "prise_en_charge") && pourMoi(a.titre));
   const jfH = (e, soir) => { const sv = /^Manut/.test(e) ? "bagages" : "nettoyage", d = e.replace(/\D/g, ""), L = (rp || []).filter(r => r.service == sv && gnum(r.groupe) == d && Date.parse(T(r.cree_le)) >= s.getTime() && Date.parse(T(r.cree_le)) < en.getTime()).filter(r => (new Date(T(r.cree_le)).getUTCHours() >= 15) == !!soir); return L.length ? hm(new Date(T(L[0].cree_le))) : ""; };
-  const [TBH, apc] = await Promise.all([TBP, SHV ? {} : apCard(jfH).catch(() => ({}))]);
+  const [TBH, apc] = await Promise.all([TBP, SHV || !PD ? {} : apCard(jfH).catch(() => ({}))]);
   const PV = psvCard(), AB = (!(ACC[ME.role] || []).includes("sig") ? "" : `<button class="btn w" data-a="sxgo" data-k="sig" style="white-space:normal;line-height:1.2;padding-left:6px;padding-right:6px">Signalement / Tâche</button>`) + PV.btns;
-  const [BALC, FRMC] = SHV ? ["", ""] : await Promise.all([balCarte().catch(() => ""), frmCarte().catch(() => "")]);
+  /* Présence & dispatching : appel, prises de service, renforts, absences, zones */
+  if (PD) return `${PV.all}${raCards(RA.filter(x => pourMoi(x.t)))}${apc.r || ""}${apc.c || ""}${interditsCard()}${sxCards("shift", ["zon"])}` || `<div class="card m">Rien à afficher pour l’instant.</div>`;
+  /* Vue du shift : bloc personnel, calendrier, encadrement, effectifs, alertes */
   return (SHV ? "" : occBanniere()) + `<div class="card"><div><h2 style="font-size:18px">${E(ME.nom)}</h2><div class="m">${(ME.poste || RL[ME.role]) || ""}</div></div>${PV.me}${AB ? `<div class="acts">${AB}</div>` : ""}</div>
 <div class="card"><div class="row" style="flex-wrap:wrap;gap:6px"><div><h2>${shLab(SHV, s)}</h2>${SHV < 0 ? `<div class="m">Shift à venir : affichage prévisionnel</div>` : ""}</div><div class="shn"><button class="btn" data-a="shv" data-i="${SHV + 1}" aria-label="Shift précédent">‹</button><input type="date" id="shd" value="${ymd(s)}" aria-label="Choisir la date du shift"><button class="btn" data-a="shv" data-i="${SHV - 1}" aria-label="Shift suivant">›</button>${SHV ? `<button class="btn p" data-a="shv" data-i="0">Shift en cours</button>` : ""}</div></div><div class="dys shd">${shStrip()}</div><div style="margin-top:8px"><b>${dmy(s)} ${hm(s)} → ${dmy(en)} ${hm(en)}</b> · <b>${svcRole() == "M" ? "M" + g : "N" + g + (svcRole() == "N" ? "" : " + M" + g)}</b></div>${svcRole() == "M" ? "" : `<div class="m">${dmy(s)} 08h → 16h · Équipe 4 ${SHV ? "" : h4 ? '<span class="bd ok">en service</span>' : '<span class="bd bad">hors service</span>'}</div>`}
 <div class="li"><div><div class="m">Superviseur principal</div><b>${E(nl((rp || []).find(r => r.sup_principal)?.sup_principal)) || "—"}</b></div></div>
 ${svcRole() == "N" ? "" : encBloc("M", g, rb, "bagages")}
 ${svcRole() == "M" ? "" : encBloc("N", g, rn, "nettoyage", null, EN, comm.length ? { D: { sup: { L: [] }, ch: { L: [] } }, aussi: comm, tag: "N4" } : null)}${svcRole() == "M" || !h4 ? "" : encBloc("N", 4, last("nettoyage", "Groupe 4"), "nettoyage", "Nettoyage · N4 (08h–16h)", E4, { D: EN, de: "N" + g })}</div>
-${SHV ? "" : PV.all}${BALC}${FRMC}
 <div class="g">${svcRole() == "M" ? "" : teams.map(card).join("")}${svcRole() == "N" ? "" : effCard("Manutention " + g, "Manutention · M" + g, "24 h", rb)}</div>
-${SHV ? "" : raCards(RA.filter(x => pourMoi(x.t)))}${apc.r || ""}
-${sxCards("shift", ["vols"])}
-${SHV ? "" : interditsCard()}
-${TBH}
-${apc.c || ""}
-${sxCards("shift", null, ["vols", "tach", "shr", "veille", "bal", "frm"])}
-${SHV ? "" : `<div class="card"><div class="row"><h2>Alertes en cours</h2><button class="btn" data-p="alertes">Tout voir</button></div>${open.slice(0, 4).map(a => `<div class="li"><div><b>${E(libSvc(a.titre))}</b><div class="m">Shift du ${dmy(a.shift_debut)} · ${SA[a.statut]}</div></div><span class="bd ${a.niveau == "prioritaire" ? "bad" : "warn"}">${a.type == "veille" ? "Veille" : "Effectif"}</span></div>`).join("") || `<div class="m" style="padding-top:8px">Aucune alerte en cours.</div>`}</div>`}
-${ME.role == "responsable_ops" && !SHV ? `<div class="card m">Modules à migrer prochainement : lieux, observations du shift.</div>` : ""}`;
+${SHV ? "" : `<div class="card"><div class="row"><h2>Alertes en cours</h2><button class="btn" data-p="alertes">Tout voir</button></div>${open.slice(0, 4).map(a => `<div class="li"><div><b>${E(libSvc(a.titre))}</b><div class="m">Shift du ${dmy(a.shift_debut)} · ${SA[a.statut]}</div></div><span class="bd ${a.niveau == "prioritaire" ? "bad" : "warn"}">${a.type == "veille" ? "Veille" : "Effectif"}</span></div>`).join("") || `<div class="m" style="padding-top:8px">Aucune alerte en cours.</div>`}</div>`}`;
   } finally { ST = ST0; }
 };
 
@@ -3852,6 +3852,11 @@ const RH_P = ["pres", "disc", "eff"];
 /* sous-onglets du menu (optionnels) : la flèche › les déplie ; la ligne elle-même ouvre la page complète */
 const NVSUB = new Set();
 function navSub(p) { const ok = ACC[ME.role] || [], A = [];
+  if (p == "shift") { A.push(["Vue du shift", () => navGo("shift")], ["Présence & dispatching", () => navGo("presd"), "zon"]);
+    if (sxHost("vols")) A.push(["Vols", () => navGo("vols"), "vols"]);
+    if (sxHost("tach") || sxHost("sig") || sxHost("bal")) A.push(["Tâches", () => navGo("tachx"), "tach"]);
+    if (ok.includes("rap")) A.push(["Rapports", () => navGo("rap")]);
+    if (sxHost("frm")) A.push(["Formation & briefing", () => navGo("frm"), "frm"]); }
   if (p == "tach") A.push(["Tâches du shift", () => ACT.tcard({ dataset: { k: "shift" } })], ["Tâches de vol", () => ACT.tcard({ dataset: { k: "vol" } })], ["Missions assignées", () => ACT.tcard({ dataset: { k: "miss" } })]);
   if (p == "rh") RH_P.filter(k => ok.includes(k)).forEach(k => A.push([PL(k), () => navGo(k)]));
   if (p == "eff") A.push(["Consulter (classeurs)", async () => { await navGo("eff"); ACT.clsouvrir(); }], ["Équipes", async () => { await navGo("eff"); ACT.eqopen({ dataset: { e: "*" } }); }]);
@@ -4140,7 +4145,7 @@ const bilTache = t => { const m = String(t.modele || "").match(/^bilan_mag:(\d+)
 /* ♿ Situation des fauteuils roulants : une par shift (chefs et superviseurs Manutention bagages, superviseurs principaux) */
 const FAUW = ["chef_bagages", "superviseur_bagages", "superviseur_principal", "responsable_ops", "coordinateur_ops"], FAUR = [...FAUW, "direction"];
 FAUR.forEach(r => { if (ACC[r] && !ACC[r].includes("fau")) ACC[r].push("fau"); });
-P.rap = ["📁", "Rapports"]; IC.rap = '<path d="M4 6.5A1.5 1.5 0 0 1 5.5 5H10l2 2h6.5A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><path d="M8 12h8M8 15h5"/>';
+P.rap = ["📁", "Rapports"]; P.presd = ["👥", "Présence & dispatching"]; P.tachx = ["✅", "Tâches"]; IC.rap = '<path d="M4 6.5A1.5 1.5 0 0 1 5.5 5H10l2 2h6.5A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><path d="M8 12h8M8 15h5"/>';
 P.fau = ["♿", "Fauteuils roulants"]; IC.fau = '<circle cx="10" cy="4.5" r="1.8"/><path d="M10 7.5v5.5h5l2.5 5"/><path d="M10 10h4.5"/><path d="M7.5 11a5 5 0 1 0 6.8 6.5"/>';
 const fauW = () => FAUW.includes(ME.role) || (ME.role == "direction" && /directeur des op/i.test(ME.poste || ""));
 let FAUT = "s", FAUH = "sit", FAUJ = null, FF = null, FAUL = [], FAUOK = null;
@@ -5331,16 +5336,16 @@ Object.assign(ACT, {
 /* m : rien = page entière ou seulement la carte concernée par la dernière action ; 1 = tout recharger ; 2 = page hôte seule (cartes depuis le cache) */
 async function draw(m) { try { occApply(); } catch (e) { }
   try { if (ME) { if (NAV == "msg" && MSGO) { MSGO = false; $("#mpan")?.classList.remove("on"); } msgBulle(); } } catch (e) { }
-  const ok = accSite(ACC[ME.role] || ["shift"]);
+  const ok0 = accSite(ACC[ME.role] || ["shift"]), ok = ok0.includes("shift") ? [...ok0, "presd", "tachx"] : ok0;
   if (!ok.includes(NAV)) NAV = ok[0];
   if (!m && SXA && SXH[SXA] == NAV && SHOWN == NAV && $("#sx-" + SXA)) {
     const k = SXA, el = $("#sx-" + k), sec = el.parentElement;
     if (!sec.classList.contains("on")) { sec.classList.add("on"); el.innerHTML = SXC[k] || LDG; post(el); }
     document.body.classList.add("ldg"); const h = await sxLoad(k); document.body.classList.remove("ldg"); sxPut(k, h); sxScroll(); return;
   }
-  const okN = rhNav(ok.filter(p => (!sxHost(p) || p == "veille" || (p == "tach" && !ok.includes("shift"))) && !(p == "alertes" && ok.includes("msg")) && !(["ir", "fau"].includes(p) && ok.includes("rap"))));
+  const okN = rhNav(ok0.filter(p => (!sxHost(p) || p == "veille" || (p == "tach" && !ok.includes("shift"))) && !(p == "alertes" && ok.includes("msg")) && !(["ir", "fau"].includes(p) && ok.includes("rap")) && !(p == "rap" && ok.includes("shift"))));
   $("#nv").innerHTML = `<div class="nl"><img src="${LG_EPS}" alt="EPS"><b>OPÉRATIONS</b></div>` + okN.map(p => { const sub = navSub(p), b = `<button data-p="${p}" class="nb ${p == NAV || (p == "rh" && RH_P.includes(NAV)) ? "on" : ""}">${ic(p)}<span>${PL(p)}</span><i class="nbd" data-b="${p}"></i></button>`;
-    return sub.length ? `<div class="nbw">${b}<button type="button" class="nbx ${NVSUB.has(p) ? "op" : ""}" data-a="navsub" data-k="${p}" aria-label="Sous-onglets"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button></div><div class="nbs" ${NVSUB.has(p) ? "" : "hidden"}>${sub.map(([l], i) => `<button type="button" data-a="navgo2" data-k="${p}" data-i="${i}">${l}</button>`).join("")}</div>` : b; }).join("") + `<div class="nu"><b>${E(ME.nom)}</b><small>${E((ME.poste || RL[ME.role]) || "")}</small><button class="nb" id="rgn">${ic("gear")}<span>Réglages</span></button><button class="nb" id="ins" style="display:none">⬇️<span>Télécharger l’app</span></button></div>`;
+    return sub.length ? `<div class="nbw">${b}<button type="button" class="nbx ${NVSUB.has(p) ? "op" : ""}" data-a="navsub" data-k="${p}" aria-label="Sous-onglets"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button></div><div class="nbs" ${NVSUB.has(p) ? "" : "hidden"}>${sub.map(([l, , bk], i) => `<button type="button" data-a="navgo2" data-k="${p}" data-i="${i}">${l}${bk ? `<i class="nbd" data-b="${bk}"></i>` : ""}</button>`).join("")}</div>` : b; }).join("") + `<div class="nu"><b>${E(ME.nom)}</b><small>${E((ME.poste || RL[ME.role]) || "")}</small><button class="nb" id="rgn">${ic("gear")}<span>Réglages</span></button><button class="nb" id="ins" style="display:none">⬇️<span>Télécharger l’app</span></button></div>`;
   pgTitre(PL(NAV)); navClose();
   $("#rgn").onclick = () => { navClose(); ACT.rgl(); };
   const g = ++DG, ref = NAV, mn = $("#mn"); navEcrit();

@@ -1295,3 +1295,8 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --   Nouveau script docs/apps-script/eps_relais.gs : relaisAllocation + relaisBDM toutes les 5 min, doPost « mail » sur demande ; mdp-email v3 utilise MAIL_URL + MAIL_CLE.
 
 -- mdp-email v6 : script Google (MAIL URL / MAIL CLE acceptés sous plusieurs noms), essai d'envoi réussi ; app_reglages.mdp_email_actif = true (lien par e-mail actif).
+
+-- v238 : Mon shift › sous-onglets (flèche) : Vue du shift, Présence & dispatching (page presd : prises de service, renforts,
+--        appel, interdits, zones & dispatching), Vols, Tâches (page tachx : Tâches & planning, Help Desk, camion balayeur),
+--        Rapports (sorti du menu principal), Formation & briefing. Vue du shift allégée (bloc personnel, calendrier,
+--        encadrement, effectifs, alertes). Appels d'offres reste un onglet à part.
