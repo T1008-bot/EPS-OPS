@@ -1316,3 +1316,8 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --        vm_dp postes de dispatching (déchargement, tapis intérieur / extérieur, rayon X, grille B, chargement : agents + confirmation),
 --        vm_wc préparation des fauteuils dès le PSM (WCH). rpc tache_val. rappels_vols : alertes Manutention retirées (remplacées par
 --        les rappels 30 / 5 min des tâches), alertes Nettoyage et rapports conservées. Situation des fauteuils : bouton « Partager ».
+
+-- v241 : Rapport des opérations du vol (Flight Ops) dans l'application : table fo_rapports (brouillon / envoyé, réf. FO_AA_MM_NNN via fo_envoyer,
+--        qui clôt les tâches vm_fo / vol_fo des vols), plusieurs vols à la fois (Vols › « ✈️ Rapports de vol »), rotation = un rapport,
+--        pré-remplissage (appareil, PAX / tonnage LDM, PMR PSM, agents du dispatching), brouillon enregistré à chaque saisie,
+--        lien Jotform Flight Ops pré-rempli (formulaire inchangé), PDF « Opérations du vol <n°> du <date> ». Tâche vm_fo « Rapport de vol ».
