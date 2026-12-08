@@ -1278,3 +1278,9 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- v234 : Rapport Wheelchairs — saisie manuelle sans nom affichée « Passager sans nom ».
 
 -- v235 : Mon shift / Accueil — encadrement : une personne présente dans deux équipes (ex. N2 et N4) n'est affichée qu'une fois, « (+ N4) » ; le bloc N4 renvoie à « voir N2 ».
+
+-- v236 : Mot de passe oublié — lien sur l'écran de connexion ; demande envoyée au responsable des opérations
+--        (table mdp_demandes, rpc mdp_options / mdp_demander [anon] / mdp_liste / mdp_traiter [réservé]) ;
+--        réinitialisation = numéro de téléphone + changement obligatoire ; Réglages › « Mots de passe oubliés ».
+--        Choix « lien par e-mail » prêt mais masqué (app_reglages.mdp_email_actif = false) tant qu'aucun service d'envoi d'e-mails n'est configuré.
+--        profiles.email d'Ismail Niass = ismail@eps.mr.
