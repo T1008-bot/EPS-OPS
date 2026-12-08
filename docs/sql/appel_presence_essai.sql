@@ -1290,3 +1290,6 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --        Activation : ajouter le secret (et MAIL_FROM si l'expéditeur n'est pas no-reply@eps.mr), puis update app_reglages set valeur='true' where cle='mdp_email_actif'.
 
 -- mdp-email v2 : envoi par Gmail (secrets SMTP_USER = archiveseps@gmail.com, SMTP_PASS = mot de passe d'application), Resend en secours ; mode « essai » pour tester l'envoi.
+
+-- Relais e-mail (archiveseps@gmail.com) : PSM actif (msg-ingest) ; Flight Allocation (alloc-ingest) et BDM (bdm-ingest) jamais appelés au 08/12.
+--   Nouveau script docs/apps-script/eps_relais.gs : relaisAllocation + relaisBDM toutes les 5 min, doPost « mail » sur demande ; mdp-email v3 utilise MAIL_URL + MAIL_CLE.

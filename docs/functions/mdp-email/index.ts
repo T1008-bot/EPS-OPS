@@ -4,9 +4,12 @@
    mode "definir" { jeton, mdp } : vérifie le lien et enregistre le nouveau mot de passe. */
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
-/* envoi : Gmail (SMTP_USER + SMTP_PASS, mot de passe d'application) ou, à défaut, Resend (RESEND_API_KEY) */
-const SU = Deno.env.get("SMTP_USER"), SP = Deno.env.get("SMTP_PASS"), RK = Deno.env.get("RESEND_API_KEY");
+/* envoi : script Google du compte archiveseps@gmail.com (secrets MAIL_URL + MAIL_CLE, docs/apps-script/eps_relais.gs),
+   sinon Gmail SMTP (SMTP_USER + SMTP_PASS), sinon Resend (RESEND_API_KEY) */
+const SU = Deno.env.get("SMTP_USER"), SP = Deno.env.get("SMTP_PASS"), RK = Deno.env.get("RESEND_API_KEY"), MU = Deno.env.get("MAIL_URL"), MK = Deno.env.get("MAIL_CLE");
 async function envoyer(to: string, sujet: string, html: string, text: string): Promise<string> {
+  if (MU && MK) { try { const r = await fetch(MU, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ action: "mail", cle: MK, to, sujet, html, texte: text }), redirect: "follow" }); const t = await r.text(); let o: any = {}; try { o = JSON.parse(t); } catch (_) { }
+    if (o.ok) return ""; if (!(SU && SP) && !RK) return "script : " + (o.erreur || t.slice(0, 120)); } catch (e) { if (!(SU && SP) && !RK) return "script : " + String(e).slice(0, 120); } }
   if (SU && SP) { const c = new SMTPClient({ connection: { hostname: Deno.env.get("SMTP_HOST") || "smtp.gmail.com", port: 465, tls: true, auth: { username: SU, password: SP } } });
     try { await c.send({ from: Deno.env.get("MAIL_FROM") || `EPS OPS <${SU}>`, to, subject: sujet, content: text, html }); return ""; } catch (e) { return String((e as Error).message || e).slice(0, 150); } finally { try { await c.close(); } catch (_) { } } }
   if (RK) { const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { authorization: "Bearer " + RK, "content-type": "application/json" }, body: JSON.stringify({ from: Deno.env.get("MAIL_FROM") || "EPS OPS <no-reply@eps.mr>", to: [to], subject: sujet, html, text }) });
@@ -23,7 +26,7 @@ Deno.serve(async (req) => {
   try {
     const b = await req.json().catch(() => ({}));
     if (b.mode === "envoyer") {
-      if (!(SU && SP) && !RK) return J({ ok: true });
+      if (!(MU && MK) && !(SU && SP) && !RK) return J({ ok: true });
       const { data: on } = await sb.from("app_reglages").select("valeur").eq("cle", "mdp_email_actif").maybeSingle(); if (!on || on.valeur !== true) return J({ ok: true });
       const { data: uid } = await sb.rpc("mdp_compte", { p_ident: String(b.ident || "") }); if (!uid) return J({ ok: true });
       const { data: p } = await sb.from("profiles").select("nom,poste,role,email").eq("id", uid).maybeSingle();
@@ -39,8 +42,8 @@ Deno.serve(async (req) => {
     if (b.mode === "essai") {
       /* test d'envoi par l'administrateur (jeton technique) */
       if (req.headers.get("x-mdp-token") !== "mdp-7f2c91e4a8") return J({ erreur: "interdit" }, 403);
-      const err = await envoyer(String(b.to || SU || ""), "EPS OPS — test d'envoi", "<p>Test d'envoi depuis EPS OPS : la configuration fonctionne.</p>", "Test d'envoi depuis EPS OPS : la configuration fonctionne.");
-      return J({ ok: !err, erreur: err || undefined, smtp: !!(SU && SP), resend: !!RK });
+      const err = await envoyer(String(b.to || "archiveseps@gmail.com"), "EPS OPS — test d'envoi", "<p>Test d'envoi depuis EPS OPS : la configuration fonctionne.</p>", "Test d'envoi depuis EPS OPS : la configuration fonctionne.");
+      return J({ ok: !err, erreur: err || undefined, script: !!(MU && MK), smtp: !!(SU && SP), resend: !!RK });
     }
     if (b.mode === "definir") {
       const mdp = String(b.mdp || ""); if (mdp.length < 8) return J({ erreur: "8 caractères minimum." });
