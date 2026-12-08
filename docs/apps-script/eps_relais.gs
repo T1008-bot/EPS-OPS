@@ -4,7 +4,7 @@
  *  1. relaisAllocation() : toutes les 5 min. Cherche les e-mails avec un fichier Excel joint (Flight Allocation)
  *     et les envoie à l'application (fonction alloc-ingest). Ne cherche que de 23h30 à 12h, tant que le planning n'est pas reçu.
  *  2. relaisBDM()        : toutes les 5 min. Envoie les complaintes Help Desk (BDM) à l'application (fonction bdm-ingest) :
- *     e-mails de rama@, ismail@ ou ali@eps.mr contenant BDM ou NKC.
+ *     e-mails de rama@, ismail@ ou aly@eps.mr contenant BDM ou NKC.
  *  3. doPost()           : sur demande. L'application l'appelle pour envoyer un e-mail (lien « Mot de passe oublié »).
  *
  * Réglages (Paramètres du projet › Propriétés du script) :
@@ -17,7 +17,7 @@ const BASE = "https://gkvavxjwcdyicvqgqzut.supabase.co/functions/v1/";
 const LBL_ALLOC = "EPS/allocation-traite", LBL_BDM = "EPS/bdm-traite";
 const Q_ALLOC = "has:attachment (filename:xlsx OR filename:xls) newer_than:2d -label:" + LBL_ALLOC.replace("/", "-");
 /* complaintes Help Desk : seulement ces expéditeurs, et le mot BDM ou NKC dans l'objet ou le texte */
-const BDM_DE = ["rama@eps.mr", "ismail@eps.mr", "ali@eps.mr"];
+const BDM_DE = ["rama@eps.mr", "ismail@eps.mr", "aly@eps.mr"];
 const Q_BDM = "newer_than:2d -label:" + LBL_BDM.replace("/", "-") + " from:(" + BDM_DE.join(" OR ") + ") (BDM OR NKC) -subject:PSM -subject:LDM -subject:CPM";
 
 const props = () => PropertiesService.getScriptProperties();
