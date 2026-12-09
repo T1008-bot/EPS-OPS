@@ -49,7 +49,7 @@ begin
   select coalesce(jsonb_object_agg(v->>'name', v->'answer'), '{}'::jsonb) into a
     from jsonb_each(coalesce(j.brut->'answers','{}'::jsonb)) as e(k,v)
     where v->>'name' is not null;
-  return jsonb_build_object('interne', f.contenu, 'soumission', j.submission_id, 'jotform', case when j.submission_id is not null then a end);
+  return jsonb_build_object('interne', f.contenu, 'valide_le', f.valide_le, 'jotform_le', coalesce(j.envoye_le,j.recu_le), 'soumission', j.submission_id, 'jotform', case when j.submission_id is not null then a end);
 end;
 $$;
 revoke all on function public.rapport_manutention(date,jsonb,text) from public, anon;
@@ -79,4 +79,22 @@ revoke all on function public.rattacher_jotform_manutention() from public, anon,
 create trigger rattacher_jotform_manutention
 after insert or update of brut, categorie on public.rapports_staff
 for each row execute function public.rattacher_jotform_manutention();
+create function public.rapports_manutention_valides(p_depuis date)
+returns table(jour date, valide_le timestamptz)
+language plpgsql stable security definer set search_path = public
+as $
+begin
+  if not exists (
+    select from profiles where id = auth.uid() and actif
+      and role in ('direction','responsable_ops','coordinateur_ops','superviseur_principal','superviseur_bagages')
+      and (role not in ('superviseur_principal','superviseur_bagages') or coalesce(site,'') in ('','aino'))
+  ) then raise exception 'Rapport inaccessible'; end if;
+  return query select t.jour, r.valide_le
+    from rapport_interne_manutention r join taches t on t.id = r.tache_id
+    where t.modele = 'rapport_shift' and t.statut <> 'annule' and t.jour >= p_depuis
+    order by t.jour desc, r.valide_le desc;
+end;
+$;
+revoke all on function public.rapports_manutention_valides(date) from public, anon;
+grant execute on function public.rapports_manutention_valides(date) to authenticated;
 commit;
