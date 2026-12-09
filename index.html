@@ -622,7 +622,16 @@ const V = {};
 /* ---------- Rapport du shift Ops (manutention) pré-rempli ---------- */
 const nl = x => { if (x == null || x === "") return ""; let a = x; if (typeof x == "string") { try { a = JSON.parse(x); } catch (_) { a = x; } } return Array.isArray(a) ? a.filter(Boolean).join(", ") : String(a); };
 const sn = x => String(x || "").replace(/^\s*(M\.?|Mr\.?|Mme\.?)\s+/i, "").trim();
-let SHO = 0, SHRURL = "", SHV = 0;
+let SHO = 0, SHRURL = "", SHV = 0, SHRD = "";
+const SHR_FIELDS = { M: [["saisissezUne12","Problèmes techniques"],["saisissezUne13","Incidents de sécurité"],["saisissezUne14","Retards et raisons"],["saisissezUne15","Commentaires et recommandations"]], N: [["q10_textarea8","Terminal passagers"],["q11_textarea9","Pavillon d’honneur"],["q12_textarea10","Fret"],["q13_textarea11","Bâtiment administratif"],["q14_textarea12","Annexes"],["q15_textarea13","Mosquée et parking"],["cotePiste","Côté piste"],["vitreries","Vitreries"],["q24_textarea22","Matériel et installations"],["q28_textarea26","Problèmes"],["q29_textarea27","Actions entreprises"]] };
+const shrDate = j => /^\d{4}-\d{2}-\d{2}$/.test(j || "") && Number.isFinite(Date.parse(j + "T08:00:00Z"));
+const shrKey = (sv,j) => "eps_shift_draft:" + UID + ":" + sv + ":" + j;
+function shrRead(sv,j) { try { return JSON.parse(localStorage.getItem(shrKey(sv,j)) || "{}") || {}; } catch (_) { return {}; } }
+function shrDraft(sv,j) { const d = shrRead(sv,j); return `<details class="card"${Object.values(d).some(Boolean) ? " open" : ""}><summary><b>Brouillon du rapport</b></summary><div class="m" data-shr-state>Enregistré sur cet appareil au fil de la saisie. Rien n’est envoyé avant la soumission dans Jotform.</div>${SHR_FIELDS[sv].map(([k,l]) => `<label>${E(l)}</label><textarea rows="2" data-shr-sv="${sv}" data-shr-day="${E(j)}" data-shr-key="${k}"${VUE ? " disabled" : ""}>${E(d[k] || "")}</textarea>`).join("")}</details>`; }
+document.addEventListener("input", ev => { const el = ev.target, { shrSv: sv, shrDay: j, shrKey: k } = el.dataset || {}; if (!UID || VUE || !shrDate(j) || !SHR_FIELDS[sv]?.some(([key]) => key === k)) return; const out = el.closest("details")?.querySelector("[data-shr-state]"); try { const d = shrRead(sv,j); d[k] = el.value; localStorage.setItem(shrKey(sv,j),JSON.stringify(d)); if (out) out.textContent = "Brouillon enregistré sur cet appareil."; } catch (_) { if (out) out.textContent = "Brouillon non enregistré : stockage indisponible."; } });
+function shrPrefill(raw,sv,j) { const u = new URL(raw), d = shrRead(sv,j); for (const [k] of SHR_FIELDS[sv]) if (d[k]?.trim()) { const auto = u.searchParams.get(k); u.searchParams.set(k, auto ? auto + "\n\n" + d[k] : d[k]); } return u.toString(); }
+function shrCleanBase(j) { const u = new URL("https://form.jotform.com/EPS_RO/rapport-de-shift_Nett"), s = new Date(j + "T08:00:00Z"), en = new Date(s.getTime() + 24 * H); for (const [k,d] of [["q3_datetime1",s],["au",en]]) { u.searchParams.set(k+"[day]",p2(d.getUTCDate())); u.searchParams.set(k+"[month]",p2(d.getUTCMonth()+1)); u.searchParams.set(k+"[year]",String(d.getUTCFullYear())); } for (const k of ["a57","heure58"]) { u.searchParams.set(k+"[timeInput]","08:00"); u.searchParams.set(k+"[hourSelect]","08"); u.searchParams.set(k+"[minuteSelect]","00"); } return u.toString(); }
+function shrCleanOpen(j) { mdOpen(`<div class="row"><h2>Rapport de shift Nettoyage</h2><button type="button" class="btn" id="no">Fermer</button></div><div class="m">Shift du ${fd(j)} à 08 h au ${fd(ymd(new Date(j + "T08:00:00Z").getTime()+24*H))} à 08 h.</div>${shrDraft("N",j)}<button type="button" class="btn p" id="shrCleanSend">Ouvrir le rapport dans Jotform</button>`); $("#no").onclick = mdClose; $("#shrCleanSend").onclick = () => window.open(shrPrefill(shrCleanBase(j),"N",j),"_blank","noopener"); }
 /* noms officiels de l’encadrement (= annuaire, préfixe M./Mme) : mêmes libellés dans tous les formulaires Jotform */
 const ENC_SP = ["M. El Moustapha Ahmed Dedda", "M. Sidi Mohamed Bouna Issa", "M. Cheikh Melaynine Boukhreys"], ENC_SUPN = ["M. Ismail Niass", "M. Alyoun Beidede El Moctar"], ENC_SUPM = ["M. El Houssein Ibrahima Ba", "M. Moulay Mohamed Boukhreiss"],
   ENC_CHN = ["Mme Mariem Mohamedou Cissokho", "Mme Oumoukelthoum Obeid", "M. Fily Lamina Diallo", "M. Ousmane Mamadou Sall", "M. Diadié Hamed Cissokho", "M. Malodo Hamady Sy", "M. Moussa Demba Traoré", "M. Souleymane Kalilou Ndiaye (Collecte)"],
@@ -633,7 +642,7 @@ const JAIR = { MAI: "MAURITANIA AIRLINES INTERNATIONAL (MAI)", RAM: "ROYAL AIR M
 const SHRR = ["superviseur_principal", "superviseur_bagages", "responsable_ops", "coordinateur_ops", "direction"];
 async function shiftRep() {
   if (!SHRR.includes(ME.role)) return "";
-  const s = new Date(shiftStart().getTime() - SHO * 24 * H), en = new Date(s.getTime() + 24 * H), g = garde(s), iso = d => d.toISOString(), fq = d => d.toISOString().slice(0, 19).replace("T", " ");
+  const s = SHRD ? new Date(SHRD + "T08:00:00Z") : new Date(shiftStart().getTime() - SHO * 24 * H), en = new Date(s.getTime() + 24 * H), g = garde(s), iso = d => d.toISOString(), fq = d => d.toISOString().slice(0, 19).replace("T", " ");
   const [rv, rm, rr, rw] = await Promise.all([
     sb.from("vols").select("id,numero,sens,heure_prevue,heure_estimee,heure_reelle,statut,source").gte("heure_prevue", iso(s)).lt("heure_prevue", iso(en)).order("heure_prevue"),
     sb.from("messages_vol").select("type,numero,jour,vol_id,part,recu_le,parse").in("jour", [ymd(s), ymd(en)]),
@@ -669,7 +678,7 @@ async function shiftRep() {
   [["0", TA, FA], ["1", TD, FD]].forEach(([r, t, fr]) => { ["n", "pax", "pmr", "bag", "kg"].forEach((k, i) => { o[`operationsEffectuees[${r}][${i}]`] = String(t[k]); }); o[`operationsEffectuees[${r}][5]`] = String(fr); });
   SHRURL = "https://form.jotform.com/250364290148051?" + Object.entries(o).filter(([, x]) => x !== "" && x != null).map(([k, x]) => k + "=" + encodeURIComponent(x)).join("&");
   const bad = F.filter(x => x.miss.length), late = F.filter(x => !x.due).length, SA = F.filter(x => x.saisir);
-  return `<div class="card"><div class="row"><h2>Rapport du shift Ops (manutention)</h2>${SHV ? "" : `<button class="btn" data-a="shrsw">${SHO ? "← Shift en cours" : "Shift précédent"}</button>`}</div>
+  return `<div class="card"><div class="row"><h2>Rapport du shift Ops (manutention)</h2>${SHV ? "" : `<button class="btn" data-a="shrsw">${(SHRD ? SHRD !== dstr(0) : SHO) ? "← Shift en cours" : "Shift précédent"}</button>`}</div>
 <div class="m">Shift du ${dmy(s)} ${hm(s)} au ${dmy(en)} ${hm(en)} · équipe M${g} · données consolidées depuis les vols, LDM/CPM, PSM et rapports Wheelchairs.</div>
 <div class="tsc"><table style="margin-top:8px"><tr><th></th><th>Vols</th><th>Pax</th><th>PMR</th><th>Bagages</th><th>Tonnage (kg)</th><th>Fret (kg)</th></tr>${[["Arrivées", TA, FA], ["Départs", TD, FD]].map(([l, t, fr]) => `<tr><td><b>${l}</b></td><td>${t.n}</td><td>${t.pax}</td><td>${t.pmr}</td><td>${t.bag}</td><td>${t.kg}</td><td>${fr}</td></tr>`).join("")}<tr><td><b>Total</b></td><td>${TA.n + TD.n}</td><td>${TA.pax + TD.pax}</td><td>${TA.pmr + TD.pmr}</td><td>${TA.bag + TD.bag}</td><td>${TA.kg + TD.kg}</td><td>${FRET}</td></tr></table></div>
 <div class="m" style="margin-top:6px">Observation : ${E(OBS)} Les vols spéciaux sont comptés mais sans données.<br>PMR : ${nWC} rapport(s) Wheelchairs du shift${nWC ? "" : " — aucun reçu : PMR à 0 (jamais repris du PSM)"}.</div>
@@ -678,13 +687,13 @@ ${SA.length ? `<div style="margin-top:10px"><b>Vols sans LDM : saisir les donné
 ${rb ? "" : `<div class="m"><span class="bd warn">Aucun rapport de situation Manutention reçu pour ce shift : effectif, chef et superviseurs à compléter.</span></div>`}
 ${bad.length ? `<div style="margin-top:10px"><span class="bd bad">${bad.length} vol(s) avec information manquante</span><div class="tsc"><table style="margin-top:6px"><tr><th>Vol</th><th>Sens</th><th>Heure</th><th>Manque</th></tr>${bad.map(x => `<tr><td><a class="lk" data-a="volfiche" data-i="${E(x.v.id)}">${E(x.v.numero)}</a></td><td>${x.A ? "Arr." : "Dép."}</td><td>${hm(new Date(x.v.heure_estimee || x.v.heure_prevue))}</td><td>${x.miss.map(E).join(", ")}</td></tr>`).join("")}</table></div><div class="m">Ouvrez la fiche du vol pour coller ou confirmer le message. Les totaux ci-dessus seront alors mis à jour ; ils restent modifiables dans le formulaire.</div></div>` : `<div style="margin-top:8px"><span class="bd ok">Aucune information manquante</span></div>`}
 ${late ? `<div class="m">${late} vol(s) pas encore échu(s) (messages non encore attendus).</div>` : ""}
-<div class="row" style="justify-content:flex-start;margin-top:10px"><button class="btn ${bad.length ? "w" : "p"}" data-a="shrop">${bad.length ? "Ouvrir quand même le rapport pré-rempli" : "Ouvrir le rapport pré-rempli"}</button></div></div>`;
+${shrDraft("M",ymd(s))}<div class="row" style="justify-content:flex-start;margin-top:10px"><button class="btn ${bad.length ? "w" : "p"}" data-a="shrop" data-j="${ymd(s)}">${bad.length ? "Ouvrir quand même le rapport pré-rempli" : "Ouvrir le rapport pré-rempli"}</button></div></div>`;
 }
 
 /* calendrier des shifts : SHV = nombre de jours avant le shift en cours (négatif = à venir) */
 function shLab(o, s) { return o == 0 ? "Shift en cours" : o == 1 ? "Shift d’hier" : o == -1 ? "Shift de demain" : `Shift du ${WD[s.getUTCDay()].toLowerCase()}. ${dmy(s)}${o < 0 ? " (à venir)" : ""}`; }
 function shStrip() { const r = []; for (let o = SHV + 7; o >= SHV - 7; o--) { const d = new Date(shiftStart().getTime() - o * 24 * H); r.push(`<button class="dy ${o == SHV ? "on" : ""} ${o == 0 ? "td" : ""} ${o < 0 ? "fut" : ""}" data-a="shv" data-i="${o}">${o == 0 ? "Auj." : WD[d.getUTCDay()]}<b>${p2(d.getUTCDate())}</b><small>Éq. ${garde(d)}</small></button>`); } return r.join(""); }
-function shGo(o) { SHV = o; SHO = o; VD = -o; const s = new Date(shiftStart().getTime() - o * 24 * H), t = Math.round((Date.parse(ymd(s)) - Date.parse(ymd(shiftStart()))) / 864e5); if (t >= -1 && t <= 6) TD = t; draw(); }
+function shGo(o) { SHRD = ""; SHV = o; SHO = o; VD = -o; const s = new Date(shiftStart().getTime() - o * 24 * H), t = Math.round((Date.parse(ymd(s)) - Date.parse(ymd(shiftStart()))) / 864e5); if (t >= -1 && t <= 6) TD = t; draw(); }
 /* rapport de shift : données d'un vol sans LDM, enregistrées à chaque saisie */
 document.addEventListener("change", async e => { const i = e.target; if (!i.classList || !i.classList.contains("shsi")) return; const v = i.dataset.v, row = {}; document.querySelectorAll(`.shsi[data-v="${v}"]`).forEach(x => row[x.dataset.k] = x.value === "" ? null : +x.value);
   const { error } = await sb.from("shift_vols_saisie").upsert({ vol_id: v, ...row, saisi_par: ME.nom, maj_le: new Date().toISOString() }); toast(error ? "Refusé : " + error.message : "Enregistré"); });
@@ -1920,7 +1929,7 @@ function tEtape(t) { const md = t.modele || "", e = tEq(t);
   if (md == "n_rapport_shift") return { liens: [["📝 Rapport de shift Nettoyage (Jotform)", "https://form.jotform.com/EPS_RO/rapport-de-shift_Nett"]] };
   if (md == "rapport_cargo") return { liens: [["📝 Rapport Cargo (Jotform)", "https://form.jotform.com/250186863087566"]] };
   return null; }
-function tEtapeOuvrir(t) { const et = tEtape(t); if (!et) return; if (et.appel && !et.liens) return apOpen(et.appel, "matin").catch(e => toast("Erreur : " + e.message));
+function tEtapeOuvrir(t) { if (["rapport_shift","n_rapport_shift"].includes(t.modele)) return ACT.tshiftrep({dataset:{j:t.jour,sv:t.modele === "rapport_shift" ? "M" : "N"}}); const et = tEtape(t); if (!et) return; if (et.appel && !et.liens) return apOpen(et.appel, "matin").catch(e => toast("Erreur : " + e.message));
   mdOpen(`<div class="row"><h2>▶ ${E(t.titre)}</h2><button type="button" class="btn" id="no">✕</button></div><div class="m">${E(t.cible || "")} · shift du ${fd(t.jour)} · étape qui clôt la tâche :</div>
 ${(et.liens || []).map(([l, u]) => `<a class="btn p" href="${E(u)}" target="_blank" rel="noopener" style="justify-content:center">${l}</a>`).join("")}${et.nav ? `<button type="button" class="btn${et.liens ? "" : " p"}" data-a="tgonav" data-k="${et.nav[0]}">${et.nav[1]}</button>` : ""}${et.appel && et.liens ? `<button type="button" class="btn" data-a="tgoappel" data-e="${E(et.appel)}" data-m="${et.mo}">📋 Faire d’abord l’appel dans l’application</button>` : ""}
 ${et.note ? `<div class="m">${E(et.note)}</div>` : ""}<div class="m">✓ La tâche se clôture automatiquement dès réception du rapport (vérification toutes les 5 minutes). « Consulter » affichera ensuite le rapport.</div>
@@ -2161,7 +2170,8 @@ V.tach = async (tb) => { const TBL = !!tb; await BOOT; await apLoad().catch(() =
       + (reg.length ? `<h2 style="margin:10px 2px 6px;color:#e11d48">À régulariser (${reg.length})</h2>${reg.map(flight).join("")}` : "")
       + (fut.length ? `<details class="card"><summary><b>À venir (${fut.length})</b> <span class="m">— apparaissent à leur créneau, avec notification</span></summary>${fut.map(v => mini(v, "apparaît à " + hm(new Date(win(v)[0])))).join("")}</details>` : "")
       + (done.length ? `<details class="card"><summary><b>Terminés (${done.length})</b></summary>${done.map(v => mini(v, "✓ tout est fait")).join("")}</details>` : ""); })() + (fsv ? await statsVolsCarte(sel, fsv, s0).catch(() => "") : "");
-  return hd + sty + `<div class="dys">${dys}</div>` + svbar + `<div class="card row" style="justify-content:flex-start;gap:6px;flex-wrap:wrap">${fb("", "Toutes")}${fb("a_faire", "À faire")}${fb("en_cours", "En cours")}${fb("fait", "Faites")}</div>`
+  const sr = [dstr(0), dstr(-1)].flatMap((j,i) => TK.filter(t => t.jour === j && t.statut !== "annule" && (t.modele === "rapport_shift" ? SHRR.includes(ME.role) && fsv !== "N" : t.modele === "n_rapport_shift" && fsv !== "M")).map(t => `<button type="button" class="btn" data-a="tshiftrep" data-j="${E(j)}" data-sv="${t.modele === "rapport_shift" ? "M" : "N"}">${E(t.titre)} · ${i ? "shift précédent" : "shift en cours"} (${fd(j)})</button>`)).join("");
+  return hd + sty + `<div class="dys">${dys}</div>` + svbar + (sr ? `<div class="card"><h2>Rapports de shift</h2><div class="m">Préparer pendant le shift ou reprendre après la relève.</div><div class="row" style="justify-content:flex-start;flex-wrap:wrap;gap:6px">${sr}</div></div>` : "") + `<div class="card row" style="justify-content:flex-start;gap:6px;flex-wrap:wrap">${fb("", "Toutes")}${fb("a_faire", "À faire")}${fb("en_cours", "En cours")}${fb("fait", "Faites")}</div>`
     + `<div class="card"><div class="row"><h2>Tâches du shift</h2><span class="bd ${fait == all.length && all.length ? "ok" : "info"}" style="font-size:13px">${fait}/${all.length} faite${fait > 1 ? "s" : ""}</span></div>${L.map(row).join("") || `<div class="m">Aucune tâche ce jour-là.</div>`}</div>`
     + await shiftResume(sel, s0, all, VL).catch(() => "");
 };
@@ -3034,8 +3044,8 @@ const ACT = {
   tdem(b) { tInterv(+b.dataset.i); }, tinterv(b) { tInterv(+b.dataset.i); },
   tclo(b) { tCloture(+b.dataset.i); },
   async tanx(id, v) { const { error } = await sb.rpc("tache_lieu", { p_id: id, p_lieu: v }); if (error) return toast("Refusé : " + error.message); if (TKX[id]) { TKX[id].lieu = v; TKX[id].titre = "Grand ménage des bâtiments annexes — " + v; } toast("Bâtiment : " + v); },
-  async tgo(b) { const id = +b.dataset.i, t = TK.find(x => x.id == id); const { error } = await sb.rpc("tache_statut", { p_id: id, p_statut: "en_cours", p_comm: null }); if (error) return toast("Refusé : " + error.message); if (t) { t.statut = "en_cours"; tEtapeOuvrir(t); } draw(); },
-  tetape(b) { const t = TK.find(x => x.id == +b.dataset.i); if (t) tEtapeOuvrir(t); },
+  async tgo(b) { const id = +b.dataset.i, t = TK.find(x => x.id == id) || (["rapport_shift","n_rapport_shift"].includes(TKX[id]?.modele) ? TKX[id] : null); const { error } = await sb.rpc("tache_statut", { p_id: id, p_statut: "en_cours", p_comm: null }); if (error) return toast("Refusé : " + error.message); if (t) { t.statut = "en_cours"; tEtapeOuvrir(t); } draw(); },
+  tetape(b) { const t = TK.find(x => x.id == +b.dataset.i) || (["rapport_shift","n_rapport_shift"].includes(TKX[+b.dataset.i]?.modele) ? TKX[+b.dataset.i] : null); if (t) tEtapeOuvrir(t); },
   tgonav(b) { mdClose(); navGo(b.dataset.k); },
   tgoappel(b) { mdClose(); apOpen(b.dataset.e, b.dataset.m).catch(e => toast("Erreur : " + e.message)); },
   tremo(b) { tRemontee(+b.dataset.i); },
@@ -3197,8 +3207,12 @@ ${fcard}${acard}${mcard}
         if (!fait) { const { error } = await sb.from("messages_vol").insert({ type: k, numero: v.numero, jour: ymd(v.heure_prevue), vol_id: v.id, source: "manuel", recu_le: rc, brut: t || `(${k} reçu en photo — voir la capture jointe)`, parse: { photo: !!chemin, texte_non_reconnu: !!t }, par: ME.nom, photo_chemin: chemin }); if (error) throw error; }
         mdClose(); toast(`${k} enregistré pour ${v.numero}`); await draw(); ACT.volfiche({ dataset: { i: v.id } }); } catch (e) { bt.disabled = false; bt.textContent = "Enregistrer"; toast("Refusé : " + (e.message || e)); } }; },
   async msgph(b) { const { data } = await sb.storage.from("messages-vol").createSignedUrl(b.dataset.c, 3600); if (!data) return toast("Photo indisponible"); mdOpen(`<div class="row"><h2>📷 Capture du message</h2><button type="button" class="btn" id="no">✕</button></div><img src="${data.signedUrl}" alt="" style="width:100%;border-radius:8px">`); $("#no").onclick = mdClose; },
-  shrop() { if (!SHRURL) return; window.open(SHRURL, "_blank"); },
-  async shrsw() { SHO = SHO ? 0 : 1; await draw(); },
+  tshiftrep(b) { const { j, sv } = b.dataset; if (!shrDate(j)) return;
+    if (sv === "M" && SHRR.includes(ME.role)) { mdClose(); SHRD = j; return navGo("shr"); }
+    if (sv === "N" && [...TK, ...Object.values(TKX)].some(t => t.jour === j && t.modele === "n_rapport_shift" && t.statut !== "annule") && !SVM.includes(ME.role)) return shrCleanOpen(j);
+  },
+  shrop(b) { if (!SHRURL || !shrDate(b.dataset.j)) return; window.open(shrPrefill(SHRURL,"M",b.dataset.j), "_blank", "noopener"); },
+  async shrsw() { const a = dstr(0); SHRD = (SHRD ? SHRD !== a : !!SHO) ? a : dstr(-1); await draw(); },
   shv(b) { shGo(+b.dataset.i); },
   async msgnone(b) { const { data: v } = await sb.from("vols").select("id,numero,heure_prevue").eq("id", b.dataset.i).maybeSingle(); if (!v) return;
     const k = b.dataset.k, { error } = await sb.from("messages_vol").insert({ type: k, numero: v.numero, jour: ymd(v.heure_prevue), vol_id: v.id, source: "manuel", brut: "(aucun " + k + " pour ce vol — confirmé par " + ME.nom + ")", parse: { aucun: true }, par: ME.nom });
@@ -5327,7 +5341,7 @@ const SXOPEN = new Set((() => { try { return JSON.parse(localStorage.getItem("sx
 SXOPEN.delete("vols"); /* les vols s'ouvrent uniquement au clic */
 const sxSave = () => { try { localStorage.setItem("sxo", JSON.stringify([...SXOPEN])); } catch (e) { } };
 const sxHost = k => { const h = SXH[k], ok = ACC[ME.role] || []; if (k == "shr") return ok.includes("shift") && SHRR.includes(ME.role) ? "shift" : null; return h && ok.includes(h) && ok.includes(k) ? h : null; };
-V.shr = async () => { SHO = SHV; return await shiftRep(); };
+V.shr = async () => { if (!SHRD) SHO = SHV; return await shiftRep(); };
 /* ===== Thèmes d'occasion : planifiés dans la table occasions (Profil › 🎉 Occasions) ; actifs et maquette validée → appliqués du 1er au dernier jour ===== */
 const OCC_FLAG = '<svg viewBox="0 0 30 20" style="width:30px;height:20px;border-radius:3px;box-shadow:0 1px 3px #0006;flex:none"><rect width="30" height="20" fill="#00843d"/><rect width="30" height="3" fill="#c8102e"/><rect y="17" width="30" height="3" fill="#c8102e"/><path d="M9.6 9.2a5.4 5.4 0 0 0 10.8 0a6 4.6 0 0 1-10.8 0z" fill="#f5c518"/><path d="M15 6.3l.7 2.1h2.2l-1.8 1.3.7 2.1-1.8-1.3-1.8 1.3.7-2.1-1.8-1.3h2.2z" fill="#f5c518"/></svg>';
 const OCCPAL = { mauritanie: ["Mauritanie (vert, liserés rouges)", "#00843d", "#00843d", "linear-gradient(90deg,#006b33,#00843d 50%,#006b33)", "#c8102e"], nuit_or: ["Nuit et or", "#2b2459", "#b8860b", "linear-gradient(90deg,#3b2f6b,#b8860b)"], vert_aid: ["Vert de l’Aïd", "#1b7a4b", "#1b7a4b", "linear-gradient(90deg,#1b7a4b,#0f5132)"], vert_or: ["Vert et or", "#0f7a3d", "", "linear-gradient(90deg,#0f7a3d,#b8860b)"], bleu: ["Bleu", "#1e5aa8", "", "linear-gradient(90deg,#1e5aa8,#2f6fd0)"], bleu_ciel: ["Bleu ciel", "#1e40af", "", "linear-gradient(90deg,#2563eb,#1e40af)"], eau: ["Eau (bleu turquoise)", "#0b6e99", "", "linear-gradient(90deg,#1597c9,#0b6e99)"], orange: ["Orange", "#c2410c", "", "linear-gradient(90deg,#ea580c,#c2410c)"], violet: ["Violet", "#6d28d9", "", "linear-gradient(90deg,#7c3aed,#6d28d9)"], anniv: ["Anniversaire (bleus EPS)", "#1B4890", "#2358A8", "linear-gradient(100deg,#1B4890,#2F6FD0 48%,#38BDF8)", "#F5C518"], aviation: ["Aviation — ciel de fête", "#0B2A5B", "#1D5FBF", "linear-gradient(90deg,#0B2A5B,#1D5FBF 60%,#3BA4E8)", "#F2C14E"] };
