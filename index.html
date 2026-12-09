@@ -3771,13 +3771,18 @@ async function pushEtat() {
   return { ok: true, on: false, txt: "Désactivées sur cet appareil." };
 }
 async function ntInit() {
+  /* Capturer le clic avant les appels de démarrage (compteur et abonnement push). */
+  const qs = new URLSearchParams(location.search), qn = qs.get("n");
+  if (qn || qs.has("nt")) ntRecu({id:qn,lien:qs.get("p"),cle:qs.get("nt"),t:Date.now()});
+  else if (qs.has("p")) { try { history.replaceState(history.state,"",location.pathname + location.hash); } catch (_) {} }
+  if ("serviceWorker" in navigator && !NTMP) {
+    NTMP = true;
+    navigator.serviceWorker.addEventListener("message", e => { const d=e.data||{}; if(d.nav===undefined && !d.id) return; if(d.t) ntRecu({lien:d.nav,id:d.id,t:d.t,cle:d.cle}); else ntAttente(); });
+  }
+  ntAttente();
   await ntCount();
   sb.channel("notif").on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: "user_id=eq." + ME.id }, p => { NTU++; setB(); toast((p.new.titre || "Nouvelle notification")); }).subscribe();
   try { if (pushOK() && Notification.permission == "granted") await pushSub(); } catch (e) { }
-  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if ((e.data || {}).nav !== undefined || (e.data || {}).id) ntAttente(); });
-  const qn = new URLSearchParams(location.search).get("n"); if (qn) { try { const c = await caches.open("eps-nav"); await c.put("/__nav", new Response(JSON.stringify({ id: +qn, t: Date.now() }))); } catch (e) { } try { history.replaceState(null, "", location.pathname); } catch (e) { } }
-  setTimeout(ntAttente, 600);
-  if (location.search) history.replaceState(null, "", "/");
   try { if (pushOK() && Notification.permission == "default" && !localStorage.getItem("ntp")) { localStorage.setItem("ntp", "1"); setTimeout(() => toast("Activez les notifications push : ⚙️ Réglages → Notifications"), 2500); } } catch (e) { }
 }
 function mdOpen(h) { const f = $("#mf"); f.innerHTML = h; f.onsubmit = e => e.preventDefault(); $("#md").classList.add("on"); }
@@ -4620,7 +4625,8 @@ async function ntOuvrir(n) { if (!n) return; const r = String(n.ref || ""), L = 
     let m;
     if ((m = r.match(new RegExp("^(vol|dec):(" + UUIDR + ")")))) { if ((ACC[ME.role] || []).includes("vols") && NAV != "vols") await navGo("vols"); return ACT.volfiche({ dataset: { i: m[2] } }); }
     if (L && ok && NAV != L) await navGo(L);
-    if (L == "tach" && /^\d+$/.test(r)) return ACT.tfiche({ dataset: { i: r } });
+    if (L === "msg" && ok && (m = r.match(/^msg:(\d+):\d+$/))) { if (!MSGL.some(c=>String(c.id)===m[1])) await msgLoad(); if (MSGL.some(c=>String(c.id)===m[1])) return msgConv(m[1]); }
+    if (L == "tach" && /^\d+$/.test(r) && ok) return ACT.tfiche({ dataset: { i: r } });
     if ((m = r.match(/^cargo:(.+)$/))) { const { data: t } = await sb.from("taches").select("id").eq("modele", "cargo:" + m[1]).maybeSingle(); if (t) return ACT.tfiche({ dataset: { i: t.id } }); return; }
     if (/^cr:\d+$/.test(r)) return crOpen(+r.slice(3));
     if (/^rf:\d+$/.test(r)) return crOpen(+r.slice(3), "rapports_financiers");
@@ -4633,15 +4639,48 @@ async function ntOuvrir(n) { if (!n) return; const r = String(n.ref || ""), L = 
 async function ntRef(id) { try { const { data: n } = await sb.from("notifications").select("lien,ref").eq("id", id).maybeSingle(); if (n) await ntOuvrir(n); } catch (e) { } }
 /* toucher une notification système : le service worker dépose la demande ; l'application la lit au démarrage ou au retour au premier plan */
 /* une seule lecture à la fois ; attend la fin du démarrage ; ne perd jamais la demande (effacée seulement une fois traitée) */
-let NTA = null, NTF = 0;
-function ntAttente() { if (NTA) { NTA.then(() => setTimeout(ntAttente, 50)); return NTA; } NTA = ntAttente0().finally(() => { NTA = null; }); return NTA; }
-async function ntAttente0() { try { if (!("caches" in window)) return; const c = await caches.open("eps-nav"), r = await c.match("/__nav"); if (!r) return; const d = await r.clone().json().catch(() => null);
-    if (!d || Date.now() - (d.t || 0) > 30 * 60e3) { await c.delete("/__nav"); return; }
-    for (let k = 0; k < 100 && (!ME || !UID); k++) await new Promise(o => setTimeout(o, 200)); if (!ME) return;
-    await BOOT.catch(() => { }); await new Promise(o => setTimeout(o, 250));
-    const cle = (d.id || "") + ":" + d.t; if (cle == NTF) { await c.delete("/__nav"); return; } NTF = cle; await c.delete("/__nav");
-    if (d.id) { sb.from("notifications").update({ lu: true }).eq("id", d.id).then(() => ntCount(), () => { }); const { data: n } = await sb.from("notifications").select("lien,ref").eq("id", d.id).maybeSingle(); if (n) await ntOuvrir(n); else if (d.lien && P[d.lien]) await navGo(d.lien); }
-    else if (d.lien && P[d.lien]) await navGo(d.lien); } catch (e) { console.warn("notification", e); } }
+let NTA = null, NTF = "", NTP = null, NTMP = false, NTR = 0, NTWAIT = 0;
+const NTKEY = "eps_push_pending_v2", NTDONE = "eps_push_done_v2";
+function ntSafe(d) {
+  if (!d || !Number.isFinite(+d.t) || Date.now() - +d.t > 30*60e3) return null;
+  const id = /^\d+$/.test(String(d.id ?? "")) ? String(d.id) : "";
+  const lien = /^[a-z][a-z0-9_]{0,29}$/.test(String(d.lien ?? "")) ? String(d.lien) : "";
+  if (!id && !lien) return null;
+  const cle = /^[\w:-]{1,90}$/.test(String(d.cle || "")) ? String(d.cle) : id + ":" + d.t;
+  return {id,lien,cle,t:+d.t};
+}
+const ntRouteOk = l => !!l && ((ACC[ME.role] || []).includes(l) || ["msg","alertes"].includes(l)) && Object.hasOwn(P,l);
+function ntKeep(d) { NTP=d; try { if(d) sessionStorage.setItem(NTKEY,JSON.stringify(d)); else sessionStorage.removeItem(NTKEY); } catch (_) {} }
+function ntRecu(raw) { const d=ntSafe(raw); if(d&&(!NTP||d.t>=NTP.t)) {NTR=0;ntKeep(d);} return ntAttente(); }
+function ntAttente() { if (NTA) return NTA; NTA = ntAttente0().finally(() => { NTA = null; }); return NTA; }
+function ntRelance() { if(NTWAIT || NTR>=5) return; const ms=[350,750,1500,3000,6500][NTR++];NTWAIT=setTimeout(()=>{NTWAIT=0;ntAttente();},ms); }
+async function ntAttente0() {
+  if (!ME || !UID || !$("#mn")) return;
+  let c=null, cached=null, prev=null, done=NTF;
+  try { prev=ntSafe(JSON.parse(sessionStorage.getItem(NTKEY)||"null"));done=sessionStorage.getItem(NTDONE)||done; } catch (_) {}
+  try { if("caches" in window) { c=await caches.open("eps-nav"); const v=await c.match("/__nav"); if(v) cached=ntSafe(await v.json()); } } catch (_) {}
+  const d=[ntSafe(NTP),prev,cached].filter(Boolean).sort((a,b)=>b.t-a.t)[0];if(!d)return;
+  if(d.cle===done){if(NTP?.cle===d.cle)ntKeep(null);if(cached?.cle===d.cle&&c) {try{const x=await c.match("/__nav");if(ntSafe(x?await x.json():null)?.cle===d.cle)await c.delete("/__nav");}catch(_){}}return;}
+  ntKeep(d); const uid=UID;
+  try {
+    if(d.id) {
+      const {data:n,error}=await sb.from("notifications").select("lien,ref").eq("id",d.id).eq("user_id",uid).maybeSingle();
+      if(error||uid!==UID) return ntRelance();
+      if(!n) { if(ntRouteOk(d.lien)) await navGo(d.lien); else await ACT.nthist(); }
+      else { await ntOuvrir(n); if(uid!==UID)return ntRelance(); sb.from("notifications").update({lu:true}).eq("id",d.id).eq("user_id",uid).then(()=>ntCount(),()=>{}); }
+    } else if(ntRouteOk(d.lien)) { if(NAV!==d.lien) await navGo(d.lien); }
+    else await ACT.nthist();
+  } catch(e) { console.warn("notification",e);return ntRelance(); }
+  NTF=d.cle;NTR=0;
+  try {sessionStorage.setItem(NTDONE,d.cle);}catch(_){}
+  if(NTP?.cle===d.cle)ntKeep(null);
+  try {
+    const u=new URL(location.href), q=u.searchParams;
+    if(q.has("n")||q.has("nt")) { for(const k of ["p","n","nt"])q.delete(k);history.replaceState(history.state,"",u.pathname+u.search+u.hash); }
+  } catch (_) {}
+  if(cached?.cle===d.cle&&c) {try{const x=await c.match("/__nav");if(ntSafe(x?await x.json():null)?.cle===d.cle)await c.delete("/__nav");}catch(_){}}
+  if(NTP && NTP.cle!==d.cle) setTimeout(ntAttente,0);
+}
 addEventListener("focus", () => setTimeout(ntAttente, 150)); addEventListener("pageshow", () => setTimeout(ntAttente, 150));
 addEventListener("visibilitychange", () => { if (document.visibilityState == "visible") setTimeout(ntAttente, 150); });
 function ntDemande() {
@@ -7784,7 +7823,7 @@ document.addEventListener("click", async e => {
 new MutationObserver(insBtn).observe(document.body, { childList: true, subtree: true });
 /* mise à jour : vérifiée au démarrage, au retour dans l'app et toutes les 10 min ; rechargement immédiat sauf si une fenêtre de saisie est ouverte */
 if ("serviceWorker" in navigator) { const hadSW = !!navigator.serviceWorker.controller; let rl = false, REG = null;
-  const maj = () => { if (rl) return; if ($("#md") && $("#md").classList.contains("on")) { if (!$("#majbar")) { const d = document.createElement("div"); d.id = "majbar"; d.style.cssText = "position:fixed;left:12px;right:12px;bottom:14px;z-index:9999;background:#2358A8;color:#fff;border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;justify-content:space-between;box-shadow:0 6px 20px #0005"; d.innerHTML = '<span>Nouvelle version disponible</span><button type="button" class="btn" style="background:#fff;color:#2358A8">Mettre à jour</button>'; d.querySelector("button").onclick = () => { rl = true; location.reload(); }; document.body.appendChild(d); } return; } rl = true; location.reload(); };
+  const maj = () => { if (rl || NTP || NTA || new URLSearchParams(location.search).has("n")) return; if ($("#md") && $("#md").classList.contains("on")) { if (!$("#majbar")) { const d = document.createElement("div"); d.id = "majbar"; d.style.cssText = "position:fixed;left:12px;right:12px;bottom:14px;z-index:9999;background:#2358A8;color:#fff;border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;justify-content:space-between;box-shadow:0 6px 20px #0005"; d.innerHTML = '<span>Nouvelle version disponible</span><button type="button" class="btn" style="background:#fff;color:#2358A8">Mettre à jour</button>'; d.querySelector("button").onclick = () => { rl = true; location.reload(); }; document.body.appendChild(d); } return; } rl = true; location.reload(); };
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadSW) maj(); });
   navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).then(r => { REG = r; r.update(); }).catch(() => { });
   const chk = () => { if (REG) REG.update().catch(() => { }); };
