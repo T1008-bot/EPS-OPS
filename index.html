@@ -760,15 +760,55 @@ async function shmValidate(same) {
       else tab.location.replace(shmParams(data.interne,h.s,h.en));
     }
     if(SHM===h && $("#md").classList.contains("on")) {
-      await shmModal(h.j);
-      if(SHM?.j===h.j && SHM.final && SHM.jotform && shmDiff(SHM.final,SHM.jotform) && $("#shmPrompt")) {
-        shmPrompt("Voulez-vous modifier le formulaire Jotform ? Certaines valeurs diffèrent du rapport interne validé.", '<button type="button" class="btn" data-a="shmlater">Plus tard</button> <button type="button" class="btn p" data-a="shmjot">Aller vers Jotform</button>');
-      }
+      await shmCloture(h.j, !!(jf && shmDiff(data.interne,jf)));
     }
   } catch(e) {
     if(tab) tab.close();
     toast("Validation impossible : "+e.message);
   } finally { h.saving=false; }
+}
+const shmConsultable = () => SHRR.includes(ME.role) && accSite(["shift"]).includes("shift");
+async function shmCloture(j, proposer = false) {
+  if (!shrDate(j) || !shmConsultable()) return toast("Rapport inaccessible");
+  const {data,error}=await sb.rpc("rapport_manutention",{p_jour:j});
+  if (error || !data) return toast("Détails du rapport indisponibles");
+  const horaire = value => value ? E(dt(value)) : "En attente";
+  const jf = shmFromJotform(data.jotform);
+  mdOpen('<div class="row"><h2>Détails de la clôture</h2><button type="button" class="btn" id="no">Fermer</button></div>'
+    +'<p>Rapport du shift du '+E(shmPeriod(j))+'</p>'
+    +'<div class="li"><b>Rapport interne</b><span>'+horaire(data.valide_le)+'</span></div>'
+    +'<div class="li"><b>Soumission Jotform</b><span>'+horaire(data.jotform_le)+'</span></div>'
+    +'<div class="row" style="justify-content:flex-start;gap:6px;margin-top:12px">'
+    +(data.interne ? '<button type="button" class="btn p" data-a="shmread" data-j="'+E(j)+'">Consulter le rapport</button>'
+      : (data.soumission ? '<button type="button" class="btn" data-a="rapo" data-s="'+E(data.soumission)+'">Consulter Jotform</button> ' : '')
+        +(!VUE ? '<button type="button" class="btn p" data-a="shmpending" data-j="'+E(j)+'">Compléter le rapport interne</button>' : ''))
+    +(data.interne && !VUE && (!jf || shmDiff(data.interne,jf))
+      ? ' <a class="btn" target="_blank" rel="noopener" href="'+E(shmParams(data.interne,shmDay(j),new Date(+shmDay(j)+24*H)))+'">'+(jf?'Mettre à jour Jotform':'Aller vers Jotform')+'</a>' : '')
+    +'</div><div id="shmPrompt" class="card" hidden></div>');
+  if(proposer) shmPrompt("Voulez-vous modifier le formulaire Jotform ? Certaines valeurs diffèrent du rapport interne validé.", '<button type="button" class="btn" data-a="shmlater">Plus tard</button> <a class="btn p" target="_blank" rel="noopener" href="'+E(shmParams(data.interne,shmDay(j),new Date(+shmDay(j)+24*H)))+'">Aller vers Jotform</a>');
+  $("#no").onclick=mdClose;
+}
+function shmDocument(j, data) {
+  const value = k => E(data[k] ?? "—");
+  const rows = fields => fields.map(([k,l])=>'<div style="padding:5px 0;break-inside:avoid"><b>'+E(l)+'</b><div style="white-space:pre-wrap;overflow-wrap:anywhere">'+value(k)+'</div></div>').join("");
+  const cell = value => '<td style="padding:6px;text-align:right">'+E(value ?? "—")+'</td>';
+  const line = (dir,label) => '<tr><th scope="row">'+label+'</th>'+SHM_MET.map(([k])=>cell(data[dir+k])).join("")+'</tr>';
+  return '<article id="shmDocument" style="background:#fff;color:#13294f;padding:16px;font:14px/1.45 system-ui,sans-serif">'
+    +'<header style="break-inside:avoid"><b>EPS OPS · MANUTENTION</b><h2>Rapport du shift du '+E(shmPeriod(j))+'</h2><p>Aéroport de Nouakchott–Oumtounsy · 08 h → 08 h</p></header>'
+    +'<h3>Vacation et encadrement</h3>'+rows(SHM_STAFF)
+    +'<h3>Bilan de la vacation</h3><div style="overflow-x:auto"><table style="width:100%;font-size:12px"><thead><tr><th scope="col">Sens</th>'+SHM_MET.map(([,l])=>'<th scope="col">'+E(l)+'</th>').join("")+'</tr></thead><tbody>'
+    +line("A","Arrivées")+line("D","Départs")+'<tr><th scope="row">Total</th>'+SHM_MET.map(([k])=>cell(shmSum([{v:data["A"+k]},{v:data["D"+k]}],"v"))).join("")+'</tr></tbody></table></div>'
+    +rows([["freight","Tonnage fret (kg)"],["bilanNote","Observation sur les opérations"]])
+    +'<h3>Observations</h3>'+rows(SHM_OBS)+'</article>';
+}
+async function shmReadFinal(j) {
+  if (!shrDate(j) || !shmConsultable()) return toast("Rapport inaccessible");
+  const {data,error}=await sb.rpc("rapport_manutention",{p_jour:j});
+  if (error || !data?.interne) return toast("Rapport interne validé indisponible");
+  mdOpen('<div class="row"><button type="button" class="btn" data-a="shmclos" data-j="'+E(j)+'">← Détails de la clôture</button><button type="button" class="btn" id="no">Fermer</button></div>'
+    +shmDocument(j,data.interne)
+    +'<div class="row" style="justify-content:flex-end;margin:16px 0 0"><button type="button" class="btn p" data-a="shmpdf" data-j="'+E(j)+'">Télécharger le PDF</button></div>');
+  $("#no").onclick=mdClose;
 }
 function shmModal(j) {
   if(!shrDate(j) || !SHRR.includes(ME.role) || !accSite(["shift"]).includes("shift")) return toast("Rapport inaccessible pour ce site ou ce profil");
@@ -2198,6 +2238,7 @@ async function tRapport(t) { if (t.rapport_sub) { const { data: r } = await sb.f
   if (["shift_ops","shift_nettoyage"].includes(au)) return null; /* Ne pas attribuer le rapport d’une autre vacation à partir de l’heure de réception. */
   const { data } = await sb.from("rapports_staff").select("pdf_url,recu_le,envoye_le").eq("categorie", au).gte("recu_le", iso(j0)).lt("recu_le", iso(j0 + 24 * 36e5)).order("recu_le").limit(1); const r = (data || [])[0]; return r ? { le: r.envoye_le || r.recu_le, pdf: r.pdf_url } : null; }
 async function tVoir(id) { const { data: t } = await sb.from("taches").select("*").eq("id", id).maybeSingle(); if (!t) return toast("Tâche introuvable");
+  if (t.modele === "rapport_shift" && t.statut === "fait" && shmConsultable()) return shmCloture(t.jour);
   const [{ data: N }, { data: RM }, { data: PJ }, rp, { data: ETP }] = await Promise.all([sb.from("taches_notes").select("*").eq("tache_id", id).order("created_at"), sb.from("taches_remontees").select("*").eq("tache_id", id).order("created_at"), sb.from("taches_pj").select("*").eq("tache_id", id).order("created_at"), tRapport(t).catch(() => null), sb.from("taches_etapes").select("*").eq("tache_id", id).order("le")]);
   let U = {}; if ((PJ || []).length) { const { data } = await TPJ().createSignedUrls(PJ.map(p => p.chemin), 3600); (data || []).forEach(x => U[x.path] = x.signedUrl); }
   const fin = t.cloture_le || t.fait_le || t.maj_le, ec = t.echeance ? new Date(t.echeance).getTime() : null, ret = fin && ec ? Math.round((new Date(fin).getTime() - ec) / 60000) : null;
@@ -2270,7 +2311,7 @@ V.tach = async (tb) => { const TBL = !!tb; await BOOT; await apLoad().catch(() =
   const sb2 = (v, l) => `<button class="btn ${TSV == v ? "p" : ""}" data-a="tsv" data-v="${v}">${l}</button>`;
   const all = TK.filter(t => t.jour == sel && !VOLM(t) && t.statut != "annule" && vis(t) && (!mine || !svOf(t) || svOf(t) == mine)), fait = all.filter(t => t.statut == "fait").length;
   const row = t => { const ec = t.echeance ? new Date(t.echeance).getTime() : null, late = t.statut != "fait" && t.statut != "annule" && ec && ec < now, titre = ["rapport_shift","n_rapport_shift"].includes(t.modele) && shrDate(t.jour) ? "Rapport du shift du " + shmPeriod(t.jour) : t.titre;
-    return `<div class="tkr"><b class="lk" data-a="tfiche" data-i="${t.id}" style="display:block">${E(titre)}${tstB(t)}</b><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span class="m" style="font-size:14px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.heure ? "⏰ " + E(t.heure) : ""}${t.heure && (t.cible || t.assigne_nom) ? " · " : ""}<b style="color:var(--t)">${E(String(t.cible || t.assigne_nom || "").replace(/^Nettoyage\s+(\S+)$/, "$1 · Nett").replace(/^Manutention\s+(\S+)$/, "$1 · Manut"))}</b></span><span style="display:flex;gap:4px;align-items:center;flex-shrink:0">${/^⚠ Empêchement/.test(t.commentaire || "") && t.statut != "fait" ? '<span class="bd warn">Empêchement</span>' : ""}${late ? `<span class="bd bad">${TS[t.statut]} · en retard</span>` : `<span class="bd ${TB[t.statut]}">${TS[t.statut]}</span>`}<button class="btn ${t.statut == "fait" || t.statut == "annule" ? "" : "p"}" data-a="tfiche" data-i="${t.id}" style="padding:4px 10px;font-size:13px;min-height:0">Ouvrir</button></span></div></div>`; };
+    return `<div class="tkr"><b class="lk" data-a="tfiche" data-i="${t.id}" style="display:block">${E(titre)}${tstB(t)}</b><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span class="m" style="font-size:14px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.heure ? "⏰ " + E(t.heure) : ""}${t.heure && (t.cible || t.assigne_nom) ? " · " : ""}<b style="color:var(--t)">${E(String(t.cible || t.assigne_nom || "").replace(/^Nettoyage\s+(\S+)$/, "$1 · Nett").replace(/^Manutention\s+(\S+)$/, "$1 · Manut"))}</b></span><span style="display:flex;gap:4px;align-items:center;flex-shrink:0">${/^⚠ Empêchement/.test(t.commentaire || "") && t.statut != "fait" ? '<span class="bd warn">Empêchement</span>' : ""}${late ? `<span class="bd bad">${TS[t.statut]} · en retard</span>` : `<span class="bd ${TB[t.statut]}">${TS[t.statut]}</span>`}<button class="btn ${t.statut == "fait" || t.statut == "annule" ? "" : "p"}" data-a="tfiche" data-i="${t.id}" style="padding:4px 10px;font-size:13px;min-height:0">${t.modele === "rapport_shift" && t.statut === "fait" ? "Voir" : "Ouvrir"}</button></span></div></div>`; };
   const fixe = SVN.includes(ME.role) ? "N" : SVM.includes(ME.role) ? "M" : "", fsv = fixe || TSV;
   const flight = v => { const mine = fsv;
     const A = v.sens == "A", ref = new Date(v.heure_reelle || v.heure_estimee || v.heure_prevue), it = [];
@@ -3189,9 +3230,22 @@ const ACT = {
     if (count) return toast(count + " remontée(s) déjà enregistrée(s) : utilisez « Clôturer »");
     if (!confirm("Confirmer : rien à signaler pendant ce shift (RAS) ?")) return; const pos = await tPos(); const { error } = await sb.rpc("tache_cloturer", { p_id: id, p_texte: "RAS — rien à signaler", p_lieu: null, p_lat: pos?.lat ?? null, p_lon: pos?.lon ?? null, p_ras: true }); toast(error ? "Refusé : " + error.message : "RAS enregistré"); mdClose(); draw(); },
   tvoir(b) { tVoir(+b.dataset.i); },
+  shmclos(b) { return shmCloture(b.dataset.j); },
+  shmread(b) { return shmReadFinal(b.dataset.j); },
+  shmpending(b) { return shmModal(b.dataset.j); },
+  async shmpdf(b) {
+    const doc=$("#shmDocument"); if (!doc || b.disabled) return;
+    const copy=doc.cloneNode(true); copy.style.minWidth="600px";
+    b.disabled=true;
+    try { await pdfLivrer(await h2pBlob(copy), "Rapport-shift-Manutention-"+b.dataset.j+".pdf", false); }
+    catch(e) { toast("PDF indisponible : "+e.message); }
+    finally { b.disabled=false; }
+  },
   async tfiche(b) {
     const id = +b.dataset.i, { data: t } = await sb.from("taches").select("*").eq("id", id).single();
-    if (!t) return toast("Tâche introuvable"); TKX[id] = t; if (t.speciale) return tsOuvrir(t);
+    if (!t) return toast("Tâche introuvable"); TKX[id] = t;
+    if (t.modele === "rapport_shift" && t.statut === "fait" && shmConsultable()) return shmCloture(t.jour);
+    if (t.speciale) return tsOuvrir(t);
     const [{ data: N }, { data: PJ }, { data: HD }] = await Promise.all([sb.from("taches_notes").select("*").eq("tache_id", id).order("created_at"), sb.from("taches_pj").select("phase").eq("tache_id", id), sb.from("signalements").select("id,ref,bdm,statut,objet").eq("tache_id", id).then(x => x, () => ({ data: [] }))]);
     if (!t.vu_le && t.cree_par != UID && t.statut != "fait") sb.rpc("tache_vu", { p_id: id }).then(() => { }, () => { });
     const ec = t.echeance ? new Date(t.echeance).getTime() : null, fin = t.cloture_le || t.fait_le, rp = t.statut == "fait" ? await tRapport(t).catch(() => null) : null, dh = d => `${dmy(d)} à ${hm(new Date(d))}`;
@@ -3347,7 +3401,7 @@ ${fcard}${acard}${mcard}
         mdClose(); toast(`${k} enregistré pour ${v.numero}`); await draw(); ACT.volfiche({ dataset: { i: v.id } }); } catch (e) { bt.disabled = false; bt.textContent = "Enregistrer"; toast("Refusé : " + (e.message || e)); } }; },
   async msgph(b) { const { data } = await sb.storage.from("messages-vol").createSignedUrl(b.dataset.c, 3600); if (!data) return toast("Photo indisponible"); mdOpen(`<div class="row"><h2>📷 Capture du message</h2><button type="button" class="btn" id="no">✕</button></div><img src="${data.signedUrl}" alt="" style="width:100%;border-radius:8px">`); $("#no").onclick = mdClose; },
   tshiftrep(b) { const { j, sv } = b.dataset; if (!shrDate(j)) return;
-    if (sv === "M") return shmModal(j);
+    if (sv === "M") return TK.some(t=>t.modele==="rapport_shift" && t.jour===j && t.statut==="fait") ? shmCloture(j) : shmModal(j);
     if (sv === "N" && [...TK, ...Object.values(TKX)].some(t => t.jour === j && t.modele === "n_rapport_shift" && t.statut !== "annule") && !SVM.includes(ME.role)) return shrCleanOpen(j);
   },
   shmsave() { shmSave(true); },
@@ -4435,15 +4489,17 @@ let RPS = null, RPC = null, RPT = "", RPJ = 7;
 const rapSvcs = () => EQOPS.includes(ME.role) || ME.role == "superviseur_principal" || ME.matricule == "1101" || !svcRole() ? ["M", "N"] : [svcRole()];
 V.rap = async () => { const SV = rapSvcs(); if (!SV.includes(RPS)) RPS = SV[0]; const C = RAPC[RPS], since = new Date(Date.now() - RPJ * 864e5).toISOString(), jt = Object.fromEntries(C.flatMap(c => c[3]).map(x => [x[0], x[1]]));
   const jf = C.flatMap(c => c[3].map(x => x[0])).filter(k => !["fau", "sigM", "sigN", "ir", "int", "cr"].includes(k)), sk = jf.filter(k => ["nettoyage", "bagages"].includes(k)), ck = jf.filter(k => !sk.includes(k));
-  const [r1, r2, fa, sg, ir, iv, cr] = await Promise.all([ck.length ? sb.from("rapports_staff").select("submission_id,categorie,service,recu_le,envoye_le,numero_vol,pdf_url").in("categorie", ck).gte("recu_le", since).order("recu_le", { ascending: false }).limit(800) : { data: [] },
+  const [r1, r2, fa, sg, ir, iv, cr, rmi] = await Promise.all([ck.length ? sb.from("rapports_staff").select("submission_id,categorie,service,recu_le,envoye_le,numero_vol,pdf_url").in("categorie", ck).gte("recu_le", since).order("recu_le", { ascending: false }).limit(800) : { data: [] },
     sk.length ? sb.from("rapports_staff").select("submission_id,categorie,service,recu_le,envoye_le,numero_vol,pdf_url").is("categorie", null).in("service", sk).gte("recu_le", since).order("recu_le", { ascending: false }).limit(400) : { data: [] },
     jt.fau ? sb.from("fauteuils_situations").select("id,jour,saisi_le,saisi_nom,en_service,total,observation").gte("saisi_le", since).order("saisi_le", { ascending: false }) : { data: [] },
     jt.sigM || jt.sigN ? sb.from("signalements").select("id,ref,objet,categorie,statut,created_at,domaine,cree_nom").eq("domaine", RPS).gte("created_at", since).order("created_at", { ascending: false }) : { data: [] },
     jt.ir ? sb.from("ir_archives").select("id,numero,titre,date_rapport,created_at").eq("retire", false).gte("created_at", since).order("created_at", { ascending: false }) : { data: [] },
     jt.int ? sb.from("interventions").select("id,type,statut,date_realisee,created_at,compte_rendu,auteur_nom,equipements(designation,code)").gte("created_at", since).order("created_at", { ascending: false }) : { data: [] },
-    CR_ROLES.includes(ME.role) ? sb.from("comptes_rendus").select("id,type,titre,debut,cree_le").gte("cree_le", since).order("cree_le", { ascending: false }) : { data: [] }]);
+    CR_ROLES.includes(ME.role) ? sb.from("comptes_rendus").select("id,type,titre,debut,cree_le").gte("cree_le", since).order("cree_le", { ascending: false }) : { data: [] },
+    jt.shift_ops && shmConsultable() ? sb.rpc("rapports_manutention_valides",{p_depuis:ymd(new Date(since))}) : { data: [] }]);
   const IT = [...(r1.data || []), ...(r2.data || [])].map(r => { const k = r.categorie || r.service; return { k, t: (jt[k] || k) + (r.numero_vol ? " — " + r.numero_vol : ""), d: r.envoye_le || r.recu_le, a: `data-a="rapo" data-s="${E(r.submission_id)}"`, b: "PDF" }; })
-    .concat((fa.data || []).map(f => ({ k: "fau", t: "Situation des fauteuils", d: f.saisi_le, x: `${f.en_service ?? "?"} en service / ${f.total ?? "?"}${f.observation ? " · NB : " + f.observation : ""} · ${f.saisi_nom || ""}`, a: `data-p="fau"`, b: "Voir" })),
+    .concat((rmi.data || []).map(r => ({ k:"shift_ops", t:"Rapport interne · "+shmPeriod(r.jour), d:shmDay(r.jour).toISOString(), x:"Validé le "+dt(r.valide_le), a:`data-a="shmclos" data-j="${E(r.jour)}"`, b:"Voir" })),
+      (fa.data || []).map(f => ({ k: "fau", t: "Situation des fauteuils", d: f.saisi_le, x: `${f.en_service ?? "?"} en service / ${f.total ?? "?"}${f.observation ? " · NB : " + f.observation : ""} · ${f.saisi_nom || ""}`, a: `data-p="fau"`, b: "Voir" })),
       (sg.data || []).map(g => ({ k: RPS == "M" ? "sigM" : "sigN", t: g.objet, d: g.created_at, x: `${g.ref || ""} · ${g.categorie || ""} · ${g.cree_nom || ""}`, a: `data-a="sigo" data-i="${g.id}"`, b: "Ouvrir" })),
       (ir.data || []).map(r => ({ k: "ir", t: "IR " + (r.numero || "") + " — " + (r.titre || ""), d: r.date_rapport || r.created_at, a: `data-p="ir"`, b: "Ouvrir" })),
       (cr.data || []).map(c => ({ k: "cr", t: c.titre, d: c.cree_le, x: CRT[c.type]?.[0] || c.type, a: `data-a="cropen" data-i="${c.id}"`, b: "Ouvrir" })),
@@ -5013,7 +5069,7 @@ async function h2pBlob(el, opt) { await h2pLoad(); const ov = document.createEle
   try { return await window.html2pdf().set(Object.assign({ margin: [10, 10, 10, 10], image: { type: "jpeg", quality: 0.95 }, html2canvas: { scale: 2, backgroundColor: "#fff", useCORS: true, scrollX: 0, scrollY: 0, windowWidth: 800 }, jsPDF: { unit: "mm", format: "a4" }, pagebreak: { mode: ["css", "legacy"] } }, opt || {})).from(el).outputPdf("blob"); }
   finally { ov.remove(); } }
 /* remise du PDF : partage du fichier si le téléphone le permet, sinon téléchargement */
-async function pdfLivrer(blob, nom) { try { const f = new File([blob], nom, { type: "application/pdf" }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: nom }); return; } } catch (e) { if (e && e.name == "AbortError") return; }
+async function pdfLivrer(blob, nom, partager = true) { try { const f = new File([blob], nom, { type: "application/pdf" }); if (partager && navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: nom }); return; } } catch (e) { if (e && e.name == "AbortError") return; }
   const u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = nom; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 120000); toast("PDF prêt : " + nom); }
 /* ===== Rapport Opération Wheelchairs : PSM (déclarés) + cartes d'embarquement lues par l'IA (réels), brouillon, PDF A/B, Jotform pré-rempli ===== */
 const WCH_FORM = "https://form.jotform.com/263407095231554", WCAT = { R: "WCHR", S: "WCHS", C: "WCHC" };
