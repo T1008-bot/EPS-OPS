@@ -2376,6 +2376,10 @@ function sgUrgence(c, zone) { const lie = sgVolLie(zone, [SGN.t, c.description, 
   if (!co && !["haute", "urgente"].includes(pr)) return "";
   const t = (co.split(/[.;:,\n]/)[0] || "").replace(/^(risque de|risques? :?|cela (peut|pourrait) (entraîner|provoquer|causer))\s*/i, "").trim(); const k = t.length > 60 ? t.slice(0, 60).replace(/\s+\S*$/, "") + "…" : t;
   return k ? "Urgent : " + k.charAt(0).toLowerCase() + k.slice(1) : "Urgent"; }
+const SG_PDA = ["PDA Ismail", "PDA Rama", "PDA Aly"];
+const sgPdaVisible = (dest, cat) => dest === "externe" && cat === "Nettoyage";
+const sgPdaMessage = (s, message) => SG_PDA.includes(s.sous_categorie) && sgPdaVisible("externe", s.categorie)
+  ? message + "\nAppareil destinataire : " + s.sous_categorie : message;
 function sgEtape2(c) {
   const g = k => String(c[k] || "").trim(), cat = SG_CAT.includes(g("categorie")) ? g("categorie") : "", Z = SGZ || { g: [], l: [] };
   const det = sgDetect([g("zone"), SGN.t].join(" ")); SGN.d = SGN.d || (cat && SG_EXT.some(x => x[0] == cat) ? "externe" : cat ? "interne" : "");
@@ -2391,6 +2395,7 @@ function sgEtape2(c) {
 <div class="card" style="margin:6px 0;padding:10px"><b>🏷 Classement</b>
 <div class="row" style="gap:6px;margin-top:6px"><button type="button" class="btn ${SGN.d == "interne" ? "p" : ""}" data-sd="interne" style="flex:1">🏢 Interne (EPS)</button><button type="button" class="btn ${SGN.d == "externe" ? "p" : ""}" data-sd="externe" style="flex:1">🎫 Help Desk</button></div>
 <label>Catégorie</label><select id="s2c"><option value="">— Catégorie —</option>${opt(SG_CATL.map(x => [x[0], x[1]]), cat)}</select>
+<div id="s2pdaw" hidden><label for="s2pda">Appareil destinataire</label><select id="s2pda"><option value="">— Choisir un PDA —</option>${opt(SG_PDA.map(p => [p, p]), "")}</select></div>
 <div id="s2eqw" style="display:${cat == "Technique" ? "" : "none"}"><label>Équipement concerné</label><select id="s2eq"><option value="">—</option>${opt(EQC.map(e => [e.id, e.code + " — " + e.designation]), "")}</select></div>
 <div id="s2prw" style="display:${SGN.d == "externe" ? "none" : ""}"><label>Urgence</label><select id="s2pr">${opt([["urgente", "Très haute — intervention sous 5 min"], ["haute", "Haute — sous 15 min"], ["normale", "Moyenne"], ["basse", "Basse"]], sgVolProche() && !["haute", "urgente"].includes(V.pr) ? "haute" : V.pr)}</select></div></div>
 <label>Urgence en quelques mots (ajoutée au message Help Desk ; vide si non urgent)</label><textarea id="s2u" data-novx="1" rows="1" placeholder="Ex. : Urgent : passagers présents · Urgent : toilettes inutilisables">${E(sgUrgence(c, det.zone))}</textarea>
@@ -2410,17 +2415,20 @@ ${tstCase("s2t")}<div class="row" style="justify-content:flex-end;gap:6px"><butt
   const urg = () => { const u = $("#s2u"); if (u && !u.dataset.m) u.value = sgUrgence(c, $("#s2z").value); }; $("#s2u").oninput = () => { $("#s2u").dataset.m = 1; };
   $("#s2z").onchange = () => { const z = $("#s2z").value; urg(); $("#s2l").innerHTML = `<option value="">— Lieu précis —</option>` + lieuxDe(z).map(x => `<option value="${E(x.code)}">${E(x.libelle)}</option>`).join(""); };
   $("#s2l").onchange = () => { const l = Z.l.find(x => x.code == $("#s2l").value); if (l && !$("#s2z").value) $("#s2z").value = l.zones[0]; };
-  $("#mf").querySelectorAll("[data-sd]").forEach(b => b.onclick = () => { SGN.d = b.dataset.sd; SGN.canal = SGN.d == "externe" ? "helpdesk" : "interne"; $("#mf").querySelectorAll("[data-sd]").forEach(x => x.classList.toggle("p", x === b)); $("#s2prw").style.display = SGN.d == "externe" ? "none" : ""; });
+  const pdaDraw = () => { $("#s2pdaw").hidden = !sgPdaVisible(SGN.d, $("#s2c").value); }; pdaDraw();
+  $("#mf").querySelectorAll("[data-sd]").forEach(b => b.onclick = () => { SGN.d = b.dataset.sd; SGN.canal = SGN.d == "externe" ? "helpdesk" : "interne"; $("#mf").querySelectorAll("[data-sd]").forEach(x => x.classList.toggle("p", x === b)); $("#s2prw").style.display = SGN.d == "externe" ? "none" : ""; pdaDraw(); });
   SGAS = { eq: "", p: SG_TECH.includes(cat) ? ["rt"] : [] }; if ($("#s2asw")) { sgAsDraw(); $("#s2ae").onchange = () => { SGAS.eq = $("#s2ae").value; sgAsDraw(); }; $("#s2aq").oninput = sgAsList; $("#s2ach").onclick = e => { const x = e.target.closest("[data-x]"); if (x) { SGAS.p = SGAS.p.filter(v => v != x.dataset.x); sgAsDraw(); } if (e.target.closest(".asadd")) { $("#s2apk").hidden = !$("#s2apk").hidden; sgAsDraw(); if (!$("#s2apk").hidden) $("#s2aq").focus(); } }; $("#s2als").onchange = e => { const v = e.target.dataset.v; if (!v) return; SGAS.p = e.target.checked ? [...SGAS.p, v] : SGAS.p.filter(x => x != v); sgAsDraw(1); }; }
   sgDest().then(() => { if ($("#s2asw")) sgAsDraw(); });
-  $("#s2c").onchange = () => { const v = $("#s2c").value; if ($("#s2asw")) { if (SG_TECH.includes(v) && !SGAS.p.length) SGAS.p = ["rt"]; sgAsDraw(); } $("#s2eqw").style.display = v == "Technique" ? "" : "none"; if (v && !SGN.canal) { SGN.d = SG_EXT.some(x => x[0] == v) ? "externe" : "interne"; $("#mf").querySelectorAll("[data-sd]").forEach(x => x.classList.toggle("p", x.dataset.sd == SGN.d)); $("#s2prw").style.display = SGN.d == "externe" ? "none" : ""; } };
+  $("#s2c").onchange = () => { const v = $("#s2c").value; if ($("#s2asw")) { if (SG_TECH.includes(v) && !SGAS.p.length) SGAS.p = ["rt"]; sgAsDraw(); } $("#s2eqw").style.display = v == "Technique" ? "" : "none"; if (v && !SGN.canal) { SGN.d = SG_EXT.some(x => x[0] == v) ? "externe" : "interne"; $("#mf").querySelectorAll("[data-sd]").forEach(x => x.classList.toggle("p", x.dataset.sd == SGN.d)); $("#s2prw").style.display = SGN.d == "externe" ? "none" : ""; } pdaDraw(); };
   $("#s2b").onclick = () => sgEtape1();
   $("#s2ok").onclick = async () => { const de = $("#s2d").value.trim(); if (!de) return toast("Décrivez le problème");
     const zg = Z.g.find(x => x.code == $("#s2z").value), li = Z.l.find(x => x.code == $("#s2l").value), pre = $("#s2p").value.trim(), zone = [zg && zg.libelle, li && li.libelle, pre].filter(Boolean).filter((x, i, a) => a.indexOf(x) == i).join(" — ");
     const ca = $("#s2c").value || (SGN.d == "externe" ? "Autre (externe)" : "Problème / anomalie"), dest = SGN.d || (SG_EXT.some(x => x[0] == ca) ? "externe" : "interne"), cl = $("#s2cl").value, eq = $("#s2eq") ? $("#s2eq").value : "";
+    const pda = sgPdaVisible(dest, ca) ? $("#s2pda").value : "";
+    if (pda && !SG_PDA.includes(pda)) return toast("Choisissez un appareil dans la liste");
     const pr = dest == "externe" ? (sgVolProche() ? "haute" : "normale") : $("#s2pr").value;
     const b = $("#s2ok"); b.disabled = true; b.textContent = "Enregistrement…";
-    const { data, error } = await sb.from("signalements").insert({ ...(SGN && SGN.tache_id ? { tache_id: SGN.tache_id } : {}), canal: dest == "externe" ? "helpdesk" : "interne", test: !!($("#s2t") && $("#s2t").checked), objet: ($("#s2o").value.trim() || de.slice(0, 80)), zone: zone || null, categorie: ca, sous_categorie: null, priorite: pr, urgence: $("#s2u").value.trim() || null, description: de, consequences: $("#s2co").value.trim() || null, mesures: $("#s2m").value.trim() || null, intervention_demandee: $("#s2i").value.trim() || null, constat_le: cl ? fromL(cl) : null, constat_auteur: $("#s2ca").value.trim() || null, constat_source: $("#s2so").value.trim() || null, equipement_id: eq ? +eq : null,
+    const { data, error } = await sb.from("signalements").insert({ ...(SGN && SGN.tache_id ? { tache_id: SGN.tache_id } : {}), canal: dest == "externe" ? "helpdesk" : "interne", test: !!($("#s2t") && $("#s2t").checked), objet: ($("#s2o").value.trim() || de.slice(0, 80)), zone: zone || null, categorie: ca, sous_categorie: pda || null, priorite: pr, urgence: $("#s2u").value.trim() || null, description: de, consequences: $("#s2co").value.trim() || null, mesures: $("#s2m").value.trim() || null, intervention_demandee: $("#s2i").value.trim() || null, constat_le: cl ? fromL(cl) : null, constat_auteur: $("#s2ca").value.trim() || null, constat_source: $("#s2so").value.trim() || null, equipement_id: eq ? +eq : null,
       ...(ca == "Technique" ? { assigne_role: "responsable_technique" } : ME.role == "responsable_technique" ? { assigne_role: "direction" } : {}), ...(SG_EQ.includes(ca) ? { assigne_role: "equipe_service", equipe_garde: garde(shiftStart(cl ? new Date(fromL(cl)) : new Date())) } : {}), ...sgAsVal(cl) }).select("id,ref").single();
     if (error) { b.disabled = false; b.textContent = "✓ Enregistrer le signalement"; return toast("Refusé : " + error.message); }
     sb.from("signalements").select("id,domaine,objet,categorie,description").eq("id", data.id).then(r => domIA("signalements", r.data));
@@ -2543,7 +2551,7 @@ const sgMsgNet = s => sgNet(s) || /nettoy|d[ée]chet|propret|\bsale|ordure|poube
 function sigMsg(s) { return `${s.urgence ? "⚠️ " + s.urgence + "\n" : ""}📍 ${s.zone || "Lieu à préciser"}\n${String(s.description || s.objet || "").trim()}\n${sgMsgNet(s) ? "Merci de nous lancer une complainte pour effectuer l'intervention de nettoyage." : "Merci d'intervenir" + (s.intervention_demandee ? " (" + s.intervention_demandee.replace(/[.\s]+$/, "") + ")" : "") + "."}`; }
 async function sgMsgIA(s, lg) { const st = $("#sgts"), ta = $("#sgt"); if (st) st.textContent = "✍️ Rédaction par l’IA…";
   try { const { data, error } = await sb.functions.invoke("msg-helpdesk", { body: { lieu: s.zone, constat: s.description || s.objet, urgence: s.urgence, categorie: s.categorie, intervention: s.intervention_demandee, langue: lg } }); if (error || !data || data.erreur || !data.message) throw 0;
-    if ($("#sgt") === ta && ta) { ta.value = data.message; if (st) st.textContent = data.nettoyage ? "🧹 Nettoyage détecté : on demande au Help Desk de nous lancer une complainte." : "🛠 Intervention d’un autre service : « Merci d’intervenir »."; } }
+    if ($("#sgt") === ta && ta) { ta.value = sgPdaMessage(s, data.message); if (st) st.textContent = data.nettoyage ? "🧹 Nettoyage détecté : on demande au Help Desk de nous lancer une complainte." : "🛠 Intervention d’un autre service : « Merci d’intervenir »."; } }
   catch (x) { if (st) st.textContent = "IA indisponible : message standard proposé (modifiable)."; } }
 async function sigEvent(id, type, quand, contenu, source, canal, dest, conf) { const { error } = await sb.rpc("sig_event", { p_id: id, p_type: type, p_quand: quand || new Date().toISOString(), p_contenu: contenu || null, p_source: source || null, p_canal: canal || null, p_dest: dest || null, p_confirme: !!conf }); toast(error ? "Refusé : " + error.message : "Enregistré"); await draw(); if (!error || SG.find(x => x.id == id)) sigF(id); }
 
@@ -2971,7 +2979,7 @@ const ACT = {
   },
   sigmsg(b) {
     const s = SG.find(x => x.id == b.dataset.i); if (!s) return; const im = (SPJ[s.id] || []).filter(p => /^image\//.test(p.mime || ""));
-    $("#mf").innerHTML = `<div class="row"><h2>📲 Message au Help Desk</h2><select id="sgl" style="max-width:150px"><option value="fr">🇫🇷 Français</option><option value="en">🇬🇧 English</option><option value="ar">🇲🇷 العربية</option></select></div><div class="m" id="sgts"></div><textarea id="sgt" rows="9">${E(sigMsg(s))}</textarea><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0"><button type="button" class="btn" data-a="sigwa" style="background:#25D366;border-color:#25D366;color:#fff">📲 WhatsApp</button><button type="button" class="btn" data-a="sigcp">📋 Copier le texte</button>${im.length ? `<button type="button" class="btn" data-a="sgshare" data-i="${s.id}" style="grid-column:1/-1">🖼 Partager texte + ${im.length} photo(s)</button>` : ""}</div><div class="m">Dans WhatsApp, choisissez vous-même le numéro ou le groupe du Help Desk.</div><div class="m">Après l’envoi, confirmez-le ci-dessous (l’heure d’envoi est enregistrée pour suivre les délais).</div><div class="row" style="justify-content:flex-start;gap:6px"><button type="button" class="btn p" data-a="sigenv" data-i="${s.id}">J’ai envoyé : confirmer</button><button type="button" class="btn" data-a="sigo" data-i="${s.id}">Retour</button></div>`;
+    $("#mf").innerHTML = `<div class="row"><h2>📲 Message au Help Desk</h2><select id="sgl" style="max-width:150px"><option value="fr">🇫🇷 Français</option><option value="en">🇬🇧 English</option><option value="ar">🇲🇷 العربية</option></select></div><div class="m" id="sgts"></div><textarea id="sgt" rows="9">${E(sgPdaMessage(s, sigMsg(s)))}</textarea><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0"><button type="button" class="btn" data-a="sigwa" style="background:#25D366;border-color:#25D366;color:#fff">📲 WhatsApp</button><button type="button" class="btn" data-a="sigcp">📋 Copier le texte</button>${im.length ? `<button type="button" class="btn" data-a="sgshare" data-i="${s.id}" style="grid-column:1/-1">🖼 Partager texte + ${im.length} photo(s)</button>` : ""}</div><div class="m">Dans WhatsApp, choisissez vous-même le numéro ou le groupe du Help Desk.</div><div class="m">Après l’envoi, confirmez-le ci-dessous (l’heure d’envoi est enregistrée pour suivre les délais).</div><div class="row" style="justify-content:flex-start;gap:6px"><button type="button" class="btn p" data-a="sigenv" data-i="${s.id}">J’ai envoyé : confirmer</button><button type="button" class="btn" data-a="sigo" data-i="${s.id}">Retour</button></div>`;
     $("#md").classList.add("on"); $("#mf").onsubmit = e => e.preventDefault(); if ($("#no")) $("#no").onclick = mdClose;
     $("#sgl").onchange = () => sgMsgIA(s, $("#sgl").value); sgMsgIA(s, "fr");
   },
@@ -6867,6 +6875,26 @@ const CTLF = {
   M: [["Téléphone pro (GFU)", [["k", "telr", "Reçu"], ["k", "telc", "Chargé"], ["k", "telch", "Chargeur disponible"]]],
     ["Tablette manutention", [["k", "tabr", "Reçue"], ["k", "tabc", "Chargée"], ["k", "tabch", "Chargeur disponible"], ["k", "tabe", "Bon état"]]],
     ["Radios talkie-walkie", [["n", "radr", "Reçues", 6], ["n", "radc", "Chargées", 6], ["n", "radh", "Hors service", 0], ["k", "radch", "Chargeurs disponibles"]]]] };
+function ctlWhatsApp(t, values) {
+  const totals = { s: 0, h: 0, r: 0 }, anomalies = [];
+  for (const [, rows] of CTLF.N) for (const [type, key, label] of rows) {
+    const v = values[key];
+    if (v == null) continue;
+    if (type === "c") {
+      for (const state of ["s","h","r"]) totals[state] += Number(v[state]) || 0;
+      const issue = [v.h && v.h + " HS", v.r && v.r + " en réparation"].filter(Boolean).join(", ");
+      if (issue) anomalies.push(label + " : " + issue);
+    } else if (type === "e") {
+      const state = { ok:"s", hs:"h", rep:"r" }[v];
+      if (state) totals[state]++;
+      if (state === "h" || state === "r") anomalies.push(label + " : " + (state === "h" ? "hors service" : "en réparation"));
+    } else if (type === "k" && v === false) anomalies.push(label + " : non");
+  }
+  return ["*Contrôle du matériel · Nettoyage*", [t.cible, fd(t.jour)].filter(Boolean).join(" · "), "",
+    "*État global* : " + totals.s + " en service · " + totals.h + " hors service · " + totals.r + " en réparation",
+    "", "*À signaler*", ...(anomalies.length ? anomalies.map(x => "• " + x) : ["Aucune anomalie."]),
+    ...(values.obs ? ["", "*Observation* : " + values.obs] : [])].join("\n");
+}
 async function ctlOuvrir(t) { const sv = /^m_/.test(t.modele) ? "M" : "N", F = CTLF[sv];
   let V = t.fiche_val && Object.keys(t.fiche_val).length ? JSON.parse(JSON.stringify(t.fiche_val)) : null;
   if (!V) { const { data } = await sb.from("taches").select("fiche_val").eq("modele", t.modele).eq("statut", "fait").order("cloture_le", { ascending: false }).limit(1); V = data && data[0] && data[0].fiche_val ? JSON.parse(JSON.stringify(data[0].fiche_val)) : {}; delete V.obs; V._pre = 1; }
@@ -6882,7 +6910,7 @@ async function ctlOuvrir(t) { const sv = /^m_/.test(t.modele) ? "M" : "N", F = C
 <div class="m">${lu ? "Contrôle enregistré par " + E(t.cloture_nom || "") + " à " + hm(new Date(t.cloture_le || t.fait_le)) : V._pre ? "Pré-rempli avec le dernier contrôle (ou le recensement) : corrigez seulement ce qui change." : "Saisie en cours."}</div>
 ${F.map(([h, L]) => `<div class="card" style="margin:8px 0;padding:8px 12px"><b>${E(h)}</b>${L.map(row).join("")}</div>`).join("")}
 <label>Observation / anomalies (facultatif)</label><textarea id="ctO" rows="2" ${dis} placeholder="Ex. aspirateur vol ne démarre plus, clé AL manquante…">${E(V.obs || "")}</textarea>
-${lu ? "" : `<div class="row" style="justify-content:flex-end;gap:6px"><button type="button" class="btn" id="ctS">Enregistrer le brouillon</button><button type="button" class="btn p" id="ctOk">✓ Terminer le contrôle</button></div>`}`);
+${lu ? (sv === "N" && t.fiche_val && Object.keys(t.fiche_val).length ? `<div class="row" style="justify-content:flex-end"><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(ctlWhatsApp(t, t.fiche_val))}">Partager sur WhatsApp</a></div>` : "") : `<div class="row" style="justify-content:flex-end;gap:6px"><button type="button" class="btn" id="ctS">Enregistrer le brouillon</button><button type="button" class="btn p" id="ctOk">✓ Terminer le contrôle</button></div>`}`);
   const back = () => ACT.tfiche({ dataset: { i: t.id } }); $("#no").onclick = back; if (lu) return;
   $("#mf").onclick = e => { const b = e.target.closest("[data-cm],[data-ce],[data-ck]"); if (!b) return;
     if (b.dataset.cm) { const k = b.dataset.cm, f = b.dataset.f, d = +b.dataset.d; if (f == "n") { V[k] = Math.max(0, (+V[k] || 0) + d); $(`[data-cv="${k}:n"]`).textContent = V[k]; } else { V[k][f] = Math.max(0, (+V[k][f] || 0) + d); $(`[data-cv="${k}:${f}"]`).textContent = V[k][f]; $(`[data-ct="${k}"]`).textContent = V[k].s + V[k].h + V[k].r; } }
@@ -6899,7 +6927,7 @@ ${lu ? "" : `<div class="row" style="justify-content:flex-end;gap:6px"><button t
     return { an: an.join(" ; "), tx: `Contrôle du matériel ${t.cible || ""} du ${fd(t.jour)}. ${an.length ? "Anomalies : " + an.join(" ; ") + "." : "Aucune anomalie."} ${ok.length ? "Contrôlé : " + ok.join(" ; ") + "." : ""}`.trim() }; };
   const send = async fin => { V.obs = ($("#ctO").value || "").trim(); delete V._pre; const { an, tx } = txt();
     const { error } = await sb.rpc("controle_materiel", { p_id: t.id, p_val: V, p_terminer: fin, p_texte: fin ? tx : null, p_anomalies: fin ? an : null });
-    if (error) return toast("Refusé : " + error.message); toast(fin ? (an ? "Contrôle terminé · anomalies signalées à l’équipe opération" : "Contrôle terminé") : "Brouillon enregistré"); mdClose(); draw(); };
+    if (error) return toast("Refusé : " + error.message); toast(fin ? (an ? "Contrôle terminé · anomalies signalées à l’équipe opération" : "Contrôle terminé") : "Brouillon enregistré"); if (fin && sv === "N") { await ctlOuvrir({ ...t, fiche_val: V, statut: "fait", cloture_nom: ME.nom, cloture_le: new Date().toISOString() }); draw(); return; } mdClose(); draw(); };
   $("#ctS").onclick = () => send(false); $("#ctOk").onclick = () => send(true); }
 /* distribution quotidienne : quantités sorties pré-remplies avec la distribution habituelle (modifiables, 0 = non distribué) ;
    nomenclature du magasin ; unité au choix selon l'article, convertie dans l'unité de stock ; sacs poubelle sans type imposé */
