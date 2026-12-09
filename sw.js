@@ -1,6 +1,6 @@
 self.addEventListener("install",e=>self.skipWaiting());
 self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));
-const C="eps-ops-v242";
+const C="eps-ops-v243-notif";
 const CDN="eps-cdn-1"; /* bibliothèques versionnées : conservées d'une version de l'app à l'autre */
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!=C&&k!=CDN&&k!="eps-nav").map(k=>caches.delete(k))))));
 self.addEventListener("fetch",e=>{
@@ -10,7 +10,9 @@ self.addEventListener("fetch",e=>{
     /* page de l'app : copie locale immédiate, mise à jour en arrière-plan (prise en compte à l'ouverture suivante) */
   if(r.mode=="navigate"&&u.origin==self.location.origin&&(u.pathname=="/"||u.pathname=="/index.html")){
     const net=fetch(r,{cache:"no-store"}).then(x=>{if(x.ok){const y=x.clone();caches.open(C).then(c=>c.put("/",y));}return x;});
-    e.respondWith(caches.match("/").then(m=>m||net)); /* copie locale tout de suite ; la version en ligne est téléchargée en arrière-plan pour l'ouverture suivante */
+    const local=()=>caches.match("/");
+    const note=u.searchParams.has("n")||u.searchParams.has("nt");
+    e.respondWith(note?net.catch(()=>local().then(m=>m||Response.error())):local().then(m=>m||net)); /* copie locale tout de suite ; la version en ligne est téléchargée en arrière-plan pour l'ouverture suivante */
     e.waitUntil(net.catch(()=>{}));return;}
   if(u.origin==self.location.origin&&/\.(png|webmanifest)$/.test(u.pathname)){e.respondWith(caches.open(C).then(c=>c.match(r).then(m=>{const n=fetch(r).then(x=>{if(x.ok)c.put(r,x.clone());return x;});return m||n;})));}
 });
@@ -21,11 +23,15 @@ self.addEventListener("push",e=>{
   e.waitUntil(Promise.all(w));
 });
 self.addEventListener("notificationclick",e=>{
-  e.notification.close();const d=e.notification.data||{},q=[];if(d.lien)q.push("p="+encodeURIComponent(d.lien));if(d.id)q.push("n="+d.id);
-  const u="/"+(q.length?"?"+q.join("&"):"");
-  /* la demande est déposée en cache : l'application l'ouvre au démarrage ou dès son retour au premier plan (fiable sur iPhone) */
-  e.waitUntil(caches.open("eps-nav").then(c=>c.put("/__nav",new Response(JSON.stringify({lien:d.lien||"",id:d.id||null,t:Date.now()})))).catch(()=>{}).then(()=>self.clients.matchAll({type:"window",includeUncontrolled:true})).then(cs=>{
-    for(const c of cs){if("focus" in c){try{c.postMessage({nav:d.lien,id:d.id});}catch(x){}return c.focus().catch(()=>self.clients.openWindow(u));}}
-    return self.clients.openWindow(u);
-  }));
+  e.notification.close();
+  const d=e.notification.data||{},t=Date.now(),id=/^\d+$/.test(String(d.id??""))?String(d.id):"",lien=/^[a-z][a-z0-9_]{0,29}$/.test(String(d.lien??""))?String(d.lien):"",cle=id+":"+t;
+  const u=new URL("/",self.location.origin);
+  if(lien)u.searchParams.set("p",lien);if(id)u.searchParams.set("n",id);if(id||lien)u.searchParams.set("nt",cle);
+  const msg={nav:lien,id,t,cle};
+  e.waitUntil((async()=>{
+    try {if(id||lien) await (await caches.open("eps-nav")).put("/__nav",new Response(JSON.stringify({id,lien,t,cle})));}catch(_){}
+    const cs=await self.clients.matchAll({type:"window",includeUncontrolled:true});
+    for(const c of cs){if(!("focus" in c))continue;try{const x=await c.focus();(x||c).postMessage(msg);return;}catch(_){}}
+    await self.clients.openWindow(u.href);
+  })());
 });
