@@ -1884,7 +1884,7 @@ const perChips = () => `<div class="mchips">${[["7", "7 jours"], ["mois", "Ce mo
 const nf = v => (Math.round(v * 10) / 10).toLocaleString("fr-FR");
 async function mAll(mk) { let R = []; for (let o = 0; o < 20000; o += 1000) { const { data, error } = await mk().range(o, o + 999); if (error) throw error; R = R.concat(data || []); if (!data || data.length < 1000) break; } return R; }
 function magStockTab(R, m, SE, cat, VF = new Set()) { let c0 = null;
-  const tr = R.map(r => { const c = cat[r.article_id] || "Autre", u = uM(m, r.article_id, r.unite), q = +r.stock, s = SE[r.article_id], cd = cM(m, r.article_id, (AR.find(y => y.id == r.article_id) || {}).conditionnement);
+  const tr = R.map(r => { const c = cat[r.article_id] || "Autre", u = uM(m, r.article_id, r.unite), q = +m === 2 && VF.has(r.article_id) ? Math.max(0, +r.stock) : +r.stock, s = SE[r.article_id], cd = cM(m, r.article_id, (AR.find(y => y.id == r.article_id) || {}).conditionnement);
     const et = q < 0 ? '<span class="bd bad">Négatif</span>' : q == 0 ? '<span class="bd bad">Rupture</span>' : s && q <= s ? '<span class="bd bad">Bas</span>' : s ? '<span class="bd ok">OK</span>' : "";
     return (c != c0 ? (c0 = c, `<tr class="mc"><td colspan="4">${E(c)}</td></tr>`) : "") + `<tr data-a="mart" data-i="${r.article_id}" data-m="${m}"><td>${E(r.article)}${cd ? `<div class="m">${E(cd)}</div>` : ""}</td><td class="n"><b>${q}</b> ${E(uPl(q, u))}</td><td class="n">${s ? s : "—"}</td><td>${VF.has(r.article_id) ? '<span class="bd warn">⚠ À vérifier</span>' : et}</td></tr>`; }).join("");
   return `<div class="card mtb" id="mstk"><h2>Stock actuel</h2><table><thead><tr><th>Article</th><th class="n">Stock</th><th class="n">Seuil</th><th>État</th></tr></thead><tbody>${tr || `<tr><td colspan="4" class="m">Aucun stock enregistré : commencez par un bilan (inventaire).</td></tr>`}</tbody></table></div>`; }
@@ -6909,6 +6909,27 @@ const DNOM = {}; /* noms affichés = noms du catalogue du magasin, sans les appe
 const UNO = u => ({ Litre: [["Litre", 1], ["Bouteille 33 cl", .33], ["Bouteille 0,5 L", .5], ["Bouteille 1 L", 1], ["Bidon 5 L", 5], ["Bidon 20 L", 20]], Rouleau: [["Paquet de 12", 12], ["Paquet de 6", 6], ["Paquet de 4", 4], ["Rouleau", 1]],
   Colis: [["Colis", 1], ["Emballage de 4 rouleaux", .5], ["Rouleau", .125]] })[u] || [[u || "Unité", 1]];
 let DART = null;
+function distConfirmerStock() {
+  return new Promise(resolve => {
+    const modal = document.createElement("dialog");
+    modal.setAttribute("aria-labelledby", "distStockTitre");
+    modal.style.cssText = "width:min(420px,calc(100% - 32px));padding:16px;border:1px solid var(--b);border-radius:14px;background:var(--s);color:var(--t)";
+    modal.innerHTML = '<div id="distStockTitre" style="font-weight:800">Stock insuffisant</div>'
+      + '<div class="row" style="justify-content:flex-end;gap:8px;margin-top:16px">'
+      + '<button type="button" class="btn" autofocus>Retour</button>'
+      + '<button type="button" class="btn p">Valider quand même</button></div>';
+    const [retour,valider] = modal.querySelectorAll("button");
+    retour.onclick = () => modal.close();
+    valider.onclick = () => modal.close("valider");
+    modal.addEventListener("close", () => {
+      const confirme = modal.returnValue === "valider";
+      modal.remove();
+      resolve(confirme);
+    }, { once:true });
+    document.body.append(modal);
+    modal.showModal();
+  });
+}
 async function distOuvrir(t) { if (!DART) { const { data } = await sb.from("articles").select("id,nom,unite,categorie").eq("actif", true).order("nom"); DART = data || []; }
   const SO = t.fiche_val && t.fiche_val.sortie, RC = t.fiche_val && t.fiche_val.reception, lu = t.statut == "fait" || !!SO; let L = JSON.parse(JSON.stringify((t.fiche_val && t.fiche_val.lignes) || DISTH)), mg = (t.fiche_val && t.fiche_val.magasin) || 2;
   let DEST = []; if (!SO) { const { data } = await sb.rpc("destinataires_taches"); DEST = (data || []).filter(x => x.id != UID && /chef|superviseur/.test(x.role || "")); }
@@ -6945,7 +6966,12 @@ ${lu ? (moiDest ? `<div class="row" style="justify-content:flex-end;gap:6px;flex
   $("#dsA").onclick = () => { const a0 = DART.find(x => !/^Sacs poubelle/i.test(x.nom)); L.push({ a: a0 ? a0.id : 0, q: 1 }); draw0(); };
   $("#dsOk").onclick = async () => { const P = L.filter(l => +l.q > 0).map(l => { const u = uOf(l); return { a: l.a, q: +l.q, u: u[0], f: u[1], l: l.l || (l.a == "sac" ? "Sacs poubelle" : nomA(l.a)), d: l.a == "sac" ? (l.l || "").replace(/^Sacs poubelle — /, "") : "" }; });
     if (!P.length) return toast("Indiquez au moins une quantité sortie"); const dst = $("#dsD").value; if (!dst) return toast("Choisissez la personne qui reçoit (remis à)"); const b = $("#dsOk"); b.disabled = true;
-    const { error } = await sb.rpc("distribution_sortie", { p_id: t.id, p_magasin: +$("#dsM").value, p_lignes: P, p_obs: ($("#dsO").value || "").trim() || null });
+    const args = { p_id: t.id, p_magasin: +$("#dsM").value, p_lignes: P, p_obs: ($("#dsO").value || "").trim() || null };
+    let { error } = await sb.rpc("distribution_sortie", args);
+    if (error && args.p_magasin === 2 && t.modele === "n_materiel" && error.message === "Stock insuffisant") {
+      if (!await distConfirmerStock()) { b.disabled = false; return; }
+      ({ error } = await sb.rpc("distribution_sortie", { ...args, p_force:true }));
+    }
     if (error) { b.disabled = false; return toast("Refusé : " + error.message); } const r2 = await sb.rpc("distribution_remettre", { p_id: t.id, p_dest: dst }); b.disabled = false;
     toast(r2.error ? "Sortie validée · destinataire non enregistré : " + r2.error.message : "Sortie validée · en attente de la confirmation de réception"); mdClose(); draw(); }; }
 /* retour au glissé du bord gauche : la page suit le doigt ; relâchée au-delà de la moitié, elle se ferme */
