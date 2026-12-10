@@ -1496,7 +1496,7 @@ V.eff = async () => {
   if (EQS.length && NAVH[NAVH.length - 1] != "eff") EQS = []; if (EQS.length) return EQS[EQS.length - 1] == "*" ? eqListe() : eqPage(EQS[EQS.length - 1]);
   const ifc = (await demCard().catch(() => "")) + (await infosCard().catch(() => ""));
   const o = (k, l, key) => `<select data-f="${k}"><option value="">${l}</option>${[...new Set(AG.map(a => a[key]))].map(x => `<option ${F[k] == x ? "selected" : ""}>${E(x)}</option>`).join("")}</select>`;
-  return head("Effectifs & annuaire", `${AG.length} agents · identifiant officiel : matricule`, `<div style="display:flex;gap:6px;flex-wrap:wrap">${CLL.includes(ME.role) ? `<button class="btn" data-a="clsouvrir">🔎 Consulter (classeurs)</button>` : ""}<button class="btn" data-a="eqopen" data-e="*">👥 Équipes</button><button class="btn" data-a="exemp">🗄 Anciens employés</button>${AGW.includes(ME.role) ? `<button class="btn p" data-a="agmaj">✏️ Mettre à jour</button>` : ""}</div>`) + ifc + `<div class="card" style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))"><input id="fq" placeholder="Matricule, badge, téléphone, nom…" value="${E(F.q)}">${o("eq", "Toutes les équipes", "equipe")}<select data-f="sv"><option value="">Tous les services</option><option value="@N" ${F.sv == "@N" ? "selected" : ""}>🧹 Nettoyage</option><option value="@M" ${F.sv == "@M" ? "selected" : ""}>🧳 Manutention</option><option disabled>──────────</option>${[...new Set(AG.map(a => a.service).filter(Boolean))].sort().map(x => `<option ${F.sv == x ? "selected" : ""}>${E(x)}</option>`).join("")}</select><select data-f="st"><option value="">Présence : tous</option><option value="p" ${F.st == "p" ? "selected" : ""}>Présents</option><option value="a" ${F.st == "a" ? "selected" : ""}>Absents</option><option value="h" ${F.st == "h" ? "selected" : ""}>Hors shift</option></select><select data-f="bd"><option value="">Badge : tous</option><option value="a" ${F.bd == "a" ? "selected" : ""}>Avec badge</option><option value="perm" ${F.bd == "perm" ? "selected" : ""}>Badge permanent</option><option value="prov" ${F.bd == "prov" ? "selected" : ""}>Badge provisoire</option><option value="dup" ${F.bd == "dup" ? "selected" : ""}>Duplicata</option><option value="exp" ${F.bd == "exp" ? "selected" : ""}>Badge expiré</option><option value="s" ${F.bd == "s" ? "selected" : ""}>Sans badge</option></select></div><div id="el">${eT()}</div>`;
+  return head("Effectifs & annuaire", `${AG.length} agents · identifiant officiel : matricule`, `<div style="display:flex;gap:6px;flex-wrap:wrap">${CLL.includes(ME.role) ? `<button class="btn" data-a="clsouvrir">📗 Classeur</button>` : ""}<button class="btn" data-a="eqopen" data-e="*">👥 Équipes</button><button class="btn" data-a="exemp">🗄 Anciens employés</button>${AGW.includes(ME.role) ? `<button class="btn p" data-a="agmaj">✏️ Mettre à jour</button>` : ""}</div>`) + ifc + `<div class="card" style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))"><input id="fq" placeholder="Matricule, badge, téléphone, nom…" value="${E(F.q)}">${o("eq", "Toutes les équipes", "equipe")}<select data-f="sv"><option value="">Tous les services</option><option value="@N" ${F.sv == "@N" ? "selected" : ""}>🧹 Nettoyage</option><option value="@M" ${F.sv == "@M" ? "selected" : ""}>🧳 Manutention</option><option disabled>──────────</option>${[...new Set(AG.map(a => a.service).filter(Boolean))].sort().map(x => `<option ${F.sv == x ? "selected" : ""}>${E(x)}</option>`).join("")}</select><select data-f="st"><option value="">Présence : tous</option><option value="p" ${F.st == "p" ? "selected" : ""}>Présents</option><option value="a" ${F.st == "a" ? "selected" : ""}>Absents</option><option value="h" ${F.st == "h" ? "selected" : ""}>Hors shift</option></select><select data-f="bd"><option value="">Badge : tous</option><option value="a" ${F.bd == "a" ? "selected" : ""}>Avec badge</option><option value="perm" ${F.bd == "perm" ? "selected" : ""}>Badge permanent</option><option value="prov" ${F.bd == "prov" ? "selected" : ""}>Badge provisoire</option><option value="dup" ${F.bd == "dup" ? "selected" : ""}>Duplicata</option><option value="exp" ${F.bd == "exp" ? "selected" : ""}>Badge expiré</option><option value="s" ${F.bd == "s" ? "selected" : ""}>Sans badge</option></select></div><div id="el">${eT()}</div>`;
 };
 
 /* ---------- Situations à suivre (absentéisme) ---------- */
@@ -3979,7 +3979,7 @@ function navSub(p) { const ok = ACC[ME.role] || [], A = [];
     if (sxHost("frm")) A.push(["Formation & briefing", () => navGo("frm"), "frm"]); }
   if (p == "tach") A.push(["Tâches du shift", () => ACT.tcard({ dataset: { k: "shift" } })], ["Tâches de vol", () => ACT.tcard({ dataset: { k: "vol" } })], ["Missions assignées", () => ACT.tcard({ dataset: { k: "miss" } })]);
   if (p == "rh") RH_P.filter(k => ok.includes(k)).forEach(k => A.push([PL(k), () => navGo(k)]));
-  if (p == "eff") A.push(["Consulter (classeurs)", async () => { await navGo("eff"); ACT.clsouvrir(); }], ["Équipes", async () => { await navGo("eff"); ACT.eqopen({ dataset: { e: "*" } }); }]);
+  if (p == "eff") A.push(["Classeur", async () => { await navGo("eff"); ACT.clsouvrir(); }], ["Équipes", async () => { await navGo("eff"); ACT.eqopen({ dataset: { e: "*" } }); }]);
   if (p == "mag") [["magb", "Expressions de besoin"], ["mags", "Mouvements & stock"], ["magc", "Consommation"]].filter(([k]) => ok.includes(k)).forEach(([k, l]) => A.push([l, () => navGo(k)]));
   return A; }
 const rhOk = () => RH_P.some(k => (ACC[ME.role] || []).includes(k));
@@ -6333,6 +6333,131 @@ function clsNom(nom) {
   b = /\d{6}(?!.*\d{6})/.test(b) ? b.replace(/\d{6}(?!.*\d{6})/, dd) : b + " " + dd;
   let n = b + ".xlsx", v = 1; while (XLF.some(f => f.nom == n)) n = `${b} (V${++v}).xlsx`; return n;
 }
+function clsMenu() {
+  if (!CLL.includes(ME.role)) return toast("Classeurs non accessibles à votre profil");
+  mdOpen('<div class="row"><h2>Classeur du personnel</h2><button type="button" class="btn" id="no">Fermer</button></div>'
+    +'<button type="button" class="dsg" data-a="clsconsulter"><b>Consulter</b><span class="m">Ouvrir les classeurs existants</span></button>'
+    +'<button type="button" class="dsg" data-a="clstelecharger"><b>Télécharger</b><span class="m">Excel à jour · Toutes les équipes</span></button>');
+  $("#no").onclick = mdClose;
+}
+const clsEquipeExport = a => String(a.equipe || "").trim() || "Sans équipe";
+const clsFeuilleNom = (wb, equipe) => {
+  const base = equipe.replace(/[\\/*?:[\]]/g, " ").trim().replace(/^'+|'+$/g,"").trim() || "Équipe";
+  let nom = base.slice(0,31), n = 1;
+  while (wb.worksheets.some(w=>w.name.toLowerCase()===nom.toLowerCase())) {
+    const suffix = " (" + ++n + ")";
+    nom = base.slice(0,31-suffix.length)+suffix;
+  }
+  return nom;
+};
+function clsFeuilleExport(wb, equipe, agents, modele, jour) {
+  const ws = wb.addWorksheet(clsFeuilleNom(wb, equipe));
+  const first = modele && Array.from({length:modele.rowCount},(_,i)=>i+1)
+    .find(r=>/^\d{4}$/.test(clsTxt(modele.getCell(r,2)).trim()) && clsTxt(modele.getCell(r,4)).trim());
+  let start = 5, cols = ["N°","Matricule","Badge","Nom et prénom","Téléphone","Fonction","Service","Date d’embauche","Échéance du badge"];
+  const clone = obj => JSON.parse(JSON.stringify(obj || {}));
+  const style = (r,c,dr) => { ws.getCell(dr,c).style=clone(modele.getCell(r,c).style); };
+  let extras = new Map();
+  if (first && first > 1) {
+    start=first;
+    ws.properties.defaultRowHeight=modele.properties.defaultRowHeight;
+    ws.pageSetup={...clone(modele.pageSetup),printArea:undefined};
+    for (let c=1;c<=Math.max(modele.columnCount,5);c++) {
+      const col=modele.getColumn(c), dst=ws.getColumn(c);
+      if (col.width!=null) dst.width=col.width;
+      dst.hidden=col.hidden;
+    }
+    for (let r=1;r<first;r++) {
+      ws.getRow(r).height=modele.getRow(r).height;
+      for (let c=1;c<=modele.columnCount;c++) {
+        const txt=clsTxt(modele.getCell(r,c));
+        style(r,c,r);
+        if (modele.getCell(r,c).type !== ExcelJS.ValueType.Merge && txt) {
+          ws.getCell(r,c).value=/^\s*Mise à jour\s*:/i.test(txt)?"Mise à jour : "+jour:
+            /^\s*Effectif répertorié\s*:/i.test(txt)?"Effectif répertorié : "+agents.length:txt;
+        }
+        if (c>5 && txt) {
+          const k=clU(txt);
+          const field = /EMBAUCHE/.test(k)?"date_embauche":/ECHEANCE|EXPIRATION/.test(k)?"badge_echeance":/FONCTION|POSTE/.test(k)?"fonction":/^SERVICE$/.test(k)?"service":/^ZONE$/.test(k)?"zone":/^CIVILITE$/.test(k)?"civilite":null;
+          if (field) extras.set(c,field);
+        }
+      }
+    }
+    for (const {model:m} of Object.values(modele._merges || {}))
+      if (m.bottom<first) ws.mergeCells(m.top,m.left,m.bottom,m.right);
+    for (const img of modele.getImages()) {
+      const range=img.range, media=modele.workbook.getImage(img.imageId);
+      if (range.tl.row < first-1 && media?.buffer && media.extension) {
+        const id=wb.addImage({buffer:media.buffer,extension:media.extension});
+        const tl={col:range.tl.col,row:range.tl.row};
+        ws.addImage(id,range.br?{tl,br:{col:range.br.col,row:range.br.row},editAs:range.editAs}:{tl,ext:range.ext});
+      }
+    }
+  } else {
+    [7,13,15,42,19,30,29,20,20].forEach((w,i)=>{ws.getColumn(i+1).width=w;});
+    ws.mergeCells("A1:I1"); ws.getCell("A1").value=equipe;
+    ws.getCell("A1").font={size:16,bold:true,color:{argb:"FF13294F"}};
+    ws.getCell("A2").value="Mise à jour : "+jour;
+    ws.getCell("A3").value="Effectif répertorié : "+agents.length;
+    ws.getRow(4).values=cols;
+    ws.getRow(4).eachCell(c=>{c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF2358A8"}};c.font={bold:true,color:{argb:"FFFFFFFF"}};});
+    extras=new Map([[6,"fonction"],[7,"service"],[8,"date_embauche"],[9,"badge_echeance"]]);
+  }
+  agents.forEach((agent,i)=>{
+    const r=start+i;
+    if (first && first>1) {
+      ws.getRow(r).height=modele.getRow(first).height;
+      for (let c=1;c<=Math.max(modele.columnCount,5);c++) style(first,c,r);
+    } else if (i%2) {
+      for (let c=1;c<=cols.length;c++) ws.getCell(r,c).fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFF1F6FE"}};
+    }
+    [i+1,agent.matricule,agent.badge || agent.zone,agent.nom,agent.tel].forEach((v,c)=>{ws.getCell(r,c+1).value=v??null;});
+    for (const [c,k] of extras) ws.getCell(r,c).value=agent[k]??null;
+  });
+}
+async function clsExporter(b) {
+  if (!CLL.includes(ME.role) || b.disabled) return;
+  const uid=UID;
+  const contenu=b.innerHTML;
+  b.disabled=true; b.textContent="Préparation du classeur…";
+  try {
+    const [agents, dossier] = await Promise.all([
+      allRows(()=>sb.from("agents").select("matricule,equipe,nom,badge,zone,tel,fonction,service,civilite,date_embauche,badge_echeance").eq("actif",true).order("matricule")),
+      drv({action:"liste"}), xjLoad()
+    ]);
+    if (!agents.length) throw new Error("Aucun effectif actif disponible");
+    const fichiers=(dossier.fichiers||[]).filter(f=>/\.xlsx$/i.test(f.nom)).sort((x,y)=>String(y.modifie).localeCompare(String(x.modifie)));
+    const modèles=Object.fromEntries(await Promise.all(["M","N"].map(async k=>{
+      const f=fichiers.find(x=>clsKind(x.nom)===k);
+      if (!f) throw new Error("Classeur de référence "+(k==="M"?"Manutention":"Nettoyage")+" introuvable");
+      const {contenu}=await drv({action:"lire",id:f.id}), wb=new ExcelJS.Workbook();
+      await wb.xlsx.load(b64ToBuf(contenu));
+      return [k,wb];
+    })));
+    const groupes=new Map();
+    for (const agent of agents) {
+      const eq=clsEquipeExport(agent);
+      if (!groupes.has(eq)) groupes.set(eq,[]);
+      groupes.get(eq).push(agent);
+    }
+    const wb=new ExcelJS.Workbook(), jour=today();
+    for (const eq of [...groupes.keys()].sort((x,y)=>x.localeCompare(y,"fr",{numeric:true}))) {
+      const modele=/^Manutention [1-3]$/i.test(eq)?clsFeuille(modèles.M,eq):
+        /^(Équipe [1-4]|Chauffeurs)$/i.test(eq)?clsFeuille(modèles.N,eq):null;
+      clsFeuilleExport(wb,eq,groupes.get(eq),modele,fd(jour));
+    }
+    const bytes=await wb.xlsx.writeBuffer();
+    if (uid!==UID || !CLL.includes(ME.role)) return;
+    const url=URL.createObjectURL(new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+    const lien=document.createElement("a");
+    lien.href=url; lien.download="EPS-OPS-Effectifs-"+jour+".xlsx";
+    document.body.append(lien); lien.click(); lien.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+    toast("Classeur à jour téléchargé");
+  } catch(e) { if (uid===UID) toast("Téléchargement impossible : "+e.message); }
+  finally { b.disabled=false; b.innerHTML=contenu; }
+}
+
 async function clsListe() {
   if (!CLL.includes(ME.role)) return toast("Classeurs non accessibles à votre profil");
   mdOpen(`<div class="row"><h2>Classeurs du personnel</h2><button type="button" class="btn" id="no">✕</button></div><div class="ld"><i></i>Lecture du dossier Drive…</div>`); $("#no").onclick = mdClose;
@@ -6421,7 +6546,7 @@ ${li("Nouveaux", nv, x => `${E(x.m)} ${E(x.n)} · ${E(x.e)}`)}${li("Matricule at
 Object.assign(ACT, {
   navsub(b) { const k = b.dataset.k; NVSUB.has(k) ? NVSUB.delete(k) : NVSUB.add(k); b.classList.toggle("op", NVSUB.has(k)); const s = b.parentElement.nextElementSibling; if (s) s.hidden = !NVSUB.has(k); },
   navgo2(b) { const f = (navSub(b.dataset.k)[+b.dataset.i] || [])[1]; navClose(); if (f) Promise.resolve(f()).catch(e => toast("Erreur : " + e.message)); },
-  clsouvrir() { clsListe(); }, infcomp(b) { infComp(b.dataset.m); }, agedit(b) { agForm(b.dataset.m); }, exemp() { exEmployes(); },
+  clsouvrir() { clsMenu(); }, clsconsulter() { return clsListe(); }, clstelecharger(b) { return clsExporter(b); }, infcomp(b) { infComp(b.dataset.m); }, agedit(b) { agForm(b.dataset.m); }, exemp() { exEmployes(); },
   agmaj() { mdOpen(`<div class="row"><h2>✏️ Mettre à jour l’effectif</h2><button type="button" class="btn" id="no">✕</button></div><div style="display:grid;gap:10px;margin-top:6px"><button type="button" class="btn p" data-a="agnew" style="justify-content:center;padding:16px;font-size:16px">➕ Ajouter une nouvelle recrue</button><button type="button" class="btn w" data-a="agdep" style="justify-content:center;padding:16px;font-size:16px">🚪 Enregistrer un départ</button></div><div class="m" style="margin-top:6px">Pour modifier un agent : ouvrez sa fiche puis « ✏️ Modifier la fiche ».</div>`); $("#no").onclick = mdClose; },
   agnew() { agForm(null); }, agdep() { agDepart(null); }, depval(b) { agDepart(b.dataset.m, b.dataset.d || today()); }, depdate(b) { agDepart(b.dataset.m, b.dataset.d || today()); },
   clsopen(b) { clsOuvrir(b.dataset.i); },
