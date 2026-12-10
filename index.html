@@ -4935,7 +4935,7 @@ async function h2pBlob(el, opt) { await h2pLoad(); const ov = document.createEle
   try { return await window.html2pdf().set(Object.assign({ margin: [10, 10, 10, 10], image: { type: "jpeg", quality: 0.95 }, html2canvas: { scale: 2, backgroundColor: "#fff", useCORS: true, scrollX: 0, scrollY: 0, windowWidth: 800 }, jsPDF: { unit: "mm", format: "a4" }, pagebreak: { mode: ["css", "legacy"] } }, opt || {})).from(el).outputPdf("blob"); }
   finally { ov.remove(); } }
 /* remise du PDF : partage du fichier si le téléphone le permet, sinon téléchargement */
-async function pdfLivrer(blob, nom) { try { const f = new File([blob], nom, { type: "application/pdf" }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: nom }); return; } } catch (e) { if (e && e.name == "AbortError") return; }
+async function pdfLivrer(blob, nom, partager = true) { try { const f = new File([blob], nom, { type: "application/pdf" }); if (partager && navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: nom }); return; } } catch (e) { if (e && e.name == "AbortError") return; }
   const u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = nom; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 120000); toast("PDF prêt : " + nom); }
 /* ===== Rapport Opération Wheelchairs : PSM (déclarés) + cartes d'embarquement lues par l'IA (réels), brouillon, PDF A/B, Jotform pré-rempli ===== */
 const WCH_FORM = "https://form.jotform.com/263407095231554", WCAT = { R: "WCHR", S: "WCHS", C: "WCHC" };
@@ -6350,7 +6350,15 @@ const clsFeuilleNom = (wb, equipe) => {
   }
   return nom;
 };
-function clsFeuilleExport(wb, equipe, agents, modele, jour) {
+const clsMosqueeFret = a => /^(?:MOSQ|MOSQUEE|FRET)\b/.test(clU(a.zone || ""));
+function clsOrdre(agents, mosqueeFret) {
+  const rang = a => mosqueeFret && clsMosqueeFret(a) ? 4 :
+    /\bsuperviseur/i.test(a.fonction || "") ? 0 : /^\s*chef/i.test(a.fonction || "") ? 1 : aBadge(a) ? 2 : 3;
+  return [...agents].sort((a,b)=>rang(a)-rang(b) || a.nom.localeCompare(b.nom,"fr"));
+}
+function clsFeuilleExport(wb, equipe, agents, modele, jour, excel = true) {
+  const mosqueeFret = excel && /^Équipe [1-3]$/.test(equipe);
+  agents=clsOrdre(agents,mosqueeFret);
   const ws = wb.addWorksheet(clsFeuilleNom(wb, equipe));
   const first = modele && Array.from({length:modele.rowCount},(_,i)=>i+1)
     .find(r=>/^\d{4}$/.test(clsTxt(modele.getCell(r,2)).trim()) && clsTxt(modele.getCell(r,4)).trim());
@@ -6403,49 +6411,132 @@ function clsFeuilleExport(wb, equipe, agents, modele, jour) {
     ws.getRow(4).eachCell(c=>{c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF2358A8"}};c.font={bold:true,color:{argb:"FFFFFFFF"}};});
     extras=new Map([[6,"fonction"],[7,"service"],[8,"date_embauche"],[9,"badge_echeance"]]);
   }
+  const heading = first && first>1 ? Array.from({length:first-1},(_,i)=>i+1)
+    .find(r=>/\bMATRICULE\b/.test(clU(clsTxt(modele.getCell(r,2))))) || first-1 : start-1;
+  let separation = false;
+  const nbAffectes = mosqueeFret ? agents.filter(clsMosqueeFret).length : 0;
+  const bande = r => {
+    ws.mergeCells(r,1,r,Math.max(ws.columnCount,5));
+    const cell=ws.getCell(r,1);
+    cell.value="Mosquée et Fret · "+nbAffectes+" / 5 agents";
+    cell.style=clone(ws.getCell(heading,1).style);
+    cell.font={...cell.font,bold:true};
+  };
   agents.forEach((agent,i)=>{
-    const r=start+i;
+    if(mosqueeFret && !separation && clsMosqueeFret(agent)) { bande(start+i); separation=true; }
+    const r=start+i+Number(separation);
     if (first && first>1) {
       ws.getRow(r).height=modele.getRow(first).height;
       for (let c=1;c<=Math.max(modele.columnCount,5);c++) style(first,c,r);
     } else if (i%2) {
       for (let c=1;c<=cols.length;c++) ws.getCell(r,c).fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFF1F6FE"}};
     }
-    [i+1,agent.matricule,agent.badge || agent.zone,agent.nom,agent.tel].forEach((v,c)=>{ws.getCell(r,c+1).value=v??null;});
+    [i+1,agent.matricule,aBadge(agent)?agent.badge:excel?agent.zone:null,agent.nom,agent.tel].forEach((v,c)=>{ws.getCell(r,c+1).value=v??null;});
     for (const [c,k] of extras) ws.getCell(r,c).value=agent[k]??null;
   });
+  if (mosqueeFret && !separation) bande(start+agents.length);
+  return {ws,heading,start,count:agents.length,theme:modele?.workbook?._themes?.theme1};
 }
+
+async function clsConstruireExport(equipe = null) {
+  const [agents, dossier] = await Promise.all([
+    allRows(()=>sb.from("agents").select("matricule,equipe,nom,badge,zone,tel,fonction,service,civilite,date_embauche,badge_echeance,site").eq("actif",true).order("matricule")),
+    drv({action:"liste"}), xjLoad()
+  ]);
+  const filtre = SVC[equipe]?.[1];
+  const groupes=new Map();
+  for (const agent of agents) {
+    const eq=clsEquipeExport(agent);
+    if (equipe && (!siteOk(agent) || (filtre ? !filtre(eq) : eq!==equipe))) continue;
+    if (!groupes.has(eq)) groupes.set(eq,[]);
+    groupes.get(eq).push(agent);
+  }
+  if (!groupes.size) throw new Error("Aucun effectif actif disponible");
+  const type = eq => /^Manutention [1-3]$/i.test(eq)?"M":/^(Équipe [1-4]|Chauffeurs)$/i.test(eq)?"N":"";
+  const fichiers=(dossier.fichiers||[]).filter(f=>/\.xlsx$/i.test(f.nom)).sort((x,y)=>String(y.modifie).localeCompare(String(x.modifie)));
+  const types=[...new Set([...groupes.keys()].map(type).filter(Boolean))];
+  const modeles=Object.fromEntries(await Promise.all(types.map(async k=>{
+    const f=fichiers.find(x=>clsKind(x.nom)===k);
+    if (!f) throw new Error("Classeur de référence "+(k==="M"?"Manutention":"Nettoyage")+" introuvable");
+    const {contenu}=await drv({action:"lire",id:f.id}), wb=new ExcelJS.Workbook();
+    await wb.xlsx.load(b64ToBuf(contenu));
+    return [k,wb];
+  })));
+  const wb=new ExcelJS.Workbook(), jour=today();
+  const feuilles=[...groupes.keys()].sort((x,y)=>x.localeCompare(y,"fr",{numeric:true})).map(eq=>{
+    const source=modeles[type(eq)];
+    return clsFeuilleExport(wb,eq,groupes.get(eq),source?clsFeuille(source,eq):null,fd(jour),!equipe);
+  });
+  return {wb,jour,feuilles};
+}
+const clsPdfBtn = eq => CLL.includes(ME.role) ?
+  '<button type="button" class="btn" data-a="eqpdf" data-e="'+E(eq)+'">PDF</button>' : "";
+function clsPdfDocument(feuilles, jour, titre) {
+  const themeKeys=["lt1","dk1","lt2","dk2","accent1","accent2","accent3","accent4","accent5","accent6","hlink","folHlink"];
+  const themeColors = xml => {
+    if (!xml) return [];
+    const scheme=new DOMParser().parseFromString(xml,"text/xml").getElementsByTagNameNS("*","clrScheme")[0];
+    return themeKeys.map(k=>{
+      const color=scheme?.getElementsByTagNameNS("*",k)[0]?.firstElementChild;
+      return color?.getAttribute("lastClr") || color?.getAttribute("val");
+    });
+  };
+  const hex = (c, def, theme) => {
+    const rgb=c?.argb?.slice(-6) ?? theme[c?.theme];
+    if (!/^[a-f\d]{6}$/i.test(rgb || "")) return def;
+    const tint=Math.max(-1,Math.min(1,Number(c.tint)||0));
+    return "#"+rgb.match(/../g).map(x=>{
+      const v=parseInt(x,16);
+      return Math.round(tint<0?v*(1+tint):v+(255-v)*tint).toString(16).padStart(2,"0");
+    }).join("");
+  };
+  const cellCss=(c,header,theme) => {
+    const fill=hex(c.fill?.fgColor,header?"#2358a8":"#ffffff",theme), fg=hex(c.font?.color,header?"#ffffff":"#13294f",theme);
+    return "border:1px solid #cbdaef;padding:5px;overflow-wrap:anywhere;background:"+fill+";color:"+fg+
+      ";font-weight:"+(header||c.font?.bold?700:400)+";text-align:"+(c.alignment?.horizontal==="center"?"center":"left");
+  };
+  const doc=document.createElement("div");
+  doc.style.cssText="background:white;color:#13294f;width:710px;font:12px/1.35 system-ui,sans-serif";
+  doc.innerHTML=feuilles.map(({ws,heading,start,count,theme},i)=>{
+    const colors=themeColors(theme);
+    const fin=start+count-1, colonnes=[1,2,3,4,...Array.from({length:Math.max(0,ws.columnCount-4)},(_,n)=>n+5)
+      .filter(c=>clsTxt(ws.getCell(heading,c)).trim() || Array.from({length:count},(_,n)=>start+n).some(r=>clsTxt(ws.getCell(r,c)).trim()))];
+    let corps="";
+    for(let r=start;r<=fin;r++) corps+='<tr style="break-inside:avoid">'+colonnes.map(c=>{
+      const cell=ws.getCell(r,c);
+      return '<td style="'+cellCss(cell,false,colors)+'">'+E(clsTxt(cell)||"—")+'</td>';
+    }).join("")+'</tr>';
+    return '<section style="'+(i?"break-before:page;":"")+'padding:0 0 8px">'
+      +'<h2 style="margin:0 0 4px;font-size:19px;color:#13294f">EPS OPS · '+E(ws.name)+'</h2><p style="margin:0 0 10px">'+E(titre)+' · '+E(fd(jour))+' · '+count+' agent(s)</p>'
+      +'<table style="width:100%;border-collapse:collapse;table-layout:fixed"><colgroup>'+colonnes.map(c=>'<col style="width:'+Math.min(42,Math.max(6,ws.getColumn(c).width||10))+'%">').join("")+'</colgroup>'
+      +'<thead style="display:table-header-group"><tr>'+colonnes.map(c=>{
+        const cell=ws.getCell(heading,c), l=["N°","Matricule","Badge","Nom et prénom"][c-1]||clsTxt(cell)||"";
+        return '<th scope="col" style="'+cellCss(cell,true,colors)+'">'+E(l)+'</th>';
+      }).join("")+'</tr></thead><tbody>'+corps+'</tbody></table></section>';
+  }).join("");
+  return doc;
+}
+async function clsEquipePdf(b) {
+  if (!CLL.includes(ME.role) || b.disabled) return;
+  const uid=UID, eq=b.dataset.e;
+  b.disabled=true;
+  try {
+    const {feuilles,jour}=await clsConstruireExport(eq);
+    if (uid!==UID || !CLL.includes(ME.role)) return;
+    const titre=SVC[eq]?.[0]||eq;
+    const blob=await h2pBlob(clsPdfDocument(feuilles,jour,titre),{pagebreak:{mode:["css","legacy"],before:"section:not(:first-child)",avoid:"tr"}});
+    if (uid===UID && CLL.includes(ME.role)) await pdfLivrer(blob,"EPS-OPS-"+titre+"-"+jour+".pdf",false);
+  } catch(e) { if(uid===UID) toast("PDF indisponible : "+e.message); }
+  finally { b.disabled=false; }
+}
+
 async function clsExporter(b) {
   if (!CLL.includes(ME.role) || b.disabled) return;
   const uid=UID;
   const contenu=b.innerHTML;
   b.disabled=true; b.textContent="Préparation du classeur…";
   try {
-    const [agents, dossier] = await Promise.all([
-      allRows(()=>sb.from("agents").select("matricule,equipe,nom,badge,zone,tel,fonction,service,civilite,date_embauche,badge_echeance").eq("actif",true).order("matricule")),
-      drv({action:"liste"}), xjLoad()
-    ]);
-    if (!agents.length) throw new Error("Aucun effectif actif disponible");
-    const fichiers=(dossier.fichiers||[]).filter(f=>/\.xlsx$/i.test(f.nom)).sort((x,y)=>String(y.modifie).localeCompare(String(x.modifie)));
-    const modèles=Object.fromEntries(await Promise.all(["M","N"].map(async k=>{
-      const f=fichiers.find(x=>clsKind(x.nom)===k);
-      if (!f) throw new Error("Classeur de référence "+(k==="M"?"Manutention":"Nettoyage")+" introuvable");
-      const {contenu}=await drv({action:"lire",id:f.id}), wb=new ExcelJS.Workbook();
-      await wb.xlsx.load(b64ToBuf(contenu));
-      return [k,wb];
-    })));
-    const groupes=new Map();
-    for (const agent of agents) {
-      const eq=clsEquipeExport(agent);
-      if (!groupes.has(eq)) groupes.set(eq,[]);
-      groupes.get(eq).push(agent);
-    }
-    const wb=new ExcelJS.Workbook(), jour=today();
-    for (const eq of [...groupes.keys()].sort((x,y)=>x.localeCompare(y,"fr",{numeric:true}))) {
-      const modele=/^Manutention [1-3]$/i.test(eq)?clsFeuille(modèles.M,eq):
-        /^(Équipe [1-4]|Chauffeurs)$/i.test(eq)?clsFeuille(modèles.N,eq):null;
-      clsFeuilleExport(wb,eq,groupes.get(eq),modele,fd(jour));
-    }
+    const {wb,jour}=await clsConstruireExport();
     const bytes=await wb.xlsx.writeBuffer();
     if (uid!==UID || !CLL.includes(ME.role)) return;
     const url=URL.createObjectURL(new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
@@ -6546,6 +6637,7 @@ ${li("Nouveaux", nv, x => `${E(x.m)} ${E(x.n)} · ${E(x.e)}`)}${li("Matricule at
 Object.assign(ACT, {
   navsub(b) { const k = b.dataset.k; NVSUB.has(k) ? NVSUB.delete(k) : NVSUB.add(k); b.classList.toggle("op", NVSUB.has(k)); const s = b.parentElement.nextElementSibling; if (s) s.hidden = !NVSUB.has(k); },
   navgo2(b) { const f = (navSub(b.dataset.k)[+b.dataset.i] || [])[1]; navClose(); if (f) Promise.resolve(f()).catch(e => toast("Erreur : " + e.message)); },
+  eqpdf(b) { return clsEquipePdf(b); },
   clsouvrir() { clsMenu(); }, clsconsulter() { return clsListe(); }, clstelecharger(b) { return clsExporter(b); }, infcomp(b) { infComp(b.dataset.m); }, agedit(b) { agForm(b.dataset.m); }, exemp() { exEmployes(); },
   agmaj() { mdOpen(`<div class="row"><h2>✏️ Mettre à jour l’effectif</h2><button type="button" class="btn" id="no">✕</button></div><div style="display:grid;gap:10px;margin-top:6px"><button type="button" class="btn p" data-a="agnew" style="justify-content:center;padding:16px;font-size:16px">➕ Ajouter une nouvelle recrue</button><button type="button" class="btn w" data-a="agdep" style="justify-content:center;padding:16px;font-size:16px">🚪 Enregistrer un départ</button></div><div class="m" style="margin-top:6px">Pour modifier un agent : ouvrez sa fiche puis « ✏️ Modifier la fiche ».</div>`); $("#no").onclick = mdClose; },
   agnew() { agForm(null); }, agdep() { agDepart(null); }, depval(b) { agDepart(b.dataset.m, b.dataset.d || today()); }, depdate(b) { agDepart(b.dataset.m, b.dataset.d || today()); },
@@ -7401,7 +7493,7 @@ function eqChips(A, ab, on) { const nb = A.filter(eqBadge).length, c = (k, l, n)
   return `<div class="row" style="justify-content:flex-start;gap:6px;flex-wrap:wrap;margin:0 0 6px">${c("tous", "Tous", A.length)}${c("badge", "Avec badge", nb)}${c("sans", "Sans badge", A.length - nb)}${on ? c("abs", "Absents", ab.length) : ""}</div>`
     + (bd ? `<div class="row" style="justify-content:flex-start;gap:6px;flex-wrap:wrap;margin:0 0 8px;padding-left:10px;border-left:3px solid var(--b)">${c("perm", "Permanent", A.filter(bPerm).length)}${c("prov", "Provisoire", A.filter(bProv).length)}${A.filter(a => eqBadge(a) && a.badge_duplicata).length ? c("dup", "Duplicata", A.filter(a => eqBadge(a) && a.badge_duplicata).length) : ""}${A.filter(bExp).length ? c("exp", "Expiré", A.filter(bExp).length) : ""}</div>` : ""); }
 const eqAgents = (L, on) => `<div class="card" style="padding:4px 12px">${L.map(a => `<div style="display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--b)"><span class="m" style="font-weight:800">${E(a.matricule)}</span><div style="min-width:0"><span class="lk" data-a="fiche" data-m="${E(a.matricule)}"><b>${E(a.nom)}</b></span><div class="m">${E(a.fonction || "Agent")}${EQS[EQS.length - 1] && EQS[EQS.length - 1][0] == "@" ? " · " + E(eqNom(a.equipe || "")) : ""} · ${eqBadge(a) ? "badge " + E(a.badge) + (["perm", "prov", "dup", "exp"].includes(EQPF) ? " " + bTag(a, 1) : "") : "sans badge"}${on && ST[a.matricule] && ST[a.matricule].statut != "p" ? ` · <span style="color:#dc2626">${E(SL[ST[a.matricule].statut] || "")}</span>` : ""}</div></div><span>${a.tel ? `<a class="btn" href="tel:${E(String(a.tel).replace(/\s/g, ""))}" style="padding:5px 9px">📞</a>` : ""}</span></div>`).join("").replace("border-top:1px solid var(--b)", "border-top:0") || '<div class="m" style="padding:10px 0">Aucun agent.</div>'}</div>`;
-const eqOnglets = () => `<div class="row" style="justify-content:flex-start;gap:6px;margin:0 0 8px">${[["eff", "👥 Effectif"], ["abs", "📊 Absentéisme"]].map(([k, l]) => `<button class="btn ${EQV == k ? "p" : ""}" data-a="eqv" data-v="${k}">${l}</button>`).join("")}</div>`;
+const eqOnglets = e => `<div class="row" style="justify-content:flex-start;gap:6px;margin:0 0 8px">${[["eff", "👥 Effectif"], ["abs", "📊 Absentéisme"]].map(([k, l]) => `<button class="btn ${EQV == k ? "p" : ""}" data-a="eqv" data-v="${k}">${l}</button>`).join("")}${clsPdfBtn(e)}</div>`;
 /* classement des absentéistes (plus grand nombre d'absences d'abord), période modifiable */
 async function absRang(A) { const d0 = ABP.per == "perso" ? ABP.du || ymd(Date.now() - 30 * 864e5) : ymd(Date.now() - +ABP.per * 864e5), d1 = ABP.per == "perso" ? ABP.au || today() : today(), M = A.map(a => a.matricule);
   const R = M.length ? await allRows(() => sb.from("statuts_jour").select("jour,matricule,statut,present_tardif").in("matricule", M).in("statut", ["nj", "j", "mp"]).gte("jour", d0).lte("jour", d1)) : [], C = {};
@@ -7419,7 +7511,7 @@ ${t.on === null ? "" : `<div style="margin-top:8px;background:#ffffff1f;border-r
 <div style="margin-top:8px;font-size:13px">${e == "Chauffeurs" && !ch.length ? "" : `<span style="color:#dbe6ff">Chef(s) d’équipe :</span> <b>${ch.length ? E(ch.join(", ")) : "à assigner"}</b>`}${sup.length ? `<br><span style="color:#dbe6ff">Superviseur(s) :</span> <b>${E(sup.join(", "))}</b>` : ""}</div>
 <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px">${eqTuile("Effectif total", A.length, "tous", pv ? (A.length < pv ? `prévu ${pv} · ${pv - A.length} à recruter` : `prévu ${pv}`) : "")}${eqTuile("Avec badge", nb, "badge")}${eqTuile("Sans badge", A.length - nb, "sans")}</div>
 ${t.jour ? `<div style="margin-top:8px;font-size:12.5px;color:#dbe6ff;border-top:1px solid #ffffff33;padding-top:6px">${eqLigne(e, t, pr).replace("<b>", '<b style="color:#fff">')}</div>` : ""}</div>
-${eqOnglets()}${EQV == "abs" ? await absRang(A) : eqChips(A, ab, t.on) + eqAgents(A.filter(a => eqFiltre(a, ab)), t.on)}`; }
+${eqOnglets(e)}${EQV == "abs" ? await absRang(A) : eqChips(A, ab, t.on) + eqAgents(A.filter(a => eqFiltre(a, ab)), t.on)}`; }
 /* tout un service : effectif actuel / prévu / à recruter, badges, équipes, agents, absentéisme */
 async function eqService(k) { const [nom, f] = SVC[k], TE = [...new Set(AG.map(a => a.equipe).filter(Boolean))].filter(f).sort(), A = AG.filter(a => f(a.equipe || "")).sort((x, y) => x.nom.localeCompare(y.nom));
   const prevu = TE.reduce((n, e) => n + (eqPv(e) || 0), 0), manq = TE.reduce((n, e) => n + Math.max(0, (eqPv(e) || 0) - AG.filter(a => a.equipe == e).length), 0), nb = A.filter(eqBadge).length;
@@ -7427,7 +7519,7 @@ async function eqService(k) { const [nom, f] = SVC[k], TE = [...new Set(AG.map(a
 <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px">${eqTuile("Effectif actuel", A.length, "tous", `prévu ${prevu}`)}<div style="background:${manq ? "#dc262699" : "#ffffff1f"};border-radius:10px;padding:6px 8px;text-align:center"><small style="font-size:11px;color:#dbe6ff;font-weight:700">À recruter</small><b style="display:block;font-size:22px;line-height:1.1">${manq}</b></div>${eqTuile("Avec badge", nb, "badge", "sans badge : " + (A.length - nb))}</div></div>`;
   const PR = await eqPresences(TE);
   const equipes = `<div class="card" style="padding:4px 12px">${TE.map(e => { const B = AG.filter(a => a.equipe == e), pv = eqPv(e), t = eqEtat(e); return `<div data-a="eqopen" data-e="${E(e)}" role="button" style="cursor:pointer;padding:9px 0;border-top:1px solid var(--b)"><div class="row" style="gap:8px"><b>${E(eqNom(e))}</b><span style="display:flex;gap:6px;align-items:center">${eqPast(t)}<span class="m">›</span></span></div><div class="m">${B.length}${pv ? "/" + pv : ""} agents${pv && B.length < pv ? ` · <b style="color:#dc2626">${pv - B.length} à recruter</b>` : ""} · ${bdLien(e, B)}</div>${t.jour ? `<div class="m" style="font-size:11.5px">${eqLigne(e, t, PR[e])}</div>` : ""}</div>`; }).join("").replace("border-top:1px solid var(--b)", "border-top:0")}</div>`;
-  const ong = `<div class="row" style="justify-content:flex-start;gap:6px;margin:0 0 8px">${[["eq", "🧩 Équipes"], ["eff", "👥 Agents"], ["abs", "📊 Absentéisme"]].map(([v, l]) => `<button class="btn ${(EQV == "eff" && v == "eq" && EQPF == "tous" && !EQSA) || (v == "eff" && EQSA && EQV == "eff") || (v == "abs" && EQV == "abs") ? "p" : ""}" data-a="eqv" data-v="${v}">${l}</button>`).join("")}</div>`;
+  const ong = `<div class="row" style="justify-content:flex-start;gap:6px;margin:0 0 8px">${[["eq", "🧩 Équipes"], ["eff", "👥 Agents"], ["abs", "📊 Absentéisme"]].map(([v, l]) => `<button class="btn ${(EQV == "eff" && v == "eq" && EQPF == "tous" && !EQSA) || (v == "eff" && EQSA && EQV == "eff") || (v == "abs" && EQV == "abs") ? "p" : ""}" data-a="eqv" data-v="${v}">${l}</button>`).join("")}${clsPdfBtn(k)}</div>`;
   return head0 + ong + (EQV == "abs" ? await absRang(A) : EQSA || EQPF != "tous" ? eqChips(A, [], false) + eqAgents(A.filter(a => eqFiltre(a, [])), false) : equipes); }
 let EQSA = false;
 Object.assign(ACT, {
