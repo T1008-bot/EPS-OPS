@@ -291,6 +291,20 @@ input[type=date],input[type=time]{min-width:0;max-width:100%}
 .stl.st4:not(.stlh){grid-template-columns:auto minmax(0,1fr) minmax(0,1fr)}.stl.st4:not(.stlh)>.ds{grid-column:1/-1}
 .stlh{display:none}.stl .ds select{width:100%}}
 @media(max-width:430px){#mf .fc:has(input,select){grid-template-columns:minmax(0,1fr)}}
+.annuaire-agents .ag-nom{border:0;background:none;color:var(--p);padding:0;font:inherit;font-weight:750;cursor:pointer;text-align:left;text-decoration:underline}
+.annuaire-agents .ag-eq-court{display:none}
+@media(max-width:760px){
+  .annuaire-agents tr[data-agent-card]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:3px 9px;padding:10px 12px;cursor:pointer}
+  .annuaire-agents td{justify-content:flex-start;align-items:center;gap:4px;flex-wrap:wrap;text-align:left;padding:1px 0;min-width:0}
+  .annuaire-agents td::before{font-size:10px;padding:0}
+  .annuaire-agents .ag-ident{grid-column:1/-1;grid-row:1;display:grid;gap:5px;margin-bottom:3px}
+  .annuaire-agents .ag-ident::before{content:none}
+  .annuaire-agents .ag-nom{display:block;max-width:100%;overflow-x:auto;white-space:nowrap;font-size:clamp(13px,4vw,16px);padding-bottom:2px}
+  .annuaire-agents .ag-role{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+  .annuaire-agents .ag-eq-court{display:inline-block}
+  .annuaire-agents .ag-equipe{display:none}
+  .annuaire-agents .ag-pres select{max-width:100%}
+}
 </style>
 </head>
 <body>
@@ -1311,8 +1325,14 @@ const bProv = a => aBadge(a) && a.badge_type == "provisoire", bPerm = a => aBadg
 const bTag = (a, court) => !aBadge(a) ? "" : `<span class="bd ${bExp(a) ? "bad" : bProv(a) ? "warn" : "info"}" style="font-size:10.5px;padding:1px 6px">${bProv(a) ? "provisoire" : "permanent"}${a.badge_duplicata ? " · duplicata" : ""}${bExp(a) ? " · expiré" : !court && a.badge_echeance ? " · " + fd(a.badge_echeance).slice(0, 5) + "/" + a.badge_echeance.slice(2, 4) : ""}</span>`;
 function eT() {
   const L = flt(), W = WR.includes(ME.role), NH = NNIR.includes(ME.role), ab = L.filter(a => ST[a.matricule]).length, hs = L.filter(a => stt(a) == "h").length;
-  return `<div class="m"><b>${L.length}</b> résultat(s) · ${L.length - ab - hs} présents · ${ab} absents · ${hs} hors shift</div><div class="card sc"><table><tr><th>Matricule</th><th>Badge</th><th>Nom & prénom</th><th>Téléphone</th>${NH ? "<th>NNI</th>" : ""}<th>Équipe</th><th>Service</th><th>Présence</th></tr>${L.map(a => { const s = stt(a), nn = NNI[a.matricule]; return `<tr><td><b>${E(a.matricule)}</b></td><td>${E(a.badge) || "—"} ${bTag(a, 1)}</td><td><span class="lk" data-a="fiche" data-m="${E(a.matricule)}">${E(a.nom)}</span>${a.fonction ? ` <span class="bd info">${E(a.fonction)}</span>` : ""}</td><td style="white-space:nowrap">${a.tel_a_verifier ? `<span class="bd bad" title="Numéro à vérifier par les RH">⚠</span> ` : ""}${a.tel ? `<a href="tel:${a.tel.replace(/\s/g, "")}" style="color:var(--p)">${E(a.tel)}</a> <a href="https://wa.me/222${dg(a.tel)}" target="_blank" rel="noopener" style="color:#16a34a;font-weight:700" title="WhatsApp">💬</a>` : "—"}</td>${NH ? `<td style="white-space:nowrap">${nn ? `<span ${nn.a_confirmer ? 'style="color:#e11d48;font-weight:700"' : ""}>${E(nn.nni)}</span>${nn.a_confirmer ? ' <span class="bd bad">À confirmer (RH)</span>' : ""}` : "—"}</td>` : ""}<td>${E(equipeNomLong(a.equipe))}</td><td>${E(a.service)}</td><td>${W ? `<select data-s="${E(a.matricule)}" style="min-width:150px">${Object.entries(SL).filter(([k]) => k != "h" || s == "h").map(([k, v]) => `<option value="${k}" ${s == k ? "selected" : ""}>${v}</option>`).join("")}</select>` : `<span class="bd ${s == "p" ? "ok" : s == "h" ? "info" : "bad"}">${SL[s]}</span>`}${ST[a.matricule]?.justification ? `<div class="m">${E(JU(ST[a.matricule].justification))}</div>` : ""}</td></tr>`; }).join("")}</table></div>`;
+  return `<div class="m"><b>${L.length}</b> résultat(s) · ${L.length - ab - hs} présents · ${ab} absents · ${hs} hors shift</div><div class="card sc annuaire-agents"><table><tr><th>Matricule</th><th>Badge</th><th>Nom & prénom</th><th>Téléphone</th>${NH ? "<th>NNI</th>" : ""}<th>Équipe</th><th>Service</th><th>Présence</th></tr>${L.map(a => { const s = stt(a), nn = NNI[a.matricule]; return `<tr data-agent-card="${E(a.matricule)}"><td class="ag-mat"><b>${E(a.matricule)}</b></td><td class="ag-badge">${E(a.badge) || "—"} ${bTag(a, 1)}</td><td class="ag-ident"><button type="button" class="lk ag-nom" data-a="fiche" data-m="${E(a.matricule)}">${E(a.nom)}</button><span class="ag-role">${a.fonction ? `<span class="bd info">${E(a.fonction)}</span>` : ""}${a.equipe ? ` <span class="bd info ag-eq-court">${E(grpOf(a).c || equipeNomLong(a.equipe))}</span>` : ""}</span></td><td class="ag-tel" style="white-space:nowrap">${a.tel_a_verifier ? `<span class="bd bad" title="Numéro à vérifier par les RH">⚠</span> ` : ""}${a.tel ? `<a href="tel:${a.tel.replace(/\s/g, "")}" style="color:var(--p)">${E(a.tel)}</a> <a href="https://wa.me/222${dg(a.tel)}" target="_blank" rel="noopener" style="color:#16a34a;font-weight:700" title="WhatsApp">💬</a>` : "—"}</td>${NH ? `<td class="ag-nni" style="white-space:nowrap">${nn ? `<span ${nn.a_confirmer ? 'style="color:#e11d48;font-weight:700"' : ""}>${E(nn.nni)}</span>${nn.a_confirmer ? ' <span class="bd bad">À confirmer (RH)</span>' : ""}` : "—"}</td>` : ""}<td class="ag-equipe">${E(equipeNomLong(a.equipe))}</td><td class="ag-service">${E(a.service)}</td><td class="ag-pres">${W ? `<select data-s="${E(a.matricule)}" style="min-width:150px">${Object.entries(SL).filter(([k]) => k != "h" || s == "h").map(([k, v]) => `<option value="${k}" ${s == k ? "selected" : ""}>${v}</option>`).join("")}</select>` : `<span class="bd ${s == "p" ? "ok" : s == "h" ? "info" : "bad"}">${SL[s]}</span>`}${ST[a.matricule]?.justification ? `<div class="m">${E(JU(ST[a.matricule].justification))}</div>` : ""}</td></tr>`; }).join("")}</table></div>`;
 }
+document.addEventListener("click", e => {
+  const carte=e.target.closest(".annuaire-agents [data-agent-card]");
+  if (!carte || !matchMedia("(max-width:760px)").matches || e.target.closest("button,a,input,select,textarea,label,[data-a]")) return;
+  if (window.getSelection()?.toString()) return;
+  fiche(carte.dataset.agentCard);
+});
 /* informations personnel à compléter (NNI, date d’embauche, téléphone, badge) et départs à confirmer — RH, direction, responsables, superviseurs */
 const INFR = [...NNIR, "coordinateur_ops", "superviseur_principal", "superviseur_nettoyage", "superviseur_bagages"];
 async function infosCard() {
