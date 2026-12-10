@@ -708,6 +708,108 @@ const SHM_EDIT = new Set([...SHM_STAFF.map(([k])=>k),...SHM_OBS.map(([k])=>k),"b
 const SHM_NUM = new Set(["effectif","renfort","freight",...["A","D"].flatMap(dir=>SHM_MET.map(([k])=>dir+k))]);
 const SHM_WEIGHT = new Set(["freight","Akg","Dkg"]);
 const shmDue = (j,now=new Date()) => +now >= +shmDay(j) + 24*H;
+function shmFromJotform(a) {
+  if (!a) return null;
+  const staff = a.situationDu?.[0], ops = a.operationsEffectuees, coord = a.saisissezUne;
+  const d = { equipe: staff?.[0], effectif: staff?.[1], renfort: staff?.[2], noteStaff: staff?.[3],
+    principal: a.superviseurPrincipal, sup: [a.superviseur18?.first,a.superviseur18?.last].filter(Boolean).join(" "),
+    chef: [a.chefDequipe?.first,a.chefDequipe?.last].filter(Boolean).join(" "), auteur: a.faitPar,
+    freight: a.tonageFret, bilanNote: ops?.[2]?.[0], coordOps: coord?.[0]?.[0], coordPass: coord?.[1]?.[0],
+    coordCargo: coord?.[2]?.[0], tech: a.saisissezUne12, secu: a.saisissezUne13, retard: a.saisissezUne14, notes: a.saisissezUne15 };
+  ["A","D"].forEach((dir,r)=>SHM_MET.forEach(([k],i)=>{ d[dir+k] = ops?.[r]?.[i]; }));
+  return Object.fromEntries([...SHM_EDIT].map(k=>[k,SHM_NUM.has(k)?shmN(d[k]):String(d[k]??"")]));
+}
+function shmDiff(a,b) {
+  return [...SHM_EDIT].some(k => SHM_NUM.has(k) ? shmN(a[k]) !== shmN(b[k]) :
+    String(a[k]??"").trim() !== String(b[k]??"").trim() &&
+    !(k==="principal" && jpick(JSUP,a[k]) && jpick(JSUP,a[k])===jpick(JSUP,b[k])));
+}
+function shmBadges(v) {
+  const jf=shmFromJotform(v?.jotform), pending=v?.interne && jf && shmDiff(v.interne,jf);
+  return '<span class="badge">Rapport interne : '+(v?.interne?'Fini':'En attente')+'</span> '+
+    '<span class="badge">Jotform : '+(pending?'Soumis · mise à jour en attente':jf?'Fini':'En attente')+'</span>';
+}
+function shmEditing() {
+  if (!SHM || SHM.final || VUE) return;
+  SHM.editing=true;
+  document.querySelectorAll("[data-mshr]").forEach(x=>x.readOnly=false);
+  $("#shmEdit").hidden=true;
+  $("#shmActions").hidden=false;
+}
+function shmPrompt(message, buttons) {
+  const box=$("#shmPrompt"); box.hidden=false;
+  box.innerHTML='<p>'+E(message)+'</p>'+buttons;
+}
+async function shmValidate(same) {
+  const h=SHM;
+  if (!h || h.final || h.saving || VUE || !shmDue(h.j) || (!same&&!h.editing)) return;
+  const invalid=document.querySelector(".shm-doc input[data-mshr]:invalid");
+  if (!same && invalid) { invalid.reportValidity(); return; }
+  if (!confirm("Valider définitivement le rapport interne de cette vacation ?")) return;
+  const desired=same?h.jotform:{...h.original,...h.ed};
+  if (!desired) return;
+  h.saving=true;
+  const tab=!h.jotform?window.open("about:blank","_blank"):null;
+  if(tab) tab.opener=null;
+  try {
+    const {data,error}=await sb.rpc("rapport_manutention",{p_jour:h.j,p_contenu:desired,p_jotform_attendu:h.soumission});
+    if(error || !data?.interne) throw new Error(error?.message || "Rapport introuvable");
+    const jf=shmFromJotform(data.jotform);
+    if(tab) {
+      if(jf) tab.close();
+      else tab.location.replace(shmParams(data.interne,h.s,h.en));
+    }
+    if(SHM===h && $("#md").classList.contains("on")) {
+      await shmCloture(h.j, !!(jf && shmDiff(data.interne,jf)));
+    }
+  } catch(e) {
+    if(tab) tab.close();
+    toast("Validation impossible : "+e.message);
+  } finally { h.saving=false; }
+}
+const shmConsultable = () => SHRR.includes(ME.role) && accSite(["shift"]).includes("shift");
+async function shmCloture(j, proposer = false) {
+  if (!shrDate(j) || !shmConsultable()) return toast("Rapport inaccessible");
+  const {data,error}=await sb.rpc("rapport_manutention",{p_jour:j});
+  if (error || !data) return toast("Détails du rapport indisponibles");
+  const horaire = value => value ? E(dt(value)) : "En attente";
+  const jf = shmFromJotform(data.jotform);
+  mdOpen('<div class="row"><h2>Détails de la clôture</h2><button type="button" class="btn" id="no">Fermer</button></div>'
+    +'<p>Rapport du shift du '+E(shmPeriod(j))+'</p>'
+    +'<div class="li"><b>Rapport interne</b><span>'+horaire(data.valide_le)+'</span></div>'
+    +'<div class="li"><b>Soumission Jotform</b><span>'+horaire(data.jotform_le)+'</span></div>'
+    +'<div class="row" style="justify-content:flex-start;gap:6px;margin-top:12px">'
+    +(data.interne ? '<button type="button" class="btn p" data-a="shmread" data-j="'+E(j)+'">Consulter le rapport</button>'
+      : (data.soumission ? '<button type="button" class="btn" data-a="rapo" data-s="'+E(data.soumission)+'">Consulter Jotform</button> ' : '')
+        +(!VUE ? '<button type="button" class="btn p" data-a="shmpending" data-j="'+E(j)+'">Compléter le rapport interne</button>' : ''))
+    +(data.interne && !VUE && (!jf || shmDiff(data.interne,jf))
+      ? ' <a class="btn" target="_blank" rel="noopener" href="'+E(shmParams(data.interne,shmDay(j),new Date(+shmDay(j)+24*H)))+'">'+(jf?'Mettre à jour Jotform':'Aller vers Jotform')+'</a>' : '')
+    +'</div><div id="shmPrompt" class="card" hidden></div>');
+  if(proposer) shmPrompt("Voulez-vous modifier le formulaire Jotform ? Certaines valeurs diffèrent du rapport interne validé.", '<button type="button" class="btn" data-a="shmlater">Plus tard</button> <a class="btn p" target="_blank" rel="noopener" href="'+E(shmParams(data.interne,shmDay(j),new Date(+shmDay(j)+24*H)))+'">Aller vers Jotform</a>');
+  $("#no").onclick=mdClose;
+}
+function shmDocument(j, data) {
+  const value = k => E(data[k] ?? "—");
+  const rows = fields => fields.map(([k,l])=>'<div style="padding:5px 0;break-inside:avoid"><b>'+E(l)+'</b><div style="white-space:pre-wrap;overflow-wrap:anywhere">'+value(k)+'</div></div>').join("");
+  const cell = value => '<td style="padding:6px;text-align:right">'+E(value ?? "—")+'</td>';
+  const line = (dir,label) => '<tr><th scope="row">'+label+'</th>'+SHM_MET.map(([k])=>cell(data[dir+k])).join("")+'</tr>';
+  return '<article id="shmDocument" style="background:#fff;color:#13294f;padding:16px;font:14px/1.45 system-ui,sans-serif">'
+    +'<header style="break-inside:avoid"><b>EPS OPS · MANUTENTION</b><h2>Rapport du shift du '+E(shmPeriod(j))+'</h2><p>Aéroport de Nouakchott–Oumtounsy · 08 h → 08 h</p></header>'
+    +'<h3>Vacation et encadrement</h3>'+rows(SHM_STAFF)
+    +'<h3>Bilan de la vacation</h3><div style="overflow-x:auto"><table style="width:100%;font-size:12px"><thead><tr><th scope="col">Sens</th>'+SHM_MET.map(([,l])=>'<th scope="col">'+E(l)+'</th>').join("")+'</tr></thead><tbody>'
+    +line("A","Arrivées")+line("D","Départs")+'<tr><th scope="row">Total</th>'+SHM_MET.map(([k])=>cell(shmSum([{v:data["A"+k]},{v:data["D"+k]}],"v"))).join("")+'</tr></tbody></table></div>'
+    +rows([["freight","Tonnage fret (kg)"],["bilanNote","Observation sur les opérations"]])
+    +'<h3>Observations</h3>'+rows(SHM_OBS)+'</article>';
+}
+async function shmReadFinal(j) {
+  if (!shrDate(j) || !shmConsultable()) return toast("Rapport inaccessible");
+  const {data,error}=await sb.rpc("rapport_manutention",{p_jour:j});
+  if (error || !data?.interne) return toast("Rapport interne validé indisponible");
+  mdOpen('<div class="row"><button type="button" class="btn" data-a="shmclos" data-j="'+E(j)+'">← Détails de la clôture</button><button type="button" class="btn" id="no">Fermer</button></div>'
+    +shmDocument(j,data.interne)
+    +'<div class="row" style="justify-content:flex-end;margin:16px 0 0"><button type="button" class="btn p" data-a="shmpdf" data-j="'+E(j)+'">Télécharger le PDF</button></div>');
+  $("#no").onclick=mdClose;
+}
 function shmModal(j) {
   if(!shrDate(j) || !SHRR.includes(ME.role) || !accSite(["shift"]).includes("shift")) return toast("Rapport inaccessible pour ce site ou ce profil");
   const seq=++SHM_OPEN, uid=UID;
@@ -718,42 +820,47 @@ function shmModal(j) {
   return shiftRep(j,active).then(h=>{if(active())body.innerHTML=h;}).catch(()=>{if(active())body.innerHTML='<div class="al">Le rapport n’a pas pu être chargé.</div><button type="button" class="btn" data-a="tshiftrep" data-sv="M" data-j="'+E(j)+'">Réessayer</button>';});
 }
 function shmRead(d) { const old=shrRead("M",d), map={saisissezUne12:"tech",saisissezUne13:"secu",saisissezUne14:"retard",saisissezUne15:"notes"};return {...Object.fromEntries(Object.entries(old).filter(([k])=>map[k]).map(([k,v])=>[map[k],v])),...Object.fromEntries(Object.entries(shrRead("M-OPS",d)).filter(([k])=>SHM_EDIT.has(k)))}; }
-function shmSave(announce) { if(!SHM||VUE) return false;const {j,ed}=SHM,el=$("#shmStatus");try{localStorage.setItem(shrKey("M-OPS",j),JSON.stringify(ed)); if(el) el.textContent="Brouillon enregistré";if(announce)toast("Brouillon enregistré sur cet appareil");return true;}catch(e){ if(el)el.textContent="Stockage indisponible : brouillon non enregistré";if(announce)toast("Brouillon non enregistré");return false;} }
-function shmInput(b) { if(!SHM||VUE||b.dataset.j!==SHM.j)return;const k=b.dataset.mshr;if(!SHM_EDIT.has(k))return; if(b.type==="number"&&(!b.validity.valid||(b.value!==""&&shmN(b.value)===null)))return;
+function shmSave(announce) { if(!SHM?.editing||SHM.final||VUE) return false;const {j,ed,soumission}=SHM,el=$("#shmStatus");try{localStorage.setItem(shrKey(soumission?"M-OPS-JF-"+soumission:"M-OPS",j),JSON.stringify(ed)); if(el) el.textContent="Brouillon enregistré";if(announce)toast("Brouillon enregistré sur cet appareil");return true;}catch(e){ if(el)el.textContent="Stockage indisponible : brouillon non enregistré";if(announce)toast("Brouillon non enregistré");return false;} }
+function shmInput(b) { if(!SHM?.editing||SHM.final||VUE||b.dataset.j!==SHM.j)return;const k=b.dataset.mshr;if(!SHM_EDIT.has(k))return; if(b.type==="number"&&(!b.validity.valid||(b.value!==""&&shmN(b.value)===null)))return;
   SHM.ed[k]=b.type==="number"?shmN(b.value):b.value;shmSave(false);shmRefresh(); }
 function shmRefresh(){if(!SHM)return;const d={...SHM.original,...SHM.ed}, fmt=n=>n===null?"—":new Intl.NumberFormat("fr-FR").format(n);for(const [k] of SHM_MET){const x=shmSum([{v:d["A"+k]},{v:d["D"+k]}],"v"),el=$("#shm_"+k);if(el)el.textContent=fmt(x);}}
 async function shiftRep(forDay=SHRD, active=()=>true) {
   if (!SHRR.includes(ME.role)) return "";
   const s = forDay ? shmDay(forDay) : new Date(+shiftStart() - SHO * 24 * H), en = new Date(+s + 24*H), j=ymd(s), g=garde(s), iso=d=>d.toISOString(), fq=d=>iso(d).slice(0,19).replace("T"," ");
-  const [rv,rm,rr,rw,manual,RG]=await Promise.all([
+  const [rv,rm,rr,rw,manual,RG,rvState]=await Promise.all([
     sb.from("vols").select("id,numero,sens,compagnie,immat,provenance_destination,type_appareil,heure_prevue,heure_reelle,statut,source,confirme").gte("heure_prevue",iso(s)).lt("heure_prevue",iso(en)).order("heure_prevue"),
     sb.from("messages_vol").select("type,numero,jour,vol_id,station,part,recu_le,parse").in("jour",[j,ymd(en)]).in("type",["LDM","CPM"]),
     sb.from("rapports_detail").select("*").eq("service","bagages").gte("cree_le",fq(s)).lt("cree_le",fq(en)).order("cree_le",{ascending:false}).limit(40),
     sb.from("rapports_staff").select("submission_id,numero_vol,numeros_vol,jour_vol,recu_le,envoye_le,brut").eq("categorie","wheelchairs").in("jour_vol",[j,ymd(en)]),
-    sb.from("shift_vols_saisie").select("*").gte("maj_le",iso(new Date(+s-24*H))),vregData().catch(()=>null)]);
+    sb.from("shift_vols_saisie").select("*").gte("maj_le",iso(new Date(+s-24*H))),vregData().catch(()=>null),sb.rpc("rapport_manutention",{p_jour:j})]);
   if(!active())return "";
+  if(rvState.error) throw new Error(rvState.error.message);
   const vols=(rv.data||[]).filter(v=>v.statut!=="annule"&&(v.source!=="prevision"||v.confirme)&&(!vSpecial(v,RG)||vCargo(v)));
   const p=shmPmr(rw.data||[],vols,s,en);
   const rb=(rr.data||[]).find(x=>String(x.groupe||"").trim().match(/(\d)\s*$/)?.[1]===String(g));
   const staff={equipe:"Equipe M"+g,principal:sn(nl(rb?.sup_principal)),sup:sn(nl(rb?.superviseurs).split(/[,;]/)[0]),chef:sn(nl(rb?.chefs).split(/[,;]/)[0]),auteur:sn(ME.nom),effectif:shmN(rb?.present),renfort:shmN(rb?.renforts),noteStaff:""};
   const pre=shmPrefillOps(vols,rm.data||[],Object.fromEntries((manual.data||[]).map(x=>[x.vol_id,x])),p,staff);
   if(rv.error){pre.data.An=null;pre.data.Dn=null;}
-  const original={...pre.data,...Object.fromEntries(SHM_OBS.map(([k])=>[k,""]))}, ed=shmRead(j), data={...original,...ed};
-  SHM={j,s,en,original,ed};
+  const state=rvState.data, jotform=shmFromJotform(state?.jotform), final=state?.interne;
+  const original=jotform||{...pre.data,...Object.fromEntries(SHM_OBS.map(([k])=>[k,""]))};
+  const soumission=state?.soumission??null;
+  const ed=final?{}:soumission?shrRead("M-OPS-JF-"+soumission,j):shmRead(j), data=final||{...original,...ed};
+  SHM={j,s,en,original,ed,final,jotform,soumission,editing:false};
+  const canEdit=!!state&&!VUE&&!final, different=final&&jotform&&shmDiff(final,jotform);
   const srcBad=!!(rv.error||rm.error||rw.error||rr.error||manual.error), fmt=n=>n===null?"—":new Intl.NumberFormat("fr-FR").format(n);
-  const area=(k,l)=>'<label>'+E(l)+'<textarea data-mshr="'+k+'" data-j="'+j+'" rows="2" '+(VUE?'disabled':'')+'>'+E(data[k]??"")+'</textarea></label>';
-  const field=(k,l)=>'<label class="shm-tile"><small>'+E(l)+'</small><input '+(SHM_NUM.has(k)?'type="number" min="0" '+(SHM_WEIGHT.has(k)?'step="any" inputmode="decimal"':'step="1" inputmode="numeric"'):'type="text"')+' data-mshr="'+k+'" data-j="'+j+'" value="'+E(data[k]??"")+'" placeholder="Non renseigné" '+(VUE?'disabled':'')+'></label>';
+  const area=(k,l)=>'<label>'+E(l)+'<textarea data-mshr="'+k+'" data-j="'+j+'" rows="2" readonly>'+E(data[k]??"")+'</textarea></label>';
+  const field=(k,l)=>'<label class="shm-tile"><small>'+E(l)+'</small><input '+(SHM_NUM.has(k)?'type="number" min="0" '+(SHM_WEIGHT.has(k)?'step="any" inputmode="decimal"':'step="1" inputmode="numeric"'):'type="text"')+' data-mshr="'+k+'" data-j="'+j+'" value="'+E(data[k]??"")+'" placeholder="Non renseigné" readonly></label>';
   const btn=(d,l)=>'<button type="button" class="btn '+(d===j?'p':'')+'" data-a="tshiftrep" data-sv="M" data-j="'+d+'">'+l+'</button>';
   const jcur=ymd(shiftStart()), jprev=ymd(+shiftStart()-24*H), canPrev=new Date().getUTCHours()>=11||j===jprev, due=shmDue(j), sums=SHM_MET.filter(([k])=>k!=="n").map(([k,l])=>'<div class="shm-kpi"><b id="shm_'+k+'">'+fmt(shmSum([{v:data["A"+k]},{v:data["D"+k]}],"v"))+'</b><span>'+E(l)+'</span></div>').join("");
   const sc=(k,l)=>'<div class="track '+(k==="D"?'depart':'')+'"><h3>'+l+'</h3><div class="shm-inputs">'+SHM_MET.map(([m,n])=>field(k+m,n)).join("")+'</div></div>';
   const warn=srcBad?"Certaines sources sont indisponibles. Vérifiez les données avant d’ouvrir Jotform.":pre.incomplete?pre.incomplete+" mouvement(s) : bilan prérempli partiellement. Une case vide ne vaut pas zéro.":"Les deux lignes alimentent le total du shift.";
   return '<style>'+".shm-doc{--az:#13294f;--blue:#2459a6;--sub:#526682;--light:#eff5ff;--line:#d8e3f1;--bg:#f1f5fa;--green:#16734b;--gold:#8b5709;--amber:#fff3d8}.shm-doc *{box-sizing:border-box}.shm-doc{margin:0;background:var(--bg);color:var(--az);font:15px/1.42 system-ui,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif}.shm-doc > .shm-main{max-width:860px;margin:0 auto;padding:14px 14px 35px}.shm-doc .hero{border-radius:18px;background:var(--az);color:white;padding:18px 20px;margin:0 0 12px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.shm-doc .brand{font-size:12px;font-weight:800;letter-spacing:.11em;color:#bed7fb}.shm-doc .hero h1{font-size:clamp(22px,5vw,33px);margin:4px 0 3px;line-height:1.1}.shm-doc .hero p{margin:5px 0 0;color:#d7e5fb}.shm-doc .preview{font-size:11px;font-weight:800;border:1px solid #6f92c0;border-radius:100px;padding:5px 8px;white-space:nowrap}.shm-doc .card{border:1px solid var(--line);border-radius:15px;background:white;margin:10px 0;padding:14px 16px}.shm-doc h2{font-size:18px;margin:0 0 5px}.shm-doc h3{font-size:14px;margin:0 0 5px}.shm-doc .muted{color:var(--sub);font-size:13px;margin:3px 0 10px}.shm-doc .row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}.shm-doc .badge{display:inline-block;border-radius:100px;background:var(--amber);color:var(--gold);font-size:12px;font-weight:750;padding:4px 9px}.shm-doc .badge.ok{background:#e7f5ee;color:var(--green)}.shm-doc .steps{display:flex;gap:7px;flex-wrap:wrap}.shm-doc .steps a,.shm-doc .button,.shm-doc button{border:1px solid var(--line);border-radius:9px;padding:8px 11px;color:var(--az);background:#fff;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}.shm-doc .steps a:first-child,.shm-doc .button{color:var(--blue);background:var(--light)}.shm-doc .primary{background:var(--blue);color:white;border-color:var(--blue)}.shm-doc button:disabled{opacity:.5;cursor:default}.shm-doc .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px}.shm-doc label{display:block;font-weight:650;font-size:13px;margin:3px 0 2px}.shm-doc input,.shm-doc textarea,.shm-doc select{width:100%;font:inherit;color:inherit;border:1px solid #c4d4e9;background:#fff;border-radius:8px;padding:8px;margin-top:3px}.shm-doc input:focus,.shm-doc textarea:focus,.shm-doc button:focus-visible,.shm-doc summary:focus-visible{outline:2px solid #3c78c8;outline-offset:1px}.shm-doc textarea{resize:vertical}.shm-doc input[type=checkbox]{width:auto;margin:0 7px 0 0}.shm-doc .numbers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:9px 0}.shm-doc .tile{border:1px solid var(--line);background:#f6f9fe;border-radius:9px;padding:7px 9px;min-width:0}.shm-doc .tile b{font-size:clamp(16px,4vw,22px);display:block}.shm-doc .tile span{font-size:11px;color:var(--sub)}.shm-doc .tracks{display:grid;grid-template-columns:1fr 1fr;gap:9px}.shm-doc .track{border:1px solid var(--line);border-radius:11px;overflow:hidden}.shm-doc .track h3{margin:0;padding:7px 10px;background:#e6eefc;color:#224d8f}.shm-doc .track.depart h3{background:#e8f6ee;color:#185b41}.shm-doc .track p{margin:0;padding:8px 10px;font-size:13px}.shm-doc .hint{margin:8px 0 0;padding:8px 10px;border-radius:9px;background:var(--amber);color:#704609;font-size:13px}.shm-doc .flt{border-top:1px solid var(--line);margin-top:3px;padding:7px 0}.shm-doc .flt summary{cursor:pointer;font-weight:700;font-size:14px;display:list-item}.shm-doc .flt .grid{margin:5px 0}.shm-doc .flt span{float:right}.shm-doc .compact{padding:10px 16px}.shm-doc .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.shm-doc .actions button{flex:1;min-width:110px}.shm-doc .foot{font-size:12px;color:var(--sub)}.shm-doc .tag{font-size:11px;color:var(--sub);font-weight:500}.shm-doc .stamp{margin:5px 0 0;min-height:1.4em}\n@media(max-width:520px){.shm-doc > .shm-main{padding:9px 9px 22px}.shm-doc .hero{padding:14px 12px;border-radius:13px}.shm-doc .card{padding:11px 12px}.shm-doc .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.shm-doc .tile{padding:6px}.shm-doc .steps a{padding:5px 7px;font-size:12px}.shm-doc .badge{padding:3px 6px}.shm-doc .hero p{font-size:12px}.shm-doc .preview{font-size:9px}.shm-doc .track p{font-size:12px}.shm-doc .flt summary{font-size:13px}}\n@media print{.shm-doc{background:white}.shm-doc .hero{print-color-adjust:exact}.shm-doc .card{break-inside:avoid}.shm-doc .steps,.shm-doc .actions,.shm-doc .foot{display:none}.shm-doc > .shm-main{padding:0}.shm-doc .card{margin:6px 0}}.shm-doc .sumedit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;padding:7px 9px}.shm-doc .sumedit input{padding:6px}.shm-doc .sumedit label{font-size:12px}@media(max-width:380px){.shm-doc .sumedit{grid-template-columns:1fr}}@media print{.shm-doc #pieces{display:none}}"+'.shm-doc .hero{position:static;height:auto;min-height:0;box-shadow:none}.shm-doc .shm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px}.shm-doc .shm-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;padding:7px 9px}.shm-doc .shm-tile{min-width:0;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#f6f9fe;overflow-wrap:anywhere}.shm-doc .shm-tile small,.shm-doc .shm-tile b{display:block}.shm-doc .shm-tile small{font-size:11px;color:var(--sub)}.shm-doc .shm-tile input{min-width:0;margin:3px 0 0;padding:5px 6px}.shm-doc .shm-tile input:invalid{border-color:#b91c1c}.shm-doc .numbers>b{min-width:0}.shm-doc .shm-kpi{border:1px solid var(--line);background:#f6f9fe;border-radius:9px;padding:7px 9px;min-width:0}.shm-doc .shm-kpi b,.shm-doc .shm-kpi span{display:block}.shm-doc .shm-kpi b{font-size:clamp(16px,4vw,22px)}.shm-doc .shm-kpi span{font-size:11px;color:var(--sub)}@media(max-width:520px){.shm-doc .shm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.shm-doc .numbers{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:380px){.shm-doc .shm-inputs{grid-template-columns:1fr}}</style>'
   +'<div class="shm-doc"><div class="shm-main"><header class="hero"><div><div class="brand">EPS OPS · MANUTENTION</div><h1>Rapport du shift du '+E(shmPeriod(j))+'</h1><p>Aéroport de Nouakchott–Oumtounsy · 08 h → 08 h</p></div><span class="preview">'+(due?'SHIFT TERMINÉ':'EN COURS')+'</span></header>'
-  +'<div class="row"><span class="badge" id="shmStatus" role="status">'+(Object.keys(ed).length?"Brouillon enregistré":"Brouillon")+'</span><div class="steps">'+btn(jcur,"Shift en cours")+(canPrev?btn(jprev,"Shift précédent"):"")+'</div></div>'
+  +'<div class="row"><div>'+shmBadges(state)+'</div>'+(canEdit?'<button type="button" class="btn p" id="shmEdit" data-a="shmedit">Modifier</button>':'')+'</div><div class="row"><span class="badge" id="shmStatus" role="status">'+(final?'Rapport validé':Object.keys(ed).length?'Brouillon enregistré':'Brouillon')+'</span><div class="steps">'+btn(jcur,"Shift en cours")+(canPrev?btn(jprev,"Shift précédent"):"")+'</div></div><div id="shmPrompt" class="card" hidden></div>' 
   +'<section class="card"><div class="row"><h2>1. Vacation et encadrement</h2><span class="tag">Heure de Nouakchott</span></div><div class="shm-grid">'+SHM_STAFF.map(([k,l])=>k==="noteStaff"?area(k,l):field(k,l)).join("")+'</div></section>'
   +'<section class="card"><div class="row"><h2>2. Bilan de la vacation</h2><span class="badge">'+(srcBad||pre.incomplete?"Bilan partiel":"Données du shift")+'</span></div><p class="muted">Chiffres préremplis par EPS OPS. Tu peux les corriger au besoin ; les totaux se recalculent.</p><div class="numbers">'+sums+'</div><div class="tracks">'+sc("A","Arrivées")+sc("D","Départs")+'</div><div class="shm-grid" style="margin-top:8px">'+field("freight","Tonnage fret (kg)")+area("bilanNote","Observation sur les opérations")+'</div><p class="hint" role="status">'+E(warn)+(p.unresolved?" Certaines fiches PMR restent à rapprocher.":"")+' PMR : rapports Wheelchairs, jamais le PSM.</p></section>'
   +'<section class="card"><h2>3. Observations</h2><div class="shm-grid">'+SHM_OBS.map(([k,l])=>area(k,l)).join("")+'</div><p class="muted">Saisie au clavier ou dictée du clavier. Photos et documents facultatifs dans Jotform.</p></section>'
-  +'<section class="card compact"><h2>4. Vérifier et valider</h2><p class="muted">'+(due?'Le rapport s’ouvre prérempli. Seule la soumission dans Jotform clôture la tâche.':'Saisie progressive pendant le shift. Clôture à la relève à 08 h.')+'</p>'+(due&&!VUE?'<label><input type="checkbox" id="shmConfirm"> J’ai vérifié le rapport et identifié les données encore manquantes.</label>':'')+'<div class="actions"><button type="button" data-a="shmsave">Enregistrer le brouillon</button><button type="button" data-a="shmprint">Aperçu PDF / Imprimer</button>'+(!VUE?(due?'<button type="button" class="primary" data-a="shrop" data-j="'+j+'">Ouvrir pour clôturer</button>':'<button type="button" data-a="tshiftrep" data-sv="M" data-j="'+j+'">Actualiser le rapport</button>'):'')+'</div></section></div></div>';
+  +'<section class="card compact"><h2>4. Vérifier et valider</h2><p class="muted">'+(final?'Le rapport interne est terminé.':due?'Vérifiez les données avant de valider.':'Saisie progressive pendant le shift. Validation à la relève à 08 h.')+'</p><div class="actions"><button type="button" data-a="shmprint">Aperçu PDF / Imprimer</button>'+(canEdit?'<span id="shmActions" hidden><button type="button" data-a="shmsave">Enregistrer le brouillon</button>'+(due?'<button type="button" class="primary" data-a="shmvalid">Valider</button>':'')+'</span>':'')+(final&&!VUE&&(!jotform||different)?'<button type="button" class="primary" data-a="shmjot">'+(different?'Voulez-vous modifier le formulaire Jotform ?':'Aller vers Jotform')+'</button>':'')+'</div></section></div></div>';
 }
 document.addEventListener("input", e=>{ if(e.target?.dataset?.mshr) shmInput(e.target); });
 
@@ -2131,6 +2238,7 @@ async function tRapport(t) { if (t.rapport_sub) { const { data: r } = await sb.f
   if (["shift_ops","shift_nettoyage"].includes(au)) return null; /* Ne pas attribuer le rapport d’une autre vacation à partir de l’heure de réception. */
   const { data } = await sb.from("rapports_staff").select("pdf_url,recu_le,envoye_le").eq("categorie", au).gte("recu_le", iso(j0)).lt("recu_le", iso(j0 + 24 * 36e5)).order("recu_le").limit(1); const r = (data || [])[0]; return r ? { le: r.envoye_le || r.recu_le, pdf: r.pdf_url } : null; }
 async function tVoir(id) { const { data: t } = await sb.from("taches").select("*").eq("id", id).maybeSingle(); if (!t) return toast("Tâche introuvable");
+  if (t.modele === "rapport_shift" && t.statut === "fait" && shmConsultable()) return shmCloture(t.jour);
   const [{ data: N }, { data: RM }, { data: PJ }, rp, { data: ETP }] = await Promise.all([sb.from("taches_notes").select("*").eq("tache_id", id).order("created_at"), sb.from("taches_remontees").select("*").eq("tache_id", id).order("created_at"), sb.from("taches_pj").select("*").eq("tache_id", id).order("created_at"), tRapport(t).catch(() => null), sb.from("taches_etapes").select("*").eq("tache_id", id).order("le")]);
   let U = {}; if ((PJ || []).length) { const { data } = await TPJ().createSignedUrls(PJ.map(p => p.chemin), 3600); (data || []).forEach(x => U[x.path] = x.signedUrl); }
   const fin = t.cloture_le || t.fait_le || t.maj_le, ec = t.echeance ? new Date(t.echeance).getTime() : null, ret = fin && ec ? Math.round((new Date(fin).getTime() - ec) / 60000) : null;
@@ -2203,7 +2311,7 @@ V.tach = async (tb) => { const TBL = !!tb; await BOOT; await apLoad().catch(() =
   const sb2 = (v, l) => `<button class="btn ${TSV == v ? "p" : ""}" data-a="tsv" data-v="${v}">${l}</button>`;
   const all = TK.filter(t => t.jour == sel && !VOLM(t) && t.statut != "annule" && vis(t) && (!mine || !svOf(t) || svOf(t) == mine)), fait = all.filter(t => t.statut == "fait").length;
   const row = t => { const ec = t.echeance ? new Date(t.echeance).getTime() : null, late = t.statut != "fait" && t.statut != "annule" && ec && ec < now, titre = ["rapport_shift","n_rapport_shift"].includes(t.modele) && shrDate(t.jour) ? "Rapport du shift du " + shmPeriod(t.jour) : t.titre;
-    return `<div class="tkr"><b class="lk" data-a="tfiche" data-i="${t.id}" style="display:block">${E(titre)}${tstB(t)}</b><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span class="m" style="font-size:14px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.heure ? "⏰ " + E(t.heure) : ""}${t.heure && (t.cible || t.assigne_nom) ? " · " : ""}<b style="color:var(--t)">${E(String(t.cible || t.assigne_nom || "").replace(/^Nettoyage\s+(\S+)$/, "$1 · Nett").replace(/^Manutention\s+(\S+)$/, "$1 · Manut"))}</b></span><span style="display:flex;gap:4px;align-items:center;flex-shrink:0">${/^⚠ Empêchement/.test(t.commentaire || "") && t.statut != "fait" ? '<span class="bd warn">Empêchement</span>' : ""}${late ? `<span class="bd bad">${TS[t.statut]} · en retard</span>` : `<span class="bd ${TB[t.statut]}">${TS[t.statut]}</span>`}<button class="btn ${t.statut == "fait" || t.statut == "annule" ? "" : "p"}" data-a="tfiche" data-i="${t.id}" style="padding:4px 10px;font-size:13px;min-height:0">Ouvrir</button></span></div></div>`; };
+    return `<div class="tkr"><b class="lk" data-a="tfiche" data-i="${t.id}" style="display:block">${E(titre)}${tstB(t)}</b><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span class="m" style="font-size:14px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.heure ? "⏰ " + E(t.heure) : ""}${t.heure && (t.cible || t.assigne_nom) ? " · " : ""}<b style="color:var(--t)">${E(String(t.cible || t.assigne_nom || "").replace(/^Nettoyage\s+(\S+)$/, "$1 · Nett").replace(/^Manutention\s+(\S+)$/, "$1 · Manut"))}</b></span><span style="display:flex;gap:4px;align-items:center;flex-shrink:0">${/^⚠ Empêchement/.test(t.commentaire || "") && t.statut != "fait" ? '<span class="bd warn">Empêchement</span>' : ""}${late ? `<span class="bd bad">${TS[t.statut]} · en retard</span>` : `<span class="bd ${TB[t.statut]}">${TS[t.statut]}</span>`}<button class="btn ${t.statut == "fait" || t.statut == "annule" ? "" : "p"}" data-a="tfiche" data-i="${t.id}" style="padding:4px 10px;font-size:13px;min-height:0">${t.modele === "rapport_shift" && t.statut === "fait" ? "Voir" : "Ouvrir"}</button></span></div></div>`; };
   const fixe = SVN.includes(ME.role) ? "N" : SVM.includes(ME.role) ? "M" : "", fsv = fixe || TSV;
   const flight = v => { const mine = fsv;
     const A = v.sens == "A", ref = new Date(v.heure_reelle || v.heure_estimee || v.heure_prevue), it = [];
@@ -3122,9 +3230,22 @@ const ACT = {
     if (count) return toast(count + " remontée(s) déjà enregistrée(s) : utilisez « Clôturer »");
     if (!confirm("Confirmer : rien à signaler pendant ce shift (RAS) ?")) return; const pos = await tPos(); const { error } = await sb.rpc("tache_cloturer", { p_id: id, p_texte: "RAS — rien à signaler", p_lieu: null, p_lat: pos?.lat ?? null, p_lon: pos?.lon ?? null, p_ras: true }); toast(error ? "Refusé : " + error.message : "RAS enregistré"); mdClose(); draw(); },
   tvoir(b) { tVoir(+b.dataset.i); },
+  shmclos(b) { return shmCloture(b.dataset.j); },
+  shmread(b) { return shmReadFinal(b.dataset.j); },
+  shmpending(b) { return shmModal(b.dataset.j); },
+  async shmpdf(b) {
+    const doc=$("#shmDocument"); if (!doc || b.disabled) return;
+    const copy=doc.cloneNode(true); copy.style.minWidth="600px";
+    b.disabled=true;
+    try { await pdfLivrer(await h2pBlob(copy), "Rapport-shift-Manutention-"+b.dataset.j+".pdf", false); }
+    catch(e) { toast("PDF indisponible : "+e.message); }
+    finally { b.disabled=false; }
+  },
   async tfiche(b) {
     const id = +b.dataset.i, { data: t } = await sb.from("taches").select("*").eq("id", id).single();
-    if (!t) return toast("Tâche introuvable"); TKX[id] = t; if (t.speciale) return tsOuvrir(t);
+    if (!t) return toast("Tâche introuvable"); TKX[id] = t;
+    if (t.modele === "rapport_shift" && t.statut === "fait" && shmConsultable()) return shmCloture(t.jour);
+    if (t.speciale) return tsOuvrir(t);
     const [{ data: N }, { data: PJ }, { data: HD }] = await Promise.all([sb.from("taches_notes").select("*").eq("tache_id", id).order("created_at"), sb.from("taches_pj").select("phase").eq("tache_id", id), sb.from("signalements").select("id,ref,bdm,statut,objet").eq("tache_id", id).then(x => x, () => ({ data: [] }))]);
     if (!t.vu_le && t.cree_par != UID && t.statut != "fait") sb.rpc("tache_vu", { p_id: id }).then(() => { }, () => { });
     const ec = t.echeance ? new Date(t.echeance).getTime() : null, fin = t.cloture_le || t.fait_le, rp = t.statut == "fait" ? await tRapport(t).catch(() => null) : null, dh = d => `${dmy(d)} à ${hm(new Date(d))}`;
@@ -3135,6 +3256,8 @@ const ACT = {
     const ouv = t.statut == "a_faire" || t.statut == "en_cours", phy = tPhy(t), nav0 = (PJ || []).filter(x => x.phase == "avant").length, eq = tEq(t) || t.assigne_equipe || null, mob = t.agents_mobilises || null;
     const rest = ec && ouv ? Math.round((ec - Date.now()) / 6e4) : null, B = (a, l, c, x = "") => `<button type="button" class="btn${c ? " " + c : ""}" data-a="${a}" data-i="${id}" ${x}>${l}</button>`;
     const nomRapport = t.modele === "rapport_shift" && shrDate(t.jour) && SHRR.includes(ME.role) ? "Rapport du shift du " + shmPeriod(t.jour) : "";
+    const suiviRapport = nomRapport && t.statut !== "annule" && accSite(["shift"]).includes("shift")
+      ? await sb.rpc("rapport_manutention",{p_jour:t.jour}).then(r=>r.error?"":'<div class="row" style="justify-content:flex-start;gap:6px;margin:8px 0">'+shmBadges(r.data)+'</div>') : "";
     const prim = nomRapport && t.statut !== "annule" ? B("tshiftrep","Ouvrir le rapport interne","p tbig",`data-j="${E(t.jour)}" data-sv="M"`) + (!ouv ? B("tvoir","Consulter la clôture") : "") : VMT(t) && ouv ? "" : !ouv ? (t.statut == "fait" ? (CTLM.test(t.modele || "") ? B("tctl", "🔎 Voir le contrôle", "p tbig") : DISTM(t) ? B("tdist", "🔎 Voir les quantités sorties", "p tbig") : B("tvoir", "🔎 Consulter la clôture", "p tbig")) : "") : TEE(t) ? EEBTN(t)
       : CTLM.test(t.modele || "") ? B("tctl", t.statut == "a_faire" ? "▶ Remplir le contrôle du matériel" : "▶ Continuer le contrôle", "p tbig")
       : DISTM(t) ? B("tdist", !(t.fiche_val && t.fiche_val.sortie) ? "📦 Saisir les quantités sorties" : t.fiche_val.sortie.uid != UID && (!t.fiche_val.sortie.dest_uid || t.fiche_val.sortie.dest_uid == UID) ? "📦 Confirmer la réception" : "📦 Voir la distribution (réception en attente)", "p tbig")
@@ -3157,7 +3280,7 @@ const ACT = {
 ${t.statut == "annule" ? "" : `<div class="tstps">${stp("①", sx > 1 ? "Démarré" : "Démarrer", sx > 1 ? "d" : "a")}${stp("②", sx > 2 ? "Exécuté" : "Exécuter", sx > 2 ? "d" : sx == 2 ? "a" : "")}${stp("③", "Compte rendu", sx == 3 ? "d" : "")}</div>`}
 <div class="tkv"><span>Pour</span><b>${t.assigne_nom ? "👤 " + E(t.assigne_nom) : t.cible ? "👥 " + E(t.cible) : "—"}</b>${t.echeance || t.heure ? `<span>Échéance</span><b>${t.echeance ? dmy(t.echeance) + " " + hm(new Date(t.echeance)) : E(t.heure)}${rest != null ? ` · <span style="color:${rest < 0 ? "#e11d48" : "inherit"}">${rest < 0 ? "dépassée de " + dur(-rest) : "dans " + dur(rest)}</span>` : ""}</b>` : ""}${t.lieu ? `<span>Lieu</span><b>📍 ${E(t.lieu)}</b>` : ""}<span>Créée par</span><b>${E(t.cree_nom || "système")}</b><span>N°</span><b>${E(t.ref || "tâche système")} · jour ${fd(t.jour)}</b></div>
 ${t.description ? `<div class="tcons">${E(t.description)}</div>` : ""}${t.modele == "n_gm_annexes" ? `<div class="card" style="margin:6px 0;padding:10px"><b>🏢 Bâtiment annexe</b><select id="tAnx" ${ouv ? "" : "disabled"} style="width:100%;margin-top:6px"><option value="">— Choisir le bâtiment —</option>${ANNEXES.map(x => `<option ${t.lieu == x ? "selected" : ""}>${x}</option>`).join("")}</select><div class="m">${t.lieu ? "Proposé selon la rotation ; modifiable si besoin." : "À choisir : les deux premiers mercredis, puis la rotation propose le bâtiment automatiquement."}</div></div>` : ""}${t.commentaire ? `<div class="m">« ${E(t.commentaire)} »</div>` : ""}
-${t.vu_le ? `<div class="m">👁 Vu le ${dmy(t.vu_le)} à ${hm(new Date(t.vu_le))}${t.vu_nom ? " par " + E(t.vu_nom) : ""}${ouv && ec ? " · rappels 30 min et 5 min avant l’échéance" : ""}</div>` : ouv && ec ? '<div class="m">⏰ Rappels 30 min et 5 min avant l’échéance</div>' : ""}${BLC}
+${t.vu_le ? `<div class="m">👁 Vu le ${dmy(t.vu_le)} à ${hm(new Date(t.vu_le))}${t.vu_nom ? " par " + E(t.vu_nom) : ""}${ouv && ec ? " · rappels 30 min et 5 min avant l’échéance" : ""}</div>` : ouv && ec ? '<div class="m">⏰ Rappels 30 min et 5 min avant l’échéance</div>' : ""}${suiviRapport}${BLC}
 ${t.statut == "en_cours" && phy ? `<div class="card" style="margin:6px 0;padding:10px"><div class="row"><b>📷 Photos avant (${nav0})</b>${B("tphav", "＋ Ajouter")}</div><div class="m">${nav0 ? "Les photos après pourront être ajoutées au compte rendu." : "Facultatives pour le moment."}</div></div>` : ""}
 ${t.statut == "en_cours" && eq ? `<div class="card" style="margin:6px 0;padding:10px"><div class="row"><b>👥 Agents mobilisés${mob && mob.length ? " (" + mob.length + ")" : ""}</b>${B("tmob", mob && mob.length ? "Modifier" : "Choisir")}</div><div class="m">${mobTxt || "À choisir parmi les présents de " + E(apLab(eq)) + "."}</div></div>` : ""}
 ${vmBloc(t, ouv)}${apTache(t)}${bilTache(t)}${besTache(t)}${fauTache(t)}${daTache(t)}
@@ -3278,12 +3401,21 @@ ${fcard}${acard}${mcard}
         mdClose(); toast(`${k} enregistré pour ${v.numero}`); await draw(); ACT.volfiche({ dataset: { i: v.id } }); } catch (e) { bt.disabled = false; bt.textContent = "Enregistrer"; toast("Refusé : " + (e.message || e)); } }; },
   async msgph(b) { const { data } = await sb.storage.from("messages-vol").createSignedUrl(b.dataset.c, 3600); if (!data) return toast("Photo indisponible"); mdOpen(`<div class="row"><h2>📷 Capture du message</h2><button type="button" class="btn" id="no">✕</button></div><img src="${data.signedUrl}" alt="" style="width:100%;border-radius:8px">`); $("#no").onclick = mdClose; },
   tshiftrep(b) { const { j, sv } = b.dataset; if (!shrDate(j)) return;
-    if (sv === "M") return shmModal(j);
+    if (sv === "M") return TK.some(t=>t.modele==="rapport_shift" && t.jour===j && t.statut==="fait") ? shmCloture(j) : shmModal(j);
     if (sv === "N" && [...TK, ...Object.values(TKX)].some(t => t.jour === j && t.modele === "n_rapport_shift" && t.statut !== "annule") && !SVM.includes(ME.role)) return shrCleanOpen(j);
   },
   shmsave() { shmSave(true); },
   shmprint() { window.print(); },
-  shrop(b) { if (!SHM || VUE || b.dataset.j !== SHM.j) return; if (!shmDue(SHM.j)) return toast("Clôture disponible à la relève de 08 h"); if (!$("#shmConfirm")?.checked) return toast("Confirmez la vérification du rapport"); const invalid=b.closest(".shm-doc")?.querySelector("input[data-mshr]:invalid");if(invalid){invalid.reportValidity();return;} const {s,en,original,ed}=SHM; shmSave(false); window.open(shmParams({...original,...ed},s,en), "_blank", "noopener"); },
+  shmedit() {
+    if (!SHM || SHM.final || VUE) return;
+    if (!SHM.jotform) return shmEditing();
+    shmPrompt("Jotform a déjà été soumis pour cette vacation. Modifier ces valeurs peut créer une différence entre les deux rapports.", '<button type="button" class="btn" data-a="shmcontinue">Continuer quand même</button> <button type="button" class="btn p" data-a="shmsame">Valider les mêmes données</button>');
+  },
+  shmcontinue() { $("#shmPrompt").hidden=true; shmEditing(); },
+  shmsame() { return shmValidate(true); },
+  shmvalid() { return shmValidate(false); },
+  shmlater() { $("#shmPrompt").hidden=true; },
+  shmjot() { if (SHM?.final && !VUE) window.open(shmParams(SHM.final,SHM.s,SHM.en),"_blank","noopener"); },
   async shrsw() { const a = dstr(0); SHRD = (SHRD ? SHRD !== a : !!SHO) ? a : dstr(-1); await draw(); },
   shv(b) { shGo(+b.dataset.i); },
   async msgnone(b) { const { data: v } = await sb.from("vols").select("id,numero,heure_prevue").eq("id", b.dataset.i).maybeSingle(); if (!v) return;
@@ -4357,15 +4489,17 @@ let RPS = null, RPC = null, RPT = "", RPJ = 7;
 const rapSvcs = () => EQOPS.includes(ME.role) || ME.role == "superviseur_principal" || ME.matricule == "1101" || !svcRole() ? ["M", "N"] : [svcRole()];
 V.rap = async () => { const SV = rapSvcs(); if (!SV.includes(RPS)) RPS = SV[0]; const C = RAPC[RPS], since = new Date(Date.now() - RPJ * 864e5).toISOString(), jt = Object.fromEntries(C.flatMap(c => c[3]).map(x => [x[0], x[1]]));
   const jf = C.flatMap(c => c[3].map(x => x[0])).filter(k => !["fau", "sigM", "sigN", "ir", "int", "cr"].includes(k)), sk = jf.filter(k => ["nettoyage", "bagages"].includes(k)), ck = jf.filter(k => !sk.includes(k));
-  const [r1, r2, fa, sg, ir, iv, cr] = await Promise.all([ck.length ? sb.from("rapports_staff").select("submission_id,categorie,service,recu_le,envoye_le,numero_vol,pdf_url").in("categorie", ck).gte("recu_le", since).order("recu_le", { ascending: false }).limit(800) : { data: [] },
+  const [r1, r2, fa, sg, ir, iv, cr, rmi] = await Promise.all([ck.length ? sb.from("rapports_staff").select("submission_id,categorie,service,recu_le,envoye_le,numero_vol,pdf_url").in("categorie", ck).gte("recu_le", since).order("recu_le", { ascending: false }).limit(800) : { data: [] },
     sk.length ? sb.from("rapports_staff").select("submission_id,categorie,service,recu_le,envoye_le,numero_vol,pdf_url").is("categorie", null).in("service", sk).gte("recu_le", since).order("recu_le", { ascending: false }).limit(400) : { data: [] },
     jt.fau ? sb.from("fauteuils_situations").select("id,jour,saisi_le,saisi_nom,en_service,total,observation").gte("saisi_le", since).order("saisi_le", { ascending: false }) : { data: [] },
     jt.sigM || jt.sigN ? sb.from("signalements").select("id,ref,objet,categorie,statut,created_at,domaine,cree_nom").eq("domaine", RPS).gte("created_at", since).order("created_at", { ascending: false }) : { data: [] },
     jt.ir ? sb.from("ir_archives").select("id,numero,titre,date_rapport,created_at").eq("retire", false).gte("created_at", since).order("created_at", { ascending: false }) : { data: [] },
     jt.int ? sb.from("interventions").select("id,type,statut,date_realisee,created_at,compte_rendu,auteur_nom,equipements(designation,code)").gte("created_at", since).order("created_at", { ascending: false }) : { data: [] },
-    CR_ROLES.includes(ME.role) ? sb.from("comptes_rendus").select("id,type,titre,debut,cree_le").gte("cree_le", since).order("cree_le", { ascending: false }) : { data: [] }]);
+    CR_ROLES.includes(ME.role) ? sb.from("comptes_rendus").select("id,type,titre,debut,cree_le").gte("cree_le", since).order("cree_le", { ascending: false }) : { data: [] },
+    jt.shift_ops && shmConsultable() ? sb.rpc("rapports_manutention_valides",{p_depuis:ymd(new Date(since))}) : { data: [] }]);
   const IT = [...(r1.data || []), ...(r2.data || [])].map(r => { const k = r.categorie || r.service; return { k, t: (jt[k] || k) + (r.numero_vol ? " — " + r.numero_vol : ""), d: r.envoye_le || r.recu_le, a: `data-a="rapo" data-s="${E(r.submission_id)}"`, b: "PDF" }; })
-    .concat((fa.data || []).map(f => ({ k: "fau", t: "Situation des fauteuils", d: f.saisi_le, x: `${f.en_service ?? "?"} en service / ${f.total ?? "?"}${f.observation ? " · NB : " + f.observation : ""} · ${f.saisi_nom || ""}`, a: `data-p="fau"`, b: "Voir" })),
+    .concat((rmi.data || []).map(r => ({ k:"shift_ops", t:"Rapport interne · "+shmPeriod(r.jour), d:shmDay(r.jour).toISOString(), x:"Validé le "+dt(r.valide_le), a:`data-a="shmclos" data-j="${E(r.jour)}"`, b:"Voir" })),
+      (fa.data || []).map(f => ({ k: "fau", t: "Situation des fauteuils", d: f.saisi_le, x: `${f.en_service ?? "?"} en service / ${f.total ?? "?"}${f.observation ? " · NB : " + f.observation : ""} · ${f.saisi_nom || ""}`, a: `data-p="fau"`, b: "Voir" })),
       (sg.data || []).map(g => ({ k: RPS == "M" ? "sigM" : "sigN", t: g.objet, d: g.created_at, x: `${g.ref || ""} · ${g.categorie || ""} · ${g.cree_nom || ""}`, a: `data-a="sigo" data-i="${g.id}"`, b: "Ouvrir" })),
       (ir.data || []).map(r => ({ k: "ir", t: "IR " + (r.numero || "") + " — " + (r.titre || ""), d: r.date_rapport || r.created_at, a: `data-p="ir"`, b: "Ouvrir" })),
       (cr.data || []).map(c => ({ k: "cr", t: c.titre, d: c.cree_le, x: CRT[c.type]?.[0] || c.type, a: `data-a="cropen" data-i="${c.id}"`, b: "Ouvrir" })),
@@ -4935,7 +5069,7 @@ async function h2pBlob(el, opt) { await h2pLoad(); const ov = document.createEle
   try { return await window.html2pdf().set(Object.assign({ margin: [10, 10, 10, 10], image: { type: "jpeg", quality: 0.95 }, html2canvas: { scale: 2, backgroundColor: "#fff", useCORS: true, scrollX: 0, scrollY: 0, windowWidth: 800 }, jsPDF: { unit: "mm", format: "a4" }, pagebreak: { mode: ["css", "legacy"] } }, opt || {})).from(el).outputPdf("blob"); }
   finally { ov.remove(); } }
 /* remise du PDF : partage du fichier si le téléphone le permet, sinon téléchargement */
-async function pdfLivrer(blob, nom) { try { const f = new File([blob], nom, { type: "application/pdf" }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: nom }); return; } } catch (e) { if (e && e.name == "AbortError") return; }
+async function pdfLivrer(blob, nom, partager = true) { try { const f = new File([blob], nom, { type: "application/pdf" }); if (partager && navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: nom }); return; } } catch (e) { if (e && e.name == "AbortError") return; }
   const u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = nom; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 120000); toast("PDF prêt : " + nom); }
 /* ===== Rapport Opération Wheelchairs : PSM (déclarés) + cartes d'embarquement lues par l'IA (réels), brouillon, PDF A/B, Jotform pré-rempli ===== */
 const WCH_FORM = "https://form.jotform.com/263407095231554", WCAT = { R: "WCHR", S: "WCHS", C: "WCHC" };
