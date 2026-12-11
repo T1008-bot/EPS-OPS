@@ -4994,6 +4994,43 @@ async function h2pBlob(el, opt) { await h2pLoad(); const ov = document.createEle
   try { return await window.html2pdf().set(Object.assign({ margin: [10, 10, 10, 10], image: { type: "jpeg", quality: 0.95 }, html2canvas: { scale: 2, backgroundColor: "#fff", useCORS: true, scrollX: 0, scrollY: 0, windowWidth: 800 }, jsPDF: { unit: "mm", format: "a4" }, pagebreak: { mode: ["css", "legacy"] } }, opt || {})).from(el).outputPdf("blob"); }
   finally { ov.remove(); } }
 /* remise du PDF : partage du fichier si le téléphone le permet, sinon téléchargement */
+async function pdfDocumentA4(landscape=false) {
+  await h2pLoad();
+  const canvas=document.createElement("canvas");
+  canvas.width=canvas.height=10;
+  const ctx=canvas.getContext("2d"); ctx.fillStyle="#fff"; ctx.fillRect(0,0,10,10);
+  return window.html2pdf().set({margin:0,jsPDF:{unit:"mm",format:"a4",orientation:landscape?"landscape":"portrait"}})
+    .from(canvas,"canvas").toPdf().get("pdf");
+}
+const pdfTexte = v => String(v??"—").replace(/[\u202f\u00a0]/g," ").replace(/[\u2010-\u2011]/g,"-").replace(/→/g," > ");
+function pdfTable(pdf, entetes, lignes, poids, opt={}) {
+  const marge=opt.x??10, fin=pdf.internal.pageSize.getHeight()-12;
+  const largeur=opt.largeur??(pdf.internal.pageSize.getWidth()-20), total=poids.reduce((a,b)=>a+b,0);
+  const cols=poids.map(p=>largeur*p/total);
+  const titre=opt.titre||(()=>10); let y=opt.y??titre(false);
+  const tracer=(valeurs,header,gras,couleur)=>{
+    const taille=header?9:9.5, interligne=4, retrait=2.3;
+    pdf.setFont("helvetica",header||gras?"bold":"normal"); pdf.setFontSize(taille);
+    const texte=valeurs.map((v,c)=>pdf.splitTextToSize(pdfTexte(v),cols[c]-2*retrait));
+    const h=Math.max(header?8:7,Math.max(...texte.map(t=>t.length))*interligne+2.5);
+    if(!header && y+h+(opt.reserve||0)>fin) {
+      pdf.addPage(); y=titre(true); tracer(entetes,true,false);
+      pdf.setFont("helvetica",gras?"bold":"normal"); pdf.setFontSize(taille);
+    }
+    let x=marge;
+    texte.forEach((t,c)=>{
+      pdf.setFillColor(header?opt.couleur||"#2358a8":"#ffffff"); pdf.setDrawColor("#d4deeb"); pdf.setLineWidth(.15);
+      pdf.rect(x,y,cols[c],h,"FD");
+      pdf.setTextColor(header?"#ffffff":couleur||"#13294f");
+      pdf.text(t,x+retrait,y+4.3,{lineHeightFactor:1.2});
+      x+=cols[c];
+    });
+    y+=h;
+  };
+  tracer(entetes,true,false);
+  lignes.forEach(row=>tracer(row.valeurs,false,row.gras,row.couleur));
+  return y;
+}
 async function pdfLivrer(blob, nom, partager = true) { try { const f = new File([blob], nom, { type: "application/pdf" }); if (partager && navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: nom }); return; } } catch (e) { if (e && e.name == "AbortError") return; }
   const u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = nom; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 120000); toast("PDF prêt : " + nom); }
 /* ===== Rapport Opération Wheelchairs : PSM (déclarés) + cartes d'embarquement lues par l'IA (réels), brouillon, PDF A/B, Jotform pré-rempli ===== */
@@ -5310,7 +5347,52 @@ table{border-collapse:collapse;width:100%}td{padding:5px 9px;border-top:1px soli
 <div><div class="sec">Agents intervenants</div><div class="ob">${E(c.agents || "—")}</div></div>
 <div><div class="sec">Observations</div><div class="ob">${E(c.observations || "RAS")}</div></div>
 <div class="fl" style="grid-template-columns:repeat(3,1fr)"><div><span>Superviseur</span><b>${E(c.superviseurs122 || "—")}</b></div><div><span>Chef d’équipe</span><b>${E(c.chefsDequipe123 || "—")}</b></div><div><span>Rapport établi par</span><b>${E(ME.nom)}</b></div></div></div>`; }
-async function foPDF(x) { const el = document.createElement("div"); el.innerHTML = foPdfHTML(x); const bl = await h2pBlob(el); await pdfLivrer(bl, foTitre(x).replace(/[\/\\]/g, "-").replace(/\s+/g, " ").trim() + ".pdf"); }
+async function foPDF(x) {
+  const pdf=await pdfDocumentA4(), c=x.c, titre=foTitre(x);
+  const w=pdf.internal.pageSize.getWidth()-20, fin=pdf.internal.pageSize.getHeight()-12;
+  const header=suite=>{
+    pdf.setFillColor("#13294f");pdf.roundedRect(10,10,w,17,2,2,"F");
+    pdf.setTextColor("#ffffff");pdf.setFont("helvetica","bold");pdf.setFontSize(13);
+    pdf.setFillColor("#ffffff");pdf.roundedRect(13,13.5,37,10,1.5,1.5,"F");
+    pdf.addImage(LG_EPS,"PNG",15,16.7,33,3.5);
+    pdf.text(pdfTexte(titre+(suite?" — suite":"")),55,17,{maxWidth:w-48});
+    pdf.setFont("helvetica","normal");pdf.setFontSize(9);pdf.text(pdfTexte("Réf. "+(x.ref||"brouillon")),55,23);
+    return 32;
+  };
+  let y=header(false);
+  const texte=(label,valeur)=>{
+    if(y>fin-13){pdf.addPage();y=header(true);}
+    pdf.setTextColor("#13294f");pdf.setFont("helvetica","bold");pdf.setFontSize(11);
+    pdf.text(label,10,y+4);y+=9;
+    pdf.setFont("helvetica","normal");pdf.setFontSize(10);
+    const lignes=pdf.splitTextToSize(pdfTexte(valeur),w-4);
+    lignes.forEach(l=>{
+      if(y>fin){pdf.addPage();y=header(true);pdf.setTextColor("#13294f");pdf.setFont("helvetica","normal");pdf.setFontSize(10);}
+      pdf.text(l,12,y);y+=4.7;
+    });
+    y+=5;
+  };
+  const statut={Regulier:"Régulier",Special:"Spécial",VIP:"VIP"}[c.volRegulier]||"—";
+  texte("Informations du vol",[(JAIR[x.v.compagnie]||x.v.compagnie||"—"),foNums(x),c.appareil||"—",statut+(x.al?.poste?" · poste "+x.al.poste:"")].join(" · "));
+  const mouvements=[...(x.a?[["Arrivée",x.a,FOA]]:[]),...(x.d?[["Départ",x.d,FOD]]:[])];
+  if(mouvements.length){
+    const entetes=mouvements.flatMap(([sens,v])=>[sens+" "+vNum(v),"Heure"]);
+    const horaires=Array.from({length:Math.max(...mouvements.map(([, ,champs])=>champs.length))},(_,i)=>({
+      valeurs:mouvements.flatMap(([, ,champs])=>champs[i]?[champs[i][1],c[champs[i][0]]||"—"]:["",""])
+    }));
+    y=pdfTable(pdf,entetes,horaires,mouvements.flatMap(()=>[38,12]),{y,titre:header})+8;
+  }
+  if(y>fin-35){pdf.addPage();y=header(true);}
+  y=pdfTable(pdf,["Mouvement","PAX","PMR","Tonnage (kg)"],[
+    ...(x.a?[{valeurs:["Arrivée",c.paxA,c.pmrA,c.tonnageA]}]:[]),
+    ...(x.d?[{valeurs:["Départ",c.pax75,c.pmr76,c.tonnage43]}]:[])
+  ],[38,20,18,24],{y,titre:header})+7;
+  texte("Agents intervenants",c.agents||"—");
+  texte("Observations",c.observations||"RAS");
+  texte("Encadrement",["Superviseur : "+(c.superviseurs122||"—"),"Chef d’équipe : "+(c.chefsDequipe123||"—"),"Rapport établi par : "+ME.nom].join("\n"));
+  await pdfLivrer(pdf.output("blob"),titre.replace(/[\/\\]/g,"-").replace(/\s+/g," ").trim()+".pdf");
+}
+
 async function dePDF(id) {
   const d = await deLoad(id), im = await deImgs(d); await h2pLoad();
   const html = docHTML(d, im), css = (html.match(/<style>([\s\S]*?)<\/style>/) || [])[1] || "", body = (html.match(/<body>([\s\S]*)<\/body>/) || [])[1] || "";
@@ -6592,36 +6674,34 @@ async function clsConstruireExport(equipe = null) {
 }
 const clsPdfBtn = eq => CLL.includes(ME.role) ?
   '<button type="button" class="btn" data-a="eqpdf" data-e="'+E(eq)+'">PDF</button>' : "";
-function clsPdfDocument(feuilles, jour, titre, largeur = 700) {
-  const doc=document.createElement("div");
-  doc.style.cssText="background:white;color:#13294f;width:"+largeur+"px;font:12px/1.3 Arial,sans-serif;box-sizing:border-box";
-  doc.innerHTML=feuilles.map(({ws,heading,start,count,accent},i)=>{
-    const fin=start+count-1, colonnes=[1,2,3,4,5,...Array.from({length:Math.max(0,ws.columnCount-5)},(_,n)=>n+6)
-      .filter(c=>clsTxt(ws.getCell(heading,c)).trim() || Array.from({length:count},(_,n)=>start+n).some(r=>clsTxt(ws.getCell(r,c)).trim()))];
-    const poids=colonnes.map(clsLargeur), somme=poids.reduce((u,v)=>u+v,0);
-    const style=(c,head,cell)=>{
-      const fg=head?"FFFFFF":cell.font?.color?.argb?.slice(-6)||"000000";
-      return "border:1px solid #d4deeb;padding:3px 5px;box-sizing:border-box;vertical-align:middle;text-align:"+
-        (c<=3?"center":"left")+";color:#"+fg+";background:"+(head?"#"+accent:"#ffffff")+
-        ";font-weight:"+(head||cell.font?.bold?700:400)+";height:"+(head?28:24)+"px;"+
-        (c===5?"white-space:nowrap":"overflow-wrap:anywhere");
+async function clsPdfDocument(feuilles, jour, titre) {
+  const pdf=await pdfDocumentA4(feuilles.some(({ws})=>ws.columnCount>5));
+  feuilles.forEach(({ws,heading,start,count,accent},i)=>{
+    if(i)pdf.addPage();
+    const titrePage= suite =>{
+      pdf.setTextColor("#13294f"); pdf.setFont("helvetica","bold"); pdf.setFontSize(15);
+      pdf.text(pdfTexte("EPS OPS · "+ws.name+(suite?" — suite":"")),10,17);
+      pdf.setFont("helvetica","normal"); pdf.setFontSize(10); pdf.text(pdfTexte(titre),10,23);
+      return 28;
     };
-    let corps="";
-    for(let r=start;r<=fin;r++) corps+='<tr style="break-inside:avoid">'+colonnes.map(c=>{
-      const cell=ws.getCell(r,c);
-      return '<td style="'+style(c,false,cell)+'">'+E(clsTxt(cell)||"—")+'</td>';
-    }).join("")+'</tr>';
+    const colonnes=[1,2,3,4,5,...Array.from({length:Math.max(0,ws.columnCount-5)},(_,n)=>n+6)
+      .filter(c=>clsTxt(ws.getCell(heading,c)).trim() || Array.from({length:count},(_,n)=>start+n).some(r=>clsTxt(ws.getCell(r,c)).trim()))];
+    const entetes=colonnes.map(c=>CLS_ENTETES[c-1]||clsTxt(ws.getCell(heading,c)));
+    const lignes=Array.from({length:count},(_,n)=>{
+      const r=start+n, font=ws.getCell(r,4).font;
+      return {valeurs:colonnes.map(c=>clsTxt(ws.getCell(r,c))||"—"),gras:font?.bold,couleur:"#"+(font?.color?.argb?.slice(-6)||"000000")};
+    });
+    const y=pdfTable(pdf,entetes,lignes,colonnes.map(clsLargeur),{titre:titrePage,couleur:"#"+accent,reserve:13});
     const resume=clsResumeExport(fd(jour),count);
-    return '<section style="'+(i?"break-before:page;":"")+'">'
-      +'<h2 style="margin:0 0 4px;font-size:19px;color:#13294f">EPS OPS · '+E(ws.name)+'</h2><p style="margin:0 0 10px">'+E(titre)+'</p>'
-      +'<table style="width:'+Math.min(largeur,somme*7.5)+'px;border-collapse:collapse;table-layout:fixed;margin:0"><colgroup>'+poids.map(w=>'<col style="width:'+(100*w/somme)+'%">').join("")+'</colgroup>'
-      +'<thead style="display:table-header-group"><tr>'+colonnes.map(c=>{
-        const cell=ws.getCell(heading,c), l=CLS_ENTETES[c-1]||clsTxt(cell)||"";
-        return '<th scope="col" style="'+style(c,true,cell)+'">'+E(l)+'</th>';
-      }).join("")+'</tr></thead><tbody>'+corps+'</tbody></table>'
-      +'<div style="padding-top:9px;break-inside:avoid"><div>'+E(resume[0])+'</div><b>'+E(resume[1])+'</b></div></section>';
-  }).join("");
-  return doc;
+    pdf.setTextColor("#13294f"); pdf.setFont("helvetica","normal"); pdf.setFontSize(9.5);
+    pdf.text(pdfTexte(resume[0]),10,y+6); pdf.setFont("helvetica","bold"); pdf.text(pdfTexte(resume[1]),10,y+11);
+  });
+  const limit=pdf.getNumberOfPages();
+  for(let p=1;p<=limit;p++){
+    pdf.setPage(p);pdf.setTextColor("#526682");pdf.setFont("helvetica","normal");pdf.setFontSize(8);
+    pdf.text("Page "+p+" / "+limit,pdf.internal.pageSize.getWidth()-10,pdf.internal.pageSize.getHeight()-5,{align:"right"});
+  }
+  return pdf.output("blob");
 }
 async function clsEquipePdf(b) {
   if (!CLL.includes(ME.role) || b.disabled) return;
@@ -6631,12 +6711,7 @@ async function clsEquipePdf(b) {
     const {feuilles,jour}=await clsConstruireExport(eq);
     if (uid!==UID || !CLL.includes(ME.role)) return;
     const titre=SVC[eq]?.[0]||equipeNomLong(eq);
-    const large=feuilles.some(({ws})=>ws.columnCount>5);
-    const blob=await h2pBlob(clsPdfDocument(feuilles,jour,titre,large?1000:700),{
-      html2canvas:{scale:1.5,backgroundColor:"#fff",scrollX:0,scrollY:0,windowWidth:large?1050:800},
-      jsPDF:{unit:"mm",format:"a4",orientation:large?"landscape":"portrait"},
-      pagebreak:{mode:["css","legacy"],avoid:"tr"}
-    });
+    const blob=await clsPdfDocument(feuilles,jour,titre);
     if (uid===UID && CLL.includes(ME.role)) await pdfLivrer(blob,"EPS-OPS-"+titre+"-"+jour+".pdf",false);
   } catch(e) { if(uid===UID) toast("PDF indisponible : "+e.message); }
   finally { b.disabled=false; }
