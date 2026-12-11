@@ -6414,23 +6414,29 @@ function clsOrdre(agents, mosqueeFret) {
     /\bsuperviseur/i.test(a.fonction || "") ? 0 : /^\s*chef/i.test(a.fonction || "") ? 1 : aBadge(a) ? 2 : 3;
   return [...agents].sort((a,b)=>rang(a)-rang(b) || a.nom.localeCompare(b.nom,"fr"));
 }
+const CLS_ENTETES = ["N°","Matricule","Badge","Nom et prénom","Téléphone"];
+const CLS_LARGEURS = [7,13,13,36,21,24,24,18,18];
+const clsLargeur = c => CLS_LARGEURS[c-1] || 18;
+const clsCouleur = e => /manutention/i.test(e) ? "A7510D" : "2358A8";
+const clsEncadrement = a => /\bsuperviseur|^\s*chef/i.test(a.fonction||"");
+const clsResumeExport = (jour,count) => ["Mise à jour : "+jour,"Effectif total répertorié : "+count+" agent"+(count===1?"":"s")];
 function clsFeuilleExport(wb, equipe, agents, modele, jour, excel = true) {
   const mosqueeFret = excel && /^Équipe [1-3]$/.test(equipe);
   agents=clsOrdre(agents,mosqueeFret);
   const ws = wb.addWorksheet(clsFeuilleNom(wb, equipeNomLong(equipe)));
   const first = modele && Array.from({length:modele.rowCount},(_,i)=>i+1)
     .find(r=>/^\d{4}$/.test(clsTxt(modele.getCell(r,2)).trim()) && clsTxt(modele.getCell(r,4)).trim());
-  let start = 5, cols = ["N°","Matricule","Badge","Nom et prénom","Téléphone","Fonction","Service","Date d’embauche","Échéance du badge"];
+  let start = 5, cols = [...CLS_ENTETES,"Fonction","Service","Date d’embauche","Échéance du badge"];
   const clone = obj => JSON.parse(JSON.stringify(obj || {}));
   const style = (r,c,dr) => { ws.getCell(dr,c).style=clone(modele.getCell(r,c).style); };
   let extras = new Map();
   if (first && first > 1) {
     start=first;
-    ws.properties.defaultRowHeight=modele.properties.defaultRowHeight;
+    ws.properties.defaultRowHeight=22;
     ws.pageSetup={...clone(modele.pageSetup),printArea:undefined};
     for (let c=1;c<=Math.max(modele.columnCount,5);c++) {
       const col=modele.getColumn(c), dst=ws.getColumn(c);
-      if (col.width!=null) dst.width=col.width;
+      dst.width=clsLargeur(c);
       dst.hidden=col.hidden;
     }
     for (let r=1;r<first;r++) {
@@ -6460,17 +6466,25 @@ function clsFeuilleExport(wb, equipe, agents, modele, jour, excel = true) {
       }
     }
   } else {
-    [7,13,15,42,19,30,29,20,20].forEach((w,i)=>{ws.getColumn(i+1).width=w;});
+    for(let c=1;c<=cols.length;c++) ws.getColumn(c).width=clsLargeur(c);
     ws.mergeCells("A1:I1"); ws.getCell("A1").value=equipeNomLong(equipe);
     ws.getCell("A1").font={size:16,bold:true,color:{argb:"FF13294F"}};
-    ws.getCell("A2").value="Mise à jour : "+jour;
-    ws.getCell("A3").value="Effectif répertorié : "+agents.length;
     ws.getRow(4).values=cols;
     ws.getRow(4).eachCell(c=>{c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF2358A8"}};c.font={bold:true,color:{argb:"FFFFFFFF"}};});
     extras=new Map([[6,"fonction"],[7,"service"],[8,"date_embauche"],[9,"badge_echeance"]]);
   }
   const heading = first && first>1 ? Array.from({length:first-1},(_,i)=>i+1)
     .find(r=>/\bMATRICULE\b/.test(clU(clsTxt(modele.getCell(r,2))))) || first-1 : start-1;
+  const nbColonnes=Math.max(ws.columnCount,5);
+  const accent=clsCouleur(equipe);
+  ws.getRow(heading).height=24;
+  for(let c=1;c<=nbColonnes;c++) {
+    const cell=ws.getCell(heading,c);
+    if(c<=CLS_ENTETES.length && cell.type!==ExcelJS.ValueType.Merge) cell.value=CLS_ENTETES[c-1];
+    cell.font={name:"Arial",size:10,bold:true,color:{argb:"FFFFFFFF"}};
+    cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF"+accent}};
+    cell.alignment={vertical:"middle",horizontal:c<=3?"center":"left",wrapText:true};
+  }
   let separation = false;
   const nbAffectes = mosqueeFret ? agents.filter(clsMosqueeFret).length : 0;
   const bande = r => {
@@ -6483,17 +6497,28 @@ function clsFeuilleExport(wb, equipe, agents, modele, jour, excel = true) {
   agents.forEach((agent,i)=>{
     if(mosqueeFret && !separation && clsMosqueeFret(agent)) { bande(start+i); separation=true; }
     const r=start+i+Number(separation);
-    if (first && first>1) {
-      ws.getRow(r).height=modele.getRow(first).height;
-      for (let c=1;c<=Math.max(modele.columnCount,5);c++) style(first,c,r);
-    } else if (i%2) {
-      for (let c=1;c<=cols.length;c++) ws.getCell(r,c).fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFF1F6FE"}};
+    const cadre=clsEncadrement(agent);
+    ws.getRow(r).height=22;
+    for(let c=1;c<=nbColonnes;c++){
+      const cell=ws.getCell(r,c);
+      if(first && first>1) style(first,c,r);
+      cell.font={name:"Arial",size:10,bold:cadre,color:{argb:cadre?"FF"+accent:"FF000000"}};
+      cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFFFFFFF"}};
+      cell.alignment={vertical:"middle",horizontal:c<=3?"center":"left",shrinkToFit:true};
     }
     [i+1,agent.matricule,aBadge(agent)?agent.badge:excel?agent.zone:null,agent.nom,agent.tel].forEach((v,c)=>{ws.getCell(r,c+1).value=v??null;});
     for (const [c,k] of extras) ws.getCell(r,c).value=agent[k]??null;
   });
   if (mosqueeFret && !separation) bande(start+agents.length);
-  return {ws,heading,start,count:agents.length,theme:modele?.workbook?._themes?.theme1};
+  if(excel) clsResumeExport(jour,agents.length).forEach((lib,i)=>{
+    const r=start+agents.length+Number(mosqueeFret)+i;
+    ws.mergeCells(r,1,r,nbColonnes);
+    const cell=ws.getCell(r,1);
+    ws.getRow(r).height=22;
+    cell.value=lib; cell.font={name:"Arial",size:10,bold:i===1,color:{argb:"FF13294F"}};
+    cell.alignment={vertical:"middle",horizontal:"left"};
+  });
+  return {ws,heading,start,count:agents.length,accent};
 }
 
 async function clsConstruireExport(equipe = null) {
@@ -6529,48 +6554,34 @@ async function clsConstruireExport(equipe = null) {
 }
 const clsPdfBtn = eq => CLL.includes(ME.role) ?
   '<button type="button" class="btn" data-a="eqpdf" data-e="'+E(eq)+'">PDF</button>' : "";
-function clsPdfDocument(feuilles, jour, titre) {
-  const themeKeys=["lt1","dk1","lt2","dk2","accent1","accent2","accent3","accent4","accent5","accent6","hlink","folHlink"];
-  const themeColors = xml => {
-    if (!xml) return [];
-    const scheme=new DOMParser().parseFromString(xml,"text/xml").getElementsByTagNameNS("*","clrScheme")[0];
-    return themeKeys.map(k=>{
-      const color=scheme?.getElementsByTagNameNS("*",k)[0]?.firstElementChild;
-      return color?.getAttribute("lastClr") || color?.getAttribute("val");
-    });
-  };
-  const hex = (c, def, theme) => {
-    const rgb=c?.argb?.slice(-6) ?? theme[c?.theme];
-    if (!/^[a-f\d]{6}$/i.test(rgb || "")) return def;
-    const tint=Math.max(-1,Math.min(1,Number(c.tint)||0));
-    return "#"+rgb.match(/../g).map(x=>{
-      const v=parseInt(x,16);
-      return Math.round(tint<0?v*(1+tint):v+(255-v)*tint).toString(16).padStart(2,"0");
-    }).join("");
-  };
-  const cellCss=(c,header,theme) => {
-    const fill=hex(c.fill?.fgColor,header?"#2358a8":"#ffffff",theme), fg=hex(c.font?.color,header?"#ffffff":"#13294f",theme);
-    return "border:1px solid #cbdaef;padding:5px;overflow-wrap:anywhere;background:"+fill+";color:"+fg+
-      ";font-weight:"+(header||c.font?.bold?700:400)+";text-align:"+(c.alignment?.horizontal==="center"?"center":"left");
-  };
+function clsPdfDocument(feuilles, jour, titre, largeur = 700) {
   const doc=document.createElement("div");
-  doc.style.cssText="background:white;color:#13294f;width:710px;font:12px/1.35 system-ui,sans-serif";
-  doc.innerHTML=feuilles.map(({ws,heading,start,count,theme},i)=>{
-    const colors=themeColors(theme);
-    const fin=start+count-1, colonnes=[1,2,3,4,...Array.from({length:Math.max(0,ws.columnCount-4)},(_,n)=>n+5)
+  doc.style.cssText="background:white;color:#13294f;width:"+largeur+"px;font:12px/1.3 Arial,sans-serif;box-sizing:border-box";
+  doc.innerHTML=feuilles.map(({ws,heading,start,count,accent},i)=>{
+    const fin=start+count-1, colonnes=[1,2,3,4,5,...Array.from({length:Math.max(0,ws.columnCount-5)},(_,n)=>n+6)
       .filter(c=>clsTxt(ws.getCell(heading,c)).trim() || Array.from({length:count},(_,n)=>start+n).some(r=>clsTxt(ws.getCell(r,c)).trim()))];
+    const poids=colonnes.map(clsLargeur), somme=poids.reduce((u,v)=>u+v,0);
+    const style=(c,head,cell)=>{
+      const fg=head?"FFFFFF":cell.font?.color?.argb?.slice(-6)||"000000";
+      return "border:1px solid #d4deeb;padding:3px 5px;box-sizing:border-box;vertical-align:middle;text-align:"+
+        (c<=3?"center":"left")+";color:#"+fg+";background:"+(head?"#"+accent:"#ffffff")+
+        ";font-weight:"+(head||cell.font?.bold?700:400)+";height:"+(head?28:24)+"px;"+
+        (c===5?"white-space:nowrap":"overflow-wrap:anywhere");
+    };
     let corps="";
     for(let r=start;r<=fin;r++) corps+='<tr style="break-inside:avoid">'+colonnes.map(c=>{
       const cell=ws.getCell(r,c);
-      return '<td style="'+cellCss(cell,false,colors)+'">'+E(clsTxt(cell)||"—")+'</td>';
+      return '<td style="'+style(c,false,cell)+'">'+E(clsTxt(cell)||"—")+'</td>';
     }).join("")+'</tr>';
-    return '<section style="'+(i?"break-before:page;":"")+'padding:0 0 8px">'
-      +'<h2 style="margin:0 0 4px;font-size:19px;color:#13294f">EPS OPS · '+E(ws.name)+'</h2><p style="margin:0 0 10px">'+E(titre)+' · '+E(fd(jour))+' · '+count+' agent(s)</p>'
-      +'<table style="width:100%;border-collapse:collapse;table-layout:fixed"><colgroup>'+colonnes.map(c=>'<col style="width:'+Math.min(42,Math.max(6,ws.getColumn(c).width||10))+'%">').join("")+'</colgroup>'
+    const resume=clsResumeExport(fd(jour),count);
+    return '<section style="'+(i?"break-before:page;":"")+'">'
+      +'<h2 style="margin:0 0 4px;font-size:19px;color:#13294f">EPS OPS · '+E(ws.name)+'</h2><p style="margin:0 0 10px">'+E(titre)+'</p>'
+      +'<table style="width:'+Math.min(largeur,somme*7.5)+'px;border-collapse:collapse;table-layout:fixed;margin:0"><colgroup>'+poids.map(w=>'<col style="width:'+(100*w/somme)+'%">').join("")+'</colgroup>'
       +'<thead style="display:table-header-group"><tr>'+colonnes.map(c=>{
-        const cell=ws.getCell(heading,c), l=["N°","Matricule","Badge","Nom et prénom"][c-1]||clsTxt(cell)||"";
-        return '<th scope="col" style="'+cellCss(cell,true,colors)+'">'+E(l)+'</th>';
-      }).join("")+'</tr></thead><tbody>'+corps+'</tbody></table></section>';
+        const cell=ws.getCell(heading,c), l=CLS_ENTETES[c-1]||clsTxt(cell)||"";
+        return '<th scope="col" style="'+style(c,true,cell)+'">'+E(l)+'</th>';
+      }).join("")+'</tr></thead><tbody>'+corps+'</tbody></table>'
+      +'<div style="padding-top:9px;break-inside:avoid"><div>'+E(resume[0])+'</div><b>'+E(resume[1])+'</b></div></section>';
   }).join("");
   return doc;
 }
@@ -6582,7 +6593,12 @@ async function clsEquipePdf(b) {
     const {feuilles,jour}=await clsConstruireExport(eq);
     if (uid!==UID || !CLL.includes(ME.role)) return;
     const titre=SVC[eq]?.[0]||equipeNomLong(eq);
-    const blob=await h2pBlob(clsPdfDocument(feuilles,jour,titre),{pagebreak:{mode:["css","legacy"],before:"section:not(:first-child)",avoid:"tr"}});
+    const large=feuilles.some(({ws})=>ws.columnCount>5);
+    const blob=await h2pBlob(clsPdfDocument(feuilles,jour,titre,large?1000:700),{
+      html2canvas:{scale:1.5,backgroundColor:"#fff",scrollX:0,scrollY:0,windowWidth:large?1050:800},
+      jsPDF:{unit:"mm",format:"a4",orientation:large?"landscape":"portrait"},
+      pagebreak:{mode:["css","legacy"],avoid:"tr"}
+    });
     if (uid===UID && CLL.includes(ME.role)) await pdfLivrer(blob,"EPS-OPS-"+titre+"-"+jour+".pdf",false);
   } catch(e) { if(uid===UID) toast("PDF indisponible : "+e.message); }
   finally { b.disabled=false; }
