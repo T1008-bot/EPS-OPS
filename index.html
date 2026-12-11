@@ -5874,10 +5874,11 @@ const apDE = x => { const a = AG.find(g => g.matricule == x.matricule) || {}, d 
 const apVis = e => { if (svcRole() && apSv(e) != svcRole()) return false; const mine = AG.find(a => a.matricule == ME.matricule); return !(/^chef_/.test(ME.role) && mine && mine.equipe != e); };
 /* --- fenêtre d’appel --- */
 const apLk = m => (APX.lock || {})[m];
+const apPresencePrevue = (etat, matricule, motif) => ({s:"p",presence_confirmee:motif||etat.lock[matricule]});
 const apAbs = m => { const d = APAB.find(z => z.matricule == m && z.type != "permission_depart"); if (d) return { lib: d.type == "anticipation_conge" ? "congé anticipé" : "permission", art: d.type == "anticipation_conge" ? "son congé anticipé" : "sa permission", fin: d.date_fin || d.date_debut, ref: d.ref }; const c = APCG.find(z => z.matricule == m); return c ? { lib: "congé", art: "son congé", fin: c.date_fin } : null; };
 const apRR = m => { const a = AG.find(x => x.matricule == m), r = document.getElementById("apr_" + m); if (a && r) { const d = r.style.display; r.outerHTML = apRow(a); document.getElementById("apr_" + m).style.display = d; } };
 const apRow = a => { const x = APX.s[a.matricule] || { s: "p" }, lk = apLk(a.matricule), ks = x.s == "mp" ? [...APK, "mp"] : APK, ab = APX.rq == a.matricule ? apAbs(a.matricule) : null;
-  return `<div class="apr" id="apr_${E(a.matricule)}" data-n="${E(N(a.nom + " " + a.matricule + " " + (a.badge || "")))}"><div class="row" style="flex-wrap:nowrap"><span><b>${E(a.nom)}</b> <span class="m">${E(a.matricule)}${a.fonction ? " · " + E(a.fonction) : ""}</span></span></div>${lk ? `<div class="m" style="color:#a76a10;font-weight:700">🔒 ${E(lk)} — validée</div><button type="button" class="btn" data-a="aprep" data-m="${E(a.matricule)}" style="justify-self:start">✋ L’agent est là aujourd’hui</button>` : ""}${(APX.ren || []).some(r => r.m == a.matricule && r.cg) ? `<div class="m" style="color:#0b7f58;font-weight:700">↳ Inscrit en renfort pendant ${E((apAbs(a.matricule) || {}).art || "son congé")}</div>` : ""}${ab ? `<div class="al" style="display:grid;gap:6px"><b>⚠️ ${E(a.nom)} est en ${ab.lib}${ab.ref ? " (" + E(ab.ref) + ")" : ""} jusqu’au ${fd(ab.fin)} : reprise prévue le ${fd(ymd(Date.parse(ab.fin) + 864e5))}.</b><div>Confirmez la situation :</div><button type="button" class="btn p" data-a="aprepok" data-k="reprise" data-m="${E(a.matricule)}">A repris avant la date prévue (fin le ${fd(ymd(Date.parse(apJour()) - 864e5))})</button><button type="button" class="btn" data-a="aprepok" data-k="renfort" data-m="${E(a.matricule)}">Travaille en renfort pendant ${ab.art}</button><button type="button" class="btn" data-a="aprepok" data-k="x" data-m="${E(a.matricule)}">Annuler</button></div>` : ""}<div class="apc" ${lk ? 'style="opacity:.55;pointer-events:none"' : ""}>${ks.map(k => `<button type="button" class="apk ${k}" aria-pressed="${x.s == k}" ${lk ? "disabled" : ""} data-a="apch" data-m="${E(a.matricule)}" data-v="${k}">${APS[k]}</button>`).join("")}</div>${x.s == "r" ? `<div class="row" style="flex-wrap:nowrap;gap:6px"><label class="m" style="margin:0">Arrivée</label><input type="time" value="${E(x.h || "")}" data-apm="${E(a.matricule)}" data-apf="h" style="width:auto"></div>` : x.s == "j" ? `<div style="display:grid;gap:6px"><select data-apm="${E(a.matricule)}" data-apf="jt"><option value="">— Type de justification —</option>${APJT.map(t => `<option ${t == x.jt ? "selected" : ""}>${t}</option>`).join("")}</select><input placeholder="Justifiée / permission donnée par (nom)" value="${E(x.jp || "")}" data-apm="${E(a.matricule)}" data-apf="jp"><input placeholder="Précision (facultatif)" value="${E(x.mo || "")}" data-apm="${E(a.matricule)}" data-apf="mo"></div>` : ["c", "nj", "mp"].includes(x.s) ? `<input placeholder="${x.s == "nj" ? "Observation (facultatif)" : "Motif (facultatif)"}" value="${E(x.mo || "")}" data-apm="${E(a.matricule)}" data-apf="mo">` : ""}</div>`; };
+  return `<div class="apr" id="apr_${E(a.matricule)}" data-n="${E(N(a.nom + " " + a.matricule + " " + (a.badge || "")))}"><div class="row" style="flex-wrap:nowrap"><span><b>${E(a.nom)}</b> <span class="m">${E(a.matricule)}${a.fonction ? " · " + E(a.fonction) : ""}</span></span></div>${lk ? `<div class="m" style="color:#a76a10;font-weight:700">🔒 ${E(lk)} — validée</div><button type="button" class="btn" data-a="aprep" data-m="${E(a.matricule)}" style="justify-self:start">${x.s === "p" ? "Rétablir le statut prévu" : "✋ L’agent est là aujourd’hui"}</button>${x.s === "p" ? '<span class="m">Présence à confirmer en fin d’appel</span>' : ""}<button type="button" class="btn" data-a="aprepoptions" data-m="${E(a.matricule)}" style="justify-self:start">Reprise anticipée ou renfort…</button>` : ""}${(APX.ren || []).some(r => r.m == a.matricule && r.cg) ? `<div class="m" style="color:#0b7f58;font-weight:700">↳ Inscrit en renfort pendant ${E((apAbs(a.matricule) || {}).art || "son congé")}</div>` : ""}${ab ? `<div class="al" style="display:grid;gap:6px"><b>⚠️ ${E(a.nom)} est en ${ab.lib}${ab.ref ? " (" + E(ab.ref) + ")" : ""} jusqu’au ${fd(ab.fin)} : reprise prévue le ${fd(ymd(Date.parse(ab.fin) + 864e5))}.</b><div>Confirmez la situation :</div><button type="button" class="btn p" data-a="aprepok" data-k="reprise" data-m="${E(a.matricule)}">A repris avant la date prévue (fin le ${fd(ymd(Date.parse(apJour()) - 864e5))})</button><button type="button" class="btn" data-a="aprepok" data-k="renfort" data-m="${E(a.matricule)}">Travaille en renfort pendant ${ab.art}</button><button type="button" class="btn" data-a="aprepok" data-k="x" data-m="${E(a.matricule)}">Annuler</button></div>` : ""}<div class="apc" ${lk ? 'style="opacity:.85"' : ""}>${ks.map(k => `<button type="button" class="apk ${k}" aria-pressed="${x.s == k}" ${lk && k != "p" ? "disabled" : ""} data-a="apch" data-m="${E(a.matricule)}" data-v="${k}">${APS[k]}</button>`).join("")}</div>${x.s == "r" ? `<div class="row" style="flex-wrap:nowrap;gap:6px"><label class="m" style="margin:0">Arrivée</label><input type="time" value="${E(x.h || "")}" data-apm="${E(a.matricule)}" data-apf="h" style="width:auto"></div>` : x.s == "j" ? `<div style="display:grid;gap:6px"><select data-apm="${E(a.matricule)}" data-apf="jt"><option value="">— Type de justification —</option>${APJT.map(t => `<option ${t == x.jt ? "selected" : ""}>${t}</option>`).join("")}</select><input placeholder="Justifiée / permission donnée par (nom)" value="${E(x.jp || "")}" data-apm="${E(a.matricule)}" data-apf="jp"><input placeholder="Précision (facultatif)" value="${E(x.mo || "")}" data-apm="${E(a.matricule)}" data-apf="mo"></div>` : ["c", "nj", "mp"].includes(x.s) ? `<input placeholder="${x.s == "nj" ? "Observation (facultatif)" : "Motif (facultatif)"}" value="${E(x.mo || "")}" data-apm="${E(a.matricule)}" data-apf="mo">` : ""}</div>`; };
 function apSum() {
   const L = apAg(APX.e), c = { nj: 0, j: 0, c: 0, r: 0, mp: 0 }; L.forEach(a => { const s = (APX.s[a.matricule] || {}).s; if (c[s] != null) c[s]++; });
   const pr = L.length - c.nj - c.j - c.c - c.mp, el = $("#apsum");
@@ -5902,18 +5903,32 @@ function apRenConf() {
 async function apOpen(e, mo) {
   mo = mo == "soir" ? "soir" : "matin";
   if (!APW.includes(ME.role)) return toast("Réservé aux chefs d’équipe, superviseurs et responsables");
-  const old = apGet(e, mo), base = old || (mo == "soir" ? apGet(e, "matin") : null);
+  await apLoad(1);
+  const jour=apJour(), old = apGet(e, mo), base = old || (mo == "soir" ? apGet(e, "matin") : null);
   let prev = old; if (!prev) { const { data } = await sb.from("appels").select("superviseurs,chefs").eq("equipe", e).order("jour", { ascending: false }).limit(1); prev = (data || [])[0] || null; }
-  APX = { e, mo, s: {}, ren: [], none: false, sel: { sp: [], su: (prev && prev.superviseurs) || [], ch: (prev && prev.chefs) || [] } };
+  APX = { e, mo, jour, s: {}, ren: [], none: false, sel: { sp: [], su: (prev && prev.superviseurs) || [], ch: (prev && prev.chefs) || [] } };
   await apDirLoad().catch(() => {}); const F = APF[apSv(e)], GG = apGroupes(e), Gsp = GG.find(x => x[0] == "sp");
   if (Gsp) { APX.sel.sp = APX.sel.su.filter(n => Gsp[3].includes(n)); APX.sel.su = APX.sel.su.filter(n => !Gsp[3].includes(n)); }
-  if (base) { (base.lignes || []).forEach(l => APX.s[l.m] = { s: l.s, h: l.h || "", mo: l.jt ? l.pr || "" : l.mo || "", jt: l.jt || "", jp: l.jp || "" }); APX.ren = (base.renforts || []).map(r => ({ ...r })); APX.none = !!old && !APX.ren.length; }
+  if (base) { (base.lignes || []).forEach(l => APX.s[l.m] = { s: l.s, h: l.h || "", mo: l.jt ? l.pr || "" : l.mo || "", jt: l.jt || "", jp: l.jp || "", presence_confirmee:l.presence_confirmee }); APX.ren = (base.renforts || []).map(r => ({ ...r })); APX.none = !!old && !APX.ren.length; }
   else apAg(e).forEach(a => { const st = ST[a.matricule]?.statut, cg = APCG.find(c => c.matricule == a.matricule); if (st == "c" || st == "mp") APX.s[a.matricule] = { s: st, mo: "" }; else if (cg) APX.s[a.matricule] = { s: "c", mo: (CGT[cg.type] || "Congé") + " planifié du " + dmy(cg.date_debut + "T00:00:00Z") + " au " + dmy(cg.date_fin + "T00:00:00Z") }; });
-  APX.lock = {};
-  apAg(e).forEach(a => { const d = APAB.find(z => z.matricule == a.matricule); if (!d) return;
-    const per = d.type == "permission_depart" ? `Permission de sortie${d.heure_depart ? " dès " + String(d.heure_depart).slice(0, 5) : ""}` : d.type == "anticipation_conge" ? `Anticipation de congé du ${dmy(d.date_debut + "T00:00:00Z")} au ${dmy(d.date_fin + "T00:00:00Z")}` : `Permission du ${dmy(d.date_debut + "T00:00:00Z")} au ${dmy(d.date_fin + "T00:00:00Z")}`;
-    if (d.type == "permission_depart") { APX.s[a.matricule] = { ...(APX.s[a.matricule] || { s: "p" }), mo: per }; APX.note = APX.note || {}; APX.note[a.matricule] = per; return; }
-    APX.s[a.matricule] = { s: d.type == "anticipation_conge" ? "c" : "j", mo: per + (d.ref ? " (" + d.ref + ")" : ""), jt: d.type == "anticipation_conge" ? "" : "Permission", jp: d.valide_nom || d.accorde_nom || "" }; APX.lock[a.matricule] = per; });
+  APX.lock = {}; APX.prevu = {};
+  apAg(e).forEach(a => {
+    const m=a.matricule, d=APAB.find(z=>z.matricule==m && z.type!="permission_depart"),
+      sortie=APAB.find(z=>z.matricule==m && z.type=="permission_depart"),
+      c=APCG.find(z=>z.matricule==m);
+    if (sortie) {
+      const per="Permission de sortie"+(sortie.heure_depart?" dès "+String(sortie.heure_depart).slice(0,5):"");
+      APX.s[m]={...(APX.s[m]||{s:"p"}),mo:per};
+      APX.note=APX.note||{}; APX.note[m]=per;
+    }
+    if (!d && !c) return;
+    const abs=d||c, cg=!d||d.type=="anticipation_conge";
+    const lib=d?(cg?"Congé anticipé":"Permission"):(CGT[c.type]||"Congé");
+    const per=lib+" du "+dmy(abs.date_debut+"T00:00:00Z")+" au "+dmy((abs.date_fin||abs.date_debut)+"T00:00:00Z");
+    APX.lock[m]=per;
+    APX.prevu[m]={s:cg?"c":"j",mo:per+(d?.ref?" ("+d.ref+")":""),jt:cg?"":"Permission",jp:d?.valide_nom||d?.accorde_nom||""};
+    if (APX.s[m]?.s!=="p" || !APX.s[m].presence_confirmee) APX.s[m]={...APX.prevu[m]};
+  });
   const nlk = Object.keys(APX.lock).length;
   const L = apAg(e), s = shiftStart(), oth = AG.filter(a => a.equipe != e && !enc(a));
   const f = $("#mf");
@@ -5931,21 +5946,41 @@ async function apOpen(e, mo) {
   f.oninput = ev => { const t = ev.target; if (t.dataset.rh != null) { const r = APX.ren[+t.dataset.rh]; if (r) { r.h = t.value; r.conf = null; $("#aprok2").checked = false; } return; } if (t.dataset.apm) (APX.s[t.dataset.apm] = APX.s[t.dataset.apm] || { s: "p" })[t.dataset.apf] = t.value; };
   f.onsubmit = ev => { ev.preventDefault(); if (!ev.submitter || ev.submitter.id == "apgo") apSave(); };
 }
+function apConfirmerPresences(lignes) {
+  return new Promise(resolve=>{
+    const d=document.createElement("dialog");
+    d.setAttribute("aria-labelledby","ap-presence-titre");
+    d.style.cssText="width:min(520px,calc(100% - 28px));border:1px solid var(--b);border-radius:14px;padding:16px;background:var(--s);color:var(--t);max-height:85vh";
+    d.innerHTML='<h2 id="ap-presence-titre">Présence à confirmer malgré une absence prévue</h2>'
+      +'<p>Vous avez marqué ces agents présents pour ce shift.</p>'
+      +lignes.map(x=>'<div class="li"><b>'+E(x.n)+'</b><span>'+E(x.presence_confirmee)+'</span></div>').join("")
+      +'<p>Confirmez qu’ils étaient bien présents ou revenez corriger l’appel.</p>'
+      +'<div class="row" style="justify-content:flex-end;gap:8px"><button class="btn" type="button" autofocus>Retour à l’appel</button><button class="btn p" type="button">Confirmer les présences</button></div>';
+    const [retour,confirmer]=d.querySelectorAll("button");
+    retour.onclick=()=>d.close(); confirmer.onclick=()=>d.close("confirmer");
+    d.addEventListener("close",()=>{const ok=d.returnValue==="confirmer";d.remove();resolve(ok);},{once:true});
+    document.body.append(d); d.showModal();
+  });
+}
 async function apSave() {
   if (!$("#apok").checked) return toast("Cochez la confirmation de présence avant de valider");
   if (!APX.none && !APX.ren.length) return toast("Renforts : ajoutez les agents déployés ou cochez « Aucun renfort »");
   { const sansH = APX.ren.filter(r => !r.h); if (sansH.length) return toast("Indiquez l’heure d’arrivée de " + sansH.map(r => r.n).join(", ")); }
   if (!$("#aprok2").checked) return toast(APX.none ? "Cochez la confirmation « aucun agent déployé en renfort »" : "Cochez la confirmation de l’arrivée des renforts");
-  { const t = new Date().toISOString(); APX.ren.forEach(r => { if (!r.conf) r.conf = t; }); }
-  const e = APX.e, L = apAg(e), lignes = [];
-  for (const a of L) { const x = APX.s[a.matricule]; if (!x || x.s == "p") continue; if (x.s == "r" && !x.h) return toast("Indiquez l’heure d’arrivée de " + a.nom); if (x.s == "j" && !x.jt) return toast("Indiquez le type de justification de " + a.nom);
+  const appel=APX, e = APX.e, L = apAg(e), lignes = [];
+  for (const a of L) { const x = APX.s[a.matricule]; if (!x) continue; if (x.s==="p") { if (x.presence_confirmee) lignes.push({m:a.matricule,n:a.nom,s:"p",presence_confirmee:x.presence_confirmee}); continue; } if (x.s == "r" && !x.h) return toast("Indiquez l’heure d’arrivée de " + a.nom); if (x.s == "j" && !x.jt) return toast("Indiquez le type de justification de " + a.nom);
     const pr = (x.mo || "").trim(), jp = (x.jp || "").trim(), mo = x.s == "j" ? [x.jt, pr, jp ? "justifiée par " + jp : ""].filter(Boolean).join(" — ") : pr;
     lignes.push({ m: a.matricule, n: a.nom, s: x.s, h: x.h || null, mo: mo || null, ...(x.s == "j" ? { jt: x.jt, jp: jp || null, pr: pr || null } : {}) }); }
   const sel = k => [...document.querySelectorAll(`[data-aps="${k}"]:checked`)].map(i => i.value), sup = [...sel("sp"), ...sel("su")], chefs = sel("ch");
-  const b = $("#apgo"); b.disabled = true; b.textContent = "Localisation…";
+  const b = $("#apgo"); if (b.disabled) return; b.disabled = true;
+  const presences=lignes.filter(x=>x.presence_confirmee);
+  if (presences.length && !await apConfirmerPresences(presences)) { b.disabled=false; return; }
+  const t=new Date().toISOString(); appel.ren.forEach(r=>{if(!r.conf)r.conf=t;});
+  b.textContent = "Localisation…";
   const pos = await new Promise(ok => { if (!navigator.geolocation) return ok(null); navigator.geolocation.getCurrentPosition(p => ok(p.coords), () => ok(null), { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }); });
+  if (APX!==appel || !b.isConnected) return;
   b.textContent = "Enregistrement…";
-  const { error } = await sb.rpc(APX.mo == "soir" ? "appel_soir_enregistrer" : "appel_enregistrer", { p_jour: apJour(), p_equipe: e, p_lignes: lignes, p_renforts: APX.ren, p_lat: pos ? pos.latitude : null, p_lon: pos ? pos.longitude : null, p_prec: pos ? pos.accuracy : null, p_sup: sup, p_chefs: chefs });
+  const { error } = await sb.rpc(APX.mo == "soir" ? "appel_soir_enregistrer" : "appel_enregistrer", { p_jour: appel.jour, p_equipe: e, p_lignes: lignes, p_renforts: APX.ren, p_lat: pos ? pos.latitude : null, p_lon: pos ? pos.longitude : null, p_prec: pos ? pos.accuracy : null, p_sup: sup, p_chefs: chefs });
   if (error) { b.disabled = false; b.textContent = "Valider l’appel"; return toast("Refusé : " + error.message); }
   await apLoad(); toast("Appel " + apMo(APX.mo) + " enregistré"); apVoir(e, APX.mo); draw(2);
 }
@@ -5958,7 +5993,7 @@ function apURL(a) {
   ["nj", "j", "c"].forEach(k => { if (F[k][n]) { const v = by(k); o[F[k][n]] = v.length ? v.join("\n") : "AUCUN"; } });
   const ren = a.renforts || [];
   o["situationDu[0][0]"] = apEq(a.equipe); o["situationDu[0][1]"] = a.presents + "/" + a.effectif; o["situationDu[0][2]"] = String(ren.length); if (ren.length) o["situationDu[0][3]"] = ren.map(r => r.n + " " + r.m).join(", ");
-  (a.lignes || []).filter(l => l.s != "nj" || l.mo).forEach((l, i) => { o[`justificationsEtou[${i}][0]`] = l.n + " " + l.m; o[`justificationsEtou[${i}][1]`] = l.s == "r" ? "Retard" + (l.h ? " — arrivée " + l.h.replace(":", "h") : "") : APSL[l.s]; if (l.mo) o[`justificationsEtou[${i}][3]`] = l.mo; });
+  (a.lignes || []).filter(l => l.s !== "p" && (l.s != "nj" || l.mo)).forEach((l, i) => { o[`justificationsEtou[${i}][0]`] = l.n + " " + l.m; o[`justificationsEtou[${i}][1]`] = l.s == "r" ? "Retard" + (l.h ? " — arrivée " + l.h.replace(":", "h") : "") : APSL[l.s]; if (l.mo) o[`justificationsEtou[${i}][3]`] = l.mo; });
   const sup = a.superviseurs || [];
   apGroupes(a.equipe).forEach(([k, f, , opts, labs]) => { const v = (k == "ch" ? (a.chefs || []) : sup.filter(x => opts.includes(x) || (labs || []).includes(x))).map(x => (labs || []).includes(x) ? x : apLabel(x, labs)).filter(Boolean); if (v.length) o[f] = [...new Set(v)].join(","); });
   o["faitPar[first]"] = a.fait_nom || ME.nom; const fm = (AG.find(g => g.nom == a.fait_nom) || {}).matricule || (a.fait_par == UID ? ME.matricule : ""); if (fm) o["faitPar[last]"] = fm;
@@ -5973,6 +6008,7 @@ function apVoir(e, mo, a0, back) {
 <div class="m">Shift du ${dmy(a.jour + "T08:00:00Z")} 08h00 · ${E(a.fait_nom || "")}${a.lat != null ? ` · 📍 position relevée (±${Math.round(a.precision_m || 0)} m)` : " · sans position"}</div>
 <div class="row"><b style="font-size:22px">${a.presents}/${a.effectif}</b><span class="m">${(a.renforts || []).length ? "+" + a.renforts.length + " renfort(s) : " + a.renforts.map(r => E(r.m) + (r.h ? " (" + E(r.h.replace(":", "h")) + ")" : "")).join(", ") : "aucun renfort"}</span></div>
 ${["nj", "j", "c", "mp", "r"].filter(k => by(k).length).map(k => `<div class="m"><b>${APSL[k]} :</b> ${by(k).map(l => `${E(l.m)} ${E(l.n)}${l.h ? " (" + E(l.h.replace(":", "h")) + ")" : ""}${l.mo ? " — " + E(l.mo) : ""}`).join(", ")}</div>`).join("") || '<div class="m">Aucun absent.</div>'}
+${(a.lignes || []).filter(l=>l.s==="p" && l.presence_confirmee).map(l=>`<div class="m"><b>Présence confirmée :</b> ${E(l.n)} · ${E(l.presence_confirmee)}</div>`).join("")}
 <div class="card" style="padding:12px"><a class="btn p" href="${E(apURL(a))}" target="_blank" rel="noopener" style="text-align:center">📝 Remplir la Situation du staff (Jotform)</a>
 <div class="m" style="margin-top:6px">Le formulaire s’ouvre prérempli : dates du shift, « ${apEq(e)} » et ${a.presents}/${a.effectif}, renforts, absents des rubriques ${sv}${n}, justifications, superviseurs et chefs, « Fait par ». Vérifiez puis soumettez. Si une case n’est pas cochée, cochez :</div>
 <div class="m">${["nj", "j", "c"].filter(k => F[k][n]).map(k => `${k == "nj" ? "Non justifiées" : k == "j" ? "Justifiées" : "Congés"} ${sv}${n} : <b>${by(k).map(l => E(l.m)).join(", ") || "AUCUN"}</b>`).join(" · ")}</div></div>
@@ -5982,7 +6018,7 @@ ${["nj", "j", "c", "mp", "r"].filter(k => by(k).length).map(k => `<div class="m"
 async function apPDF(a) {
   /* variante A validée : bandeau EPS, 5 chiffres clés, absences détaillées, présents sur 3 colonnes, signatures */
   await h2pLoad(); const by = k => (a.lignes || []).filter(l => l.s == k), L = AG.filter(g => g.equipe == a.equipe && !enc(g)).sort((x, y) => String(x.matricule).localeCompare(String(y.matricule))), st = Object.fromEntries((a.lignes || []).map(l => [l.m, l]));
-  const RF = a.renforts || [], pres = L.filter(g => !st[g.matricule] || st[g.matricule].s == "r"), att = Math.max((+a.effectif || L.length) - by("c").length - by("mp").length, +a.presents || 0), pct = att ? Math.round((+a.presents || 0) / att * 100) : 0;
+  const RF = a.renforts || [], pres = L.filter(g => !st[g.matricule] || ["p","r"].includes(st[g.matricule].s)), att = Math.max((+a.effectif || L.length) - by("c").length - by("mp").length, +a.presents || 0), pct = att ? Math.round((+a.presents || 0) / att * 100) : 0;
   const jr = new Date(a.jour + "T12:00:00Z").toLocaleDateString("fr-FR", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
   const det = l => l.s == "j" ? [l.jt, l.jp ? "justifiée par " + l.jp : "", l.pr].filter(Boolean).join(" · ") || l.mo || "" : l.s == "r" ? (l.h ? "arrivé à " + l.h.replace(":", "h") : "") + (l.mo ? " · " + l.mo : "") : l.s == "nj" ? l.mo || "aucune justification" : l.mo || "";
   const kpi = (lb, v, c, bg) => `<div style="background:${bg || "#F2F6FC"};border-radius:6px;padding:8px 10px"><div style="font-size:9.5px;color:#5B6D8C">${lb}</div><div style="font-size:18px;font-weight:700;color:${c || "#13294F"}">${v}</div></div>`;
@@ -5996,7 +6032,7 @@ async function apPDF(a) {
 <div style="font-size:12.5px;font-weight:700;margin-top:12px;border-bottom:2px solid #2358A8;padding-bottom:3px">Absences, congés et retards</div>
 <table style="width:100%;border-collapse:collapse;font-size:11px">${grp("nj", "#B42318") + grp("j") + grp("mp", "#B42318") + grp("c") + grp("r", "#B26A00") || '<tr><td style="padding:6px 0;color:#5B6D8C">Aucun absent.</td></tr>'}${RF.length ? `<tr><td colspan="3" style="padding:7px 0 3px;font-weight:700">Renforts (${RF.length})</td></tr>` + RF.map(r => `<tr><td style="${td}">${E(r.m)}</td><td style="${td}">${E(r.n || "")}</td><td style="${td};color:#5B6D8C">${r.de ? "vient de " + E(apLab(r.de)) : ""}${r.h ? " · arrivé à " + E(r.h.replace(":", "h")) : ""}</td></tr>`).join("") : ""}</table>
 <div style="font-size:12.5px;font-weight:700;margin-top:14px;border-bottom:2px solid #2358A8;padding-bottom:3px">Présents (${pres.length})</div>
-<div style="columns:3;column-gap:18px;margin-top:6px;font-size:10.5px">${pres.map(g => `<div style="break-inside:avoid;padding:1.5px 0"><span style="color:#5B6D8C;display:inline-block;width:36px">${E(g.matricule)}</span>${E(g.nom)}${st[g.matricule] ? ' <b style="color:#B26A00">(retard)</b>' : ""}</div>`).join("") || '<div style="color:#5B6D8C">Aucun.</div>'}</div>
+<div style="columns:3;column-gap:18px;margin-top:6px;font-size:10.5px">${pres.map(g => `<div style="break-inside:avoid;padding:1.5px 0"><span style="color:#5B6D8C;display:inline-block;width:36px">${E(g.matricule)}</span>${E(g.nom)}${st[g.matricule]?.s === "r" ? ' <b style="color:#B26A00">(retard)</b>' : ""}</div>`).join("") || '<div style="color:#5B6D8C">Aucun.</div>'}</div>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:30px"><div style="border-top:1px solid #13294F;padding-top:4px">Chef d’équipe — nom et signature</div><div style="border-top:1px solid #13294F;padding-top:4px">Superviseur — nom et signature</div></div>
 <div style="margin-top:22px;border-top:1px solid #CBDAF0;padding-top:6px;display:flex;justify-content:space-between;font-size:9px;color:#5B6D8C"><span>Document de revue — la situation officielle reste la Situation du staff (Jotform)</span><span>Édité le ${new Date().toLocaleDateString("fr-FR")} à ${hm(new Date())} · EPS OPS</span></div></div>`;
   const nom = `Appel_${a.moment == "soir" ? "17h" : "08h"}_${apLab(a.equipe).replace(/\s+/g, "_")}_${a.jour}.pdf`;
@@ -6007,7 +6043,7 @@ async function apXLS(d1, d2) {
   const { data, error } = await sb.from("appels").select("*").gte("jour", d1).lte("jour", d2).order("jour"); if (error) throw error;
   await loadXLSX(); const D = [], C = {};
   (data || []).forEach(a => { const ab = Object.fromEntries((a.lignes || []).map(l => [l.m, l]));
-    AG.filter(g => g.equipe == a.equipe && !enc(g)).forEach(g => { const l = ab[g.matricule], s = l ? l.s : "p"; D.push({ Jour: a.jour, Équipe: apLab(a.equipe), Matricule: g.matricule, Nom: g.nom, Statut: l ? APSL[s] : "Présent", "Heure d’arrivée": l && l.h || "", Motif: l && l.mo || "", "Appel fait par": a.fait_nom || "" });
+    AG.filter(g => g.equipe == a.equipe && !enc(g)).forEach(g => { const l = ab[g.matricule], s = l ? l.s : "p"; D.push({ Jour: a.jour, Équipe: apLab(a.equipe), Matricule: g.matricule, Nom: g.nom, Statut: s === "p" ? "Présent" : APSL[s], "Heure d’arrivée": l && l.h || "", Motif: l && (l.mo||l.presence_confirmee) || "", "Appel fait par": a.fait_nom || "" });
       const c = C[g.matricule] = C[g.matricule] || { Matricule: g.matricule, Nom: g.nom, Équipe: apLab(g.equipe), Appels: 0, Présent: 0, "Abs. non justifiée": 0, "Abs. justifiée": 0, Congé: 0, "Mise à pied": 0, Retard: 0, Renfort: 0 }; c.Appels++; if (s == "p" || s == "r") c.Présent++; c[s == "p" ? "Présent" : APSL[s]] += s == "p" ? 0 : 1; });
     (a.renforts || []).forEach(r => { D.push({ Jour: a.jour, Équipe: apLab(a.equipe), Matricule: r.m, Nom: r.n, Statut: "Renfort", "Heure d’arrivée": "", Motif: r.de ? "vient de " + apLab(r.de) : "", "Appel fait par": a.fait_nom || "" }); const c = C[r.m] = C[r.m] || { Matricule: r.m, Nom: r.n, Équipe: r.de ? apLab(r.de) : "", Appels: 0, Présent: 0, "Abs. non justifiée": 0, "Abs. justifiée": 0, Congé: 0, "Mise à pied": 0, Retard: 0, Renfort: 0 }; c.Renfort++; }); });
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(Object.values(C).sort((a, b) => a.Équipe.localeCompare(b.Équipe) || a.Nom.localeCompare(b.Nom))), "Cumul par agent"); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(D), "Détail par jour");
@@ -6058,13 +6094,14 @@ Object.assign(ACT, {
   apnew(b) { apOpen(b.dataset.e, b.dataset.m).catch(e => toast("Erreur : " + e.message)); },
   apvoir(b) { apVoir(b.dataset.e, b.dataset.m); },
   async apvoirj(b) { const { data } = await sb.from("appels").select("*").eq("id", b.dataset.i).maybeSingle(); if (!data) return; if (!APL.some(x => x.id == data.id)) APL.push(data); const e = data.equipe; APL = APL.filter(x => x.equipe != e || x.id == data.id); apVoir(e); },
-  aprep(b) { APX.rq = b.dataset.m; APX.rqv = "p"; apRR(b.dataset.m); },
+  aprep(b) { const m=b.dataset.m; APX.rq=null; APX.s[m]=APX.s[m]?.s==="p" ? {...APX.prevu[m]} : apPresencePrevue(APX,m); apRR(m); apSum(); },
+  aprepoptions(b) { APX.rq=b.dataset.m; APX.rqv="p"; apRR(b.dataset.m); },
   async aprepok(b) { const m = b.dataset.m, k = b.dataset.k, a = AG.find(x => x.matricule == m); APX.rq = null;
     if (k == "reprise") { b.disabled = true; const { error } = await sb.rpc("retour_anticipe", { p_matricule: m, p_jour: apJour(), p_motif: "Présent à l’appel " + (APX.mo == "soir" ? "de 17h" : "de 08h") + " — constaté par " + ME.nom }); if (error) { APX.rq = m; apRR(m); return toast("Refusé : " + error.message); }
       if (APX.lock) delete APX.lock[m]; APAB = APAB.filter(z => z.matricule != m); APCG = APCG.filter(z => z.matricule != m); APX.s[m] = { s: APX.rqv || "p" }; toast("Reprise anticipée enregistrée : RH et responsable des opérations prévenus"); }
     else if (k == "renfort" && a) { APX.ren = APX.ren || []; if (!APX.ren.some(r => r.m == m)) APX.ren.push({ m, n: a.nom, de: a.equipe || "", h: hhmm(), cg: true }); APX.none = false; if ($("#aprnone")) $("#aprnone").checked = false; if ($("#aprin")) $("#aprin").hidden = false; if ($("#aprl")) $("#aprl").innerHTML = apRen(); toast("Inscrit en renfort : son congé ou sa permission reste comptée"); }
     apRR(m); apSum(); if (typeof apRok == "function") apRok(); },
-  apch(b) { const m = b.dataset.m, v = b.dataset.v; if (apLk(m)) { APX.rq = m; APX.rqv = v; apRR(m); return; } if ((APX.s[m] || {}).s == "c" && v != "c" && APCG.some(z => z.matricule == m)) { APX.rq = m; APX.rqv = v; apRR(m); return; } APX.s[m] = { ...(APX.s[m] || {}), s: v }; const a = AG.find(x => x.matricule == m), r = document.getElementById("apr_" + m); if (a && r) { const d = r.style.display; r.outerHTML = apRow(a); document.getElementById("apr_" + m).style.display = d; } apSum(); if (v == "r") setTimeout(() => document.querySelector(`[data-apm="${m}"][data-apf="h"]`)?.focus(), 0); },
+  apch(b) { const m = b.dataset.m, v = b.dataset.v; if (apLk(m)) { if (v==="p") { APX.s[m]=apPresencePrevue(APX,m); APX.rq=null; apRR(m); apSum(); } return; } if ((APX.s[m] || {}).s == "c" && v != "c" && APCG.some(z => z.matricule == m)) { APX.rq = m; APX.rqv = v; apRR(m); return; } APX.s[m] = { ...(APX.s[m] || {}), s: v }; const a = AG.find(x => x.matricule == m), r = document.getElementById("apr_" + m); if (a && r) { const d = r.style.display; r.outerHTML = apRow(a); document.getElementById("apr_" + m).style.display = d; } apSum(); if (v == "r") setTimeout(() => document.querySelector(`[data-apm="${m}"][data-apf="h"]`)?.focus(), 0); },
   aprdel(b) { APX.ren.splice(+b.dataset.i, 1); $("#aprl").innerHTML = apRen(); apSum(); apRok(); },
   apradd(b) { const a = AG.find(x => x.matricule == b.dataset.m); if (!a) return; if (!APX.ren.some(r => r.m == a.matricule)) APX.ren.push({ m: a.matricule, n: a.nom, de: a.equipe || "", h: hhmm() }); const i = $("#apri"); i.value = ""; apSug(""); $("#aprl").innerHTML = apRen(); apSum(); apRok(); i.focus(); },
   aprval() { apRenConf(); },
