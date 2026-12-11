@@ -5008,12 +5008,13 @@ function pdfTable(pdf, entetes, lignes, poids, opt={}) {
   const largeur=opt.largeur??(pdf.internal.pageSize.getWidth()-20), total=poids.reduce((a,b)=>a+b,0);
   const cols=poids.map(p=>largeur*p/total);
   const titre=opt.titre||(()=>10); let y=opt.y??titre(false);
+  const hauteurLigne=opt.unePage ? Math.min(7,(fin-y-8-(opt.reserve||0))/Math.max(1,lignes.length)) : null;
   const tracer=(valeurs,header,gras,couleur)=>{
-    const taille=header?9:9.5, interligne=4, retrait=2.3;
+    const taille=header?9:opt.unePage?Math.min(9.5,hauteurLigne*2.1):9.5, interligne=4, retrait=opt.unePage?1.7:2.3;
     pdf.setFont("helvetica",header||gras?"bold":"normal"); pdf.setFontSize(taille);
-    const texte=valeurs.map((v,c)=>pdf.splitTextToSize(pdfTexte(v),cols[c]-2*retrait));
-    const h=Math.max(header?8:7,Math.max(...texte.map(t=>t.length))*interligne+2.5);
-    if(!header && y+h+(opt.reserve||0)>fin) {
+    const texte=valeurs.map((v,c)=>opt.unePage?pdfTexte(v).replace(/\s+/g," ").trim():pdf.splitTextToSize(pdfTexte(v),cols[c]-2*retrait));
+    const h=opt.unePage?(header?8:hauteurLigne):Math.max(header?8:7,Math.max(...texte.map(t=>t.length))*interligne+2.5);
+    if(!opt.unePage && !header && y+h+(opt.reserve||0)>fin) {
       pdf.addPage(); y=titre(true); tracer(entetes,true,false);
       pdf.setFont("helvetica",gras?"bold":"normal"); pdf.setFontSize(taille);
     }
@@ -5022,7 +5023,13 @@ function pdfTable(pdf, entetes, lignes, poids, opt={}) {
       pdf.setFillColor(header?opt.couleur||"#2358a8":"#ffffff"); pdf.setDrawColor("#d4deeb"); pdf.setLineWidth(.15);
       pdf.rect(x,y,cols[c],h,"FD");
       pdf.setTextColor(header?"#ffffff":couleur||"#13294f");
-      pdf.text(t,x+retrait,y+4.3,{lineHeightFactor:1.2});
+      if(opt.unePage){
+        pdf.setFontSize(taille);
+        const largeurTexte=pdf.getTextWidth(t);
+        const police=largeurTexte ? Math.min(taille,taille*(cols[c]-2*retrait)/largeurTexte) : taille;
+        pdf.setFontSize(police);
+        pdf.text(t,x+retrait,y+h/2+police*.12);
+      } else pdf.text(t,x+retrait,y+4.3,{lineHeightFactor:1.2});
       x+=cols[c];
     });
     y+=h;
@@ -6691,7 +6698,7 @@ async function clsPdfDocument(feuilles, jour, titre) {
       const r=start+n, font=ws.getCell(r,4).font;
       return {valeurs:colonnes.map(c=>clsTxt(ws.getCell(r,c))||"—"),gras:font?.bold,couleur:"#"+(font?.color?.argb?.slice(-6)||"000000")};
     });
-    const y=pdfTable(pdf,entetes,lignes,colonnes.map(clsLargeur),{titre:titrePage,couleur:"#"+accent,reserve:13});
+    const y=pdfTable(pdf,entetes,lignes,colonnes.map(clsLargeur),{titre:titrePage,couleur:"#"+accent,reserve:13,unePage:true});
     const resume=clsResumeExport(fd(jour),count);
     pdf.setTextColor("#13294f"); pdf.setFont("helvetica","normal"); pdf.setFontSize(9.5);
     pdf.text(pdfTexte(resume[0]),10,y+6); pdf.setFont("helvetica","bold"); pdf.text(pdfTexte(resume[1]),10,y+11);
