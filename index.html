@@ -5014,7 +5014,7 @@ function pdfTable(pdf, entetes, lignes, poids, opt={}) {
   const titre=opt.titre||(()=>10); let y=opt.y??titre(false);
   const hauteurLigne=opt.unePage ? Math.min(7,(fin-y-8-(opt.reserve||0))/Math.max(1,lignes.length)) : null;
   const tracer=(valeurs,header,gras,couleur)=>{
-    const taille=header?9:opt.unePage?Math.min(9.5,hauteurLigne*2.1):9.5, interligne=4, retrait=opt.unePage?1.7:2.3;
+    const taille=opt.unePage ? (header?opt.tailleEntete:Math.min(opt.tailleTexte,hauteurLigne*2.55)) : (header?9:9.5), interligne=4, retrait=opt.unePage?1.7:2.3;
     pdf.setFont("helvetica",header||gras?"bold":"normal"); pdf.setFontSize(taille);
     const texte=valeurs.map((v,c)=>opt.unePage?pdfTexte(v).replace(/\s+/g," ").trim():pdf.splitTextToSize(pdfTexte(v),cols[c]-2*retrait));
     const h=opt.unePage?(header?8:hauteurLigne):Math.max(header?8:7,Math.max(...texte.map(t=>t.length))*interligne+2.5);
@@ -6686,7 +6686,7 @@ async function clsConstruireExport(equipe = null) {
 const clsPdfBtn = eq => CLL.includes(ME.role) ?
   '<button type="button" class="btn" data-a="eqpdf" data-e="'+E(eq)+'">PDF</button>' : "";
 async function clsPdfDocument(feuilles, jour, titre) {
-  const pdf=await pdfDocumentA4(feuilles.some(({ws})=>ws.columnCount>5));
+  const pdf=await pdfDocumentA4();
   feuilles.forEach(({ws,heading,start,count,accent},i)=>{
     if(i)pdf.addPage();
     const titrePage= suite =>{
@@ -6702,7 +6702,12 @@ async function clsPdfDocument(feuilles, jour, titre) {
       const r=start+n, font=ws.getCell(r,4).font;
       return {valeurs:colonnes.map(c=>clsTxt(ws.getCell(r,c))||"—"),gras:font?.bold,couleur:"#"+(font?.color?.argb?.slice(-6)||"000000")};
     });
-    const y=pdfTable(pdf,entetes,lignes,colonnes.map(clsLargeur),{titre:titrePage,couleur:"#"+accent,reserve:13,unePage:true});
+    const poidsDetails=colonnes.slice(3).map(c=>c===4?94:c===5?39:clsLargeur(c));
+    const totalDetails=poidsDetails.reduce((total,poids)=>total+poids,0);
+    const poidsPDF=[14,24,19,...poidsDetails.map(poids=>133*poids/totalDetails)];
+    const y=pdfTable(pdf,entetes,lignes,poidsPDF,{
+      titre:titrePage,couleur:"#"+accent,reserve:13,unePage:true,tailleTexte:11.5,tailleEntete:11
+    });
     const resume=clsResumeExport(fd(jour),count);
     pdf.setTextColor("#13294f"); pdf.setFont("helvetica","normal"); pdf.setFontSize(9.5);
     pdf.text(pdfTexte(resume[0]),10,y+6); pdf.setFont("helvetica","bold"); pdf.text(pdfTexte(resume[1]),10,y+11);
