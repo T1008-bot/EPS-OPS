@@ -4997,10 +4997,14 @@ async function h2pBlob(el, opt) { await h2pLoad(); const ov = document.createEle
 async function pdfDocumentA4(landscape=false) {
   await h2pLoad();
   const canvas=document.createElement("canvas");
-  canvas.width=canvas.height=10;
-  const ctx=canvas.getContext("2d"); ctx.fillStyle="#fff"; ctx.fillRect(0,0,10,10);
-  return window.html2pdf().set({margin:0,jsPDF:{unit:"mm",format:"a4",orientation:landscape?"landscape":"portrait"}})
+  // Le canevas d’amorçage doit tenir sur une seule page, même en paysage.
+  canvas.width=4; canvas.height=2;
+  const ctx=canvas.getContext("2d"); ctx.fillStyle="#fff"; ctx.fillRect(0,0,canvas.width,canvas.height);
+  const pdf=await window.html2pdf().set({margin:0,jsPDF:{unit:"mm",format:"a4",orientation:landscape?"landscape":"portrait"}})
     .from(canvas,"canvas").toPdf().get("pdf");
+  while(pdf.getNumberOfPages()>1) pdf.deletePage(pdf.getNumberOfPages());
+  pdf.setPage(1);
+  return pdf;
 }
 const pdfTexte = v => String(v??"—").replace(/[\u202f\u00a0]/g," ").replace(/[\u2010-\u2011]/g,"-").replace(/→/g," > ");
 function pdfTable(pdf, entetes, lignes, poids, opt={}) {
