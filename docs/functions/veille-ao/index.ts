@@ -1,9 +1,8 @@
 /* Veille EPS : nettoyage, lutte antiparasitaire, communication, événementiel et supports personnalisés. */
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-va-token", "Content-Type": "application/json" };
 const J = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: CORS });
-const TOKEN = Deno.env.get("VEILLE_TOKEN");
+
 const UA = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36", "Accept-Language": "fr,en;q=0.8" };
-/* mots-clés : français et anglais */
 const MOTS = /nettoy|proprete|entretien-des-locaux|entretien-et-nettoyage|(?:^|-)menage|hygien|assainiss|desinfect|desinsect|deratis|fumig|parasit|nuisible|termite|cafard|rongeur|moustique|traitement-phyto|dechet|ordure|lavage|vitre|blanchiss|facility|multiservice|clean|janitor|housekeep|pest|rodent|insect|disinfect|sanitation|waste|garbage|vector-control|sanitary|washing/;
 const MOTS_COM = /communication|audiovisuel|audio-visuel|evenement|event-(?:planning|management|production)|organisation-(?:de-|des-|d-)?.*(?:forum|salon|atelier|conference|exposition)|(?:forum|salon|atelier|conference|exposition).*(?:organisation|logistique|preparation|amenagement)|(?:logistique|preparation|amenagement)-.*(?:forum|salon|atelier|conference|exposition)|campagne|sensibilisation|publicit|imprim|printing|graphis|branding|signalet|signage|visibilit|promotionnel|promotional|banderole|banniere|bache|affiche|panneau|kakemono|roll-up|stand[s]?(?:-|$)|t-?shirts?|casquette|gilets?|textile-personnalis|objets?-publicit|ecrans?|slides?|presentation|production-video|couverture-media|spot-radio|photograph|goodies|media-production|public-relations|gestions?-de-reseaux-sociaux|social-media/;
 const COMM_DOMAIN = /^(?:communication|evenementiel|supports personnalises)$/;
@@ -14,7 +13,6 @@ const classePertinente = (classe: Record<string, unknown>, analyseOk: boolean, s
   if (!analyseOk) return MOTS.test(slug);
   return classe.pertinent === true && (type === "prestation" || (type === "achat" && COMM_DOMAIN.test(domaine)));
 };
-/* avis de recrutement de personnes : exclus, sauf s'il s'agit d'un prestataire / d'une entreprise */
 const EMPLOI = /^(un|une|des|deux|trois|quatre|cinq|plusieurs|\d+)-|(^|-)(recrutement|recrute|avis-de-recrutement|offre-d-?emploi|poste|stage|stagiaire|consultant|consultante|expert|experte|agent|agents|technicien|chauffeur|assistant|assistante|responsable|charge|chargee|coordinat|directeur|directrice|ingenieur|comptable|infirmier|infirmiere|specialiste|gestionnaire|superviseur|chef|manager|accountant|officer|driver|engineer|specialist|coordinator|director|internship|vacancy|job|seeking)(-|$)/;
 const PRESTA = /prestataire|entreprise|societe|cabinet|bureau-d|fournisseur|fourniture|prestation|services?-de|marche|appel-d|avis-d-appel|consultation|dao|lot|firm|company|contractor|supply|provision|services|operateur/;
 type Source = { nom: string; pages: [string, string][]; lien: RegExp };
@@ -50,14 +48,22 @@ Réponds UNIQUEMENT au format json suivant : {"items":[{"type":"prestation|recru
 async function get(u: string) { try { const c = new AbortController(), t = setTimeout(() => c.abort(), 25000); const r = await fetch(u, { headers: UA, signal: c.signal }); clearTimeout(t); return r.ok ? await r.text() : ""; } catch { return ""; } }
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
-  if (!TOKEN || TOKEN.length < 32) return J({ erreur: "configuration_veille_incomplete" }, 503);
-  if (req.headers.get("x-va-token") !== TOKEN) return J({ erreur: "non_autorise" }, 401);
-  const { recap = true } = await req.json().catch(() => ({}));
+  if (req.method !== "POST") return J({ erreur: "methode_non_autorisee" }, 405);
+  const candidate = req.headers.get("x-va-token");
+  if (!candidate || !/^[a-f0-9]{64}$/.test(candidate)) return J({ erreur: "non_autorise" }, 401);
+  let accepted = false;
+  try {
+    const auth = await db("rpc/eps_veille_verifier_jeton", { method: "POST", body: JSON.stringify({ candidate }) });
+    if (!auth.ok) return J({ erreur: "controle_acces_indisponible" }, 503);
+    accepted = (await auth.json()) === true;
+  } catch { return J({ erreur: "controle_acces_indisponible" }, 503); }
+  if (!accepted) return J({ erreur: "non_autorise" }, 401);
+  const { recap = true, check_only = false } = await req.json().catch(() => ({}));
+  if (check_only === true) return J({ ok: true, verification: "veille-communication-v2" });
   const bilan: Record<string, unknown> = {};
   try {
     const rows: Record<string, unknown>[] = [];
     for (const S of SOURCES) {
-      /* 1. annonces listées */
       const vus = new Map<string, { url: string; slug: string; cat: string }>();
       for (const [u, cat] of S.pages) {
         const h = await get(u);
@@ -66,23 +72,19 @@ Deno.serve(async (req: Request) => {
           if (!vus.has(id)) vus.set(id, { url: sib ? new URL(m[0], u).href : m[0], slug, cat });
         }
       }
-      /* 2. déjà connues */
       const ids = [...vus.keys()], dej = new Set<string>();
       if (ids.length) { const r = await db(`veille_ao?select=source_id&source=eq.${S.nom}&source_id=in.(${ids.map(encodeURIComponent).join(",")})`); (await r.json() as { source_id: string }[]).forEach(x => dej.add(x.source_id)); }
       const cand = ids.filter(i => { const sl = norm(vus.get(i)!.slug); return !dej.has(i) && estCandidat(sl, S.nom === "sib.mr"); });
-      /* 3. détail */
       const det: { id: string; url: string; cat: string; titre: string; organisme: string; dl: string | null; dlt: string; texte: string }[] = [];
       for (const id of cand.slice(0, 20)) { const v = vus.get(id)!, raw = await get(v.url); const t = txt(raw), ogt = raw.match(/property="og:title" content="([^"]*)"/), h1 = raw.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i), tit = ogt ? txt(ogt[1].replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")) : h1 ? txt(h1[1]) : "";
         const dm = t.match(/(?:Date limite|Deadline|Closing date|Date de clôture)\s*:?\s*(\d{1,2}\s+[a-zA-Zéûè]+\.?\s+\d{4})/i), i0 = Math.max(0, t.indexOf(dm ? dm[0] : "Description")), og = t.match(/-->\s*([^-]{3,80}?)\s*-->\s*\1/);
         det.push({ id, url: v.url, cat: v.cat, titre: (tit || norm(v.slug).replace(/-/g, " ")).slice(0, 400), organisme: og ? og[1].trim() : "", dl: dm ? dateFr(dm[1]) : null, dlt: dm ? dm[1].trim() : "", texte: t ? t.slice(Math.max(0, i0 - 600), i0 + 4000) : norm(v.slug).replace(/-/g, " ") }); }
-      /* 4. analyse IA */
       const A = det.length ? await ia(det) : [];
       det.forEach((d, i) => { const a = A[i] || {}, dlIA = /^\d{4}-\d\d-\d\d$/.test(String(a.date_limite || "")) ? String(a.date_limite) : null;
         rows.push({ source: S.nom, source_id: d.id, url: d.url, titre: (S.nom != "beta.mr" && a.titre_fr ? String(a.titre_fr) : d.titre).slice(0, 400), organisme: d.organisme || String(a.organisme || "") || null, categorie: d.cat, date_limite: d.dl || dlIA, date_limite_txt: d.dlt || (dlIA ? dlIA.split("-").reverse().join("/") : null), domaine: ({ evenementiel: "événementiel", "supports personnalises": "supports personnalisés" } as Record<string,string>)[norm(String(a.domaine || ""))] || String(a.domaine || "") || null, nouakchott: a.nouakchott == null ? null : !!a.nouakchott, pertinent: classePertinente(a, !!A[i], norm(vus.get(d.id)!.slug)), resume: String(a.resume || "") || null }); });
       bilan[S.nom] = { annonces: ids.length, candidates: cand.length, analysees: det.length, ia_erreur: det.length ? IAERR || undefined : undefined };
     }
     if (rows.length) await db("veille_ao?on_conflict=source,source_id", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates" }, body: JSON.stringify(rows) });
-    /* 5. récapitulatif quotidien */
     const nouv = rows.filter(r => r.pertinent) as { titre: string; organisme: string | null; date_limite_txt: string | null; source: string }[];
     if (recap) {
       const today = new Date().toISOString().slice(0, 10), r = await db(`veille_ao?select=id&pertinent=eq.true&date_limite=gte.${today}`), ouverts = (await r.json() as unknown[]).length;
