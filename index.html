@@ -214,6 +214,54 @@ input,select,textarea{font-size:16px;padding:12px}.btn{padding:10px 12px;min-hei
 .mb{overflow-wrap:anywhere;max-width:min(78%,560px)}.mmsgs{overflow-x:hidden}.mcmp{flex-wrap:nowrap;padding-bottom:calc(8px + env(safe-area-inset-bottom))}.mcmp textarea{min-height:38px;line-height:20px}.mcmp textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mcmp>*{flex-shrink:0}.mcmp textarea{flex:1 1 auto}
 @media(max-width:760px){.mpage{grid-template-columns:minmax(0,1fr);height:calc(100dvh - 150px);min-height:0}.mpage.ch .mpl{display:none}.mpage:not(.ch) .mpc2{display:none}.mpl{border-right:0}.mpage .mbkp{display:block}.mpage .mmsgs{padding:10px}.mcmp{gap:4px;padding:6px}.mic{width:34px;height:34px}}
 @media(max-width:640px){#mpan{background:var(--n);padding-top:env(safe-area-inset-top)}#mpan>*:not(.mph){background:var(--s)}}
+/* Messagerie EPS Ops */
+body:has(#mpan.on) #md{z-index:72}body:has(#mpan.on) #ts{z-index:73}
+#mpan .mph b,.mxGrow,.mxId>span:nth-child(2){min-width:0;flex:1;overflow-wrap:anywhere}
+#mpan .mph b,.mxGrow b{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.mxHead{background:var(--s);color:var(--t);border-bottom:1px solid var(--b)}
+.mxHead .m{display:block}.mxPeople,.mxResults{overflow:auto;max-height:min(44dvh,400px);margin:6px 0;overscroll-behavior:contain}
+.mxPeople button,.mxTools button,.mxMenu button,.mxSave,.mxResults button{justify-content:center}
+.mxPerson,.mxHit{border-bottom:1px solid var(--b);padding:5px 0 9px}
+.mxId{display:flex;align-items:center;gap:9px;width:100%;margin:0;padding:7px 0;line-height:1.35;font:650 13.5px/1.35 system-ui;color:var(--t);overflow-wrap:anywhere}
+button.mxId{border:none;background:transparent;text-align:left;cursor:pointer}
+.mxId small{display:block;color:var(--m);font-size:11.5px;font-weight:450;margin-top:2px}
+.mxId em,.mxTag{padding:4px 6px;border-radius:7px;background:#ddf6ec;font:700 11px system-ui;color:#076142}
+.mxId em.mxWait{color:#854c0c;background:#fff2d9}
+.mxPhoto{margin:0;cursor:pointer}.mxPhoto img{object-fit:cover;border-radius:50%;width:42px;height:42px}.mxPhoto input[hidden]{display:none}
+.mxId input[type=checkbox],.mxDetails input[type=checkbox]{width:19px;accent-color:var(--p)}
+.mxDetails{margin:8px 0;padding:7px 10px;border-radius:9px;background:var(--pl)}.mxDetails summary{cursor:pointer;font-weight:650}
+.mxActions,.mxBar,.mxFilters,.mxTools,.mxLine,.mxChips{display:flex;gap:6px;align-items:center}
+.mxActions .btn{flex:1;justify-content:center;min-height:37px;padding:5px;font-size:12px;line-height:1.3;background:var(--pl);color:var(--p);white-space:normal}
+.mxActions .mxDanger{background:var(--s);color:var(--red);border-color:#e0a8a4}
+.mxChips{flex-wrap:wrap;max-height:80px;overflow:auto}.mxChips button,.mxAck{font:650 11px system-ui;border:0;border-radius:12px;padding:6px 9px;background:var(--pl);color:var(--p);cursor:pointer}
+.mxSave{width:100%;margin-top:6px}.mxMenu{display:grid;gap:6px;margin-top:12px}.mxMenu .btn{justify-content:flex-start}
+.mxTools{padding:5px 7px;flex-shrink:0;border-bottom:1px solid var(--b);gap:4px}
+.mxTools .btn,.mxTools label{flex:1;border:0;background:var(--pl);font:650 12px/1.2 system-ui;padding:6px 4px;min-height:34px;display:flex;align-items:center;justify-content:center;border-radius:9px;color:var(--t);margin:0;text-align:center;cursor:pointer;position:relative;overflow:hidden;white-space:normal}
+.mxTools [data-mxop=files]{flex:1.6}.mxTools [data-mxop=mention]{flex:0 0 36px;font-size:16px}
+.mxTools input[type=file]{position:absolute;inset:0;margin:0;padding:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.mxTools label:focus-within{outline:2px solid var(--p)}
+.mxCompose{flex-shrink:0;border-top:1px solid var(--b)}.mxCompose .mcmp{border:0;padding-top:3px}
+.mxCompose .mxTools{border:0}.mxRead,.mxBar,.mxWarn{padding:6px 10px}.mxWarn{color:var(--red);font-size:12px}
+.mxBar{border-bottom:1px solid var(--b);font-size:12px;justify-content:space-between}
+.mxBar img,.mxBar video{max-width:90px;max-height:60px;object-fit:contain}.mxBar audio{width:40%;height:36px}.mxBar .btn{padding:5px 9px}
+.mxFile audio,.mxFile video,.mxFile img{display:block;max-width:100%;max-height:230px;margin:3px 0}.mxFile audio{width:230px}
+.mxFile video,.mxFile img{width:220px;object-fit:contain}.mxFile a{font-size:12px;overflow-wrap:anywhere}
+.mxPins button{border:0;border-left:3px solid var(--p);color:var(--t);cursor:pointer;background:var(--pl);width:100%;padding:8px;text-align:left;font:650 12px system-ui;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.mxHit{overflow-wrap:anywhere}.mxHit p{margin:4px 0;white-space:pre-wrap}.mxHit small{color:var(--m)}
+.mxFilters>*{min-width:0;flex:1}.mxLine{justify-content:flex-end;gap:0}
+.mxLine small{margin-right:auto;padding-right:6px}.mxLine button{background:transparent;border:0;color:inherit;font:700 14px system-ui;min-width:32px;min-height:30px;cursor:pointer}
+.mxText{white-space:pre-wrap}.mmsgs>*{flex-shrink:0}.mxQuote{font:600 12px/1.5 system-ui;border:0;border-left:3px solid currentColor;border-radius:5px;display:block;text-align:left;padding:6px 9px;margin:2px 0 6px;background:#7897c62b;color:inherit;overflow-wrap:anywhere;cursor:pointer}
+.mb.me .mxQuote,.mb.me .mxAck{background:#ffffff30;color:#fff}.mxAck{display:block;margin-top:2px}.mxFocus{outline:3px solid #dd9225}
+.mxId .mav{flex:none}.mxCompose .mic:disabled{opacity:.45}.mxCompose .mcmp textarea{font-size:16px}.mxCompose[hidden],.mxRead[hidden],.mxPins[hidden],.mxSave[hidden]{display:none}
+@media(max-width:370px){.mxTools .btn,.mxTools label{font-size:11px}.mxActions .btn{font-size:11.5px}.mxBar{padding:4px}.mxBar audio{width:50%}}
+#mf>.mxPeople,#mf>.mxResults{flex:0 1 auto;min-height:122px}
+#mf:has(#mxPeople){gap:8px}#mxPending:empty{display:none}
+#mf #mgok.mxSave{position:sticky;bottom:0;z-index:1;box-shadow:0 0 0 6px var(--s)}
+#mf .mxPhoto{display:flex;position:relative;align-items:center;gap:1px;font-size:11px}
+#mf .mxPhoto>span{display:flex}
+.mxTools .btn:disabled{opacity:.5}
+#mf #mcl{max-height:52dvh;flex:0 1 auto;min-height:120px}
+
 /* pas de zoom automatique d'iOS à la saisie : champs en 16 px sur écran tactile */
 @media(pointer:coarse){input,textarea,select{font-size:16px!important}}
 @keyframes vxp{50%{opacity:.25}}.stp{display:grid;grid-template-columns:30px minmax(0,1fr) 30px;align-items:stretch;border:1px solid var(--b);border-radius:10px;overflow:hidden;height:40px;background:var(--s)}
@@ -4547,31 +4595,31 @@ Object.assign(ACT, {
   vjust(b) { const s = b.dataset.s, sv = STV.find(x => x.submission_id == s)?.service; ask("Cause du retard", [{ k: "c", l: "Cause (aucune explication dans le rapport de vol)", t: "ta", r: 1 }], async v => { const { error } = await sb.rpc("vol_retard_justifier", { p_sub: s, p_cause: v.c }); if (error) return toast("Refusé : " + error.message); const x = STV.find(y => y.submission_id == s); if (x) { x.justif = v.c.trim(); x.justif_nom = ME.nom; } toast("Cause enregistrée"); stvDetail(sv); }); }
 });
 /* ---------- Messagerie : bulle flottante permanente + onglet Messages ---------- */
-let MSGL = [], MSGC = 0, MSGM = [], MSGU = 0, MSGO = false, MSGV = "liste", MSGF = "tous", MSGCT = null, MSGREC = null;
+let MSGL = [], MSGC = 0, MSGM = [], MSGU = 0, MSGO = false, MSGV = "liste", MSGF = "tous", MSGCT = null;
 const MSGCOL = ["#2F6FD0", "#15803d", "#7c3aed", "#d97706", "#0891b2", "#be185d", "#64748b"], msgIni = n => String(n || "?").replace(/^Ops\s+/i, "").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
 const msgAv = (n, s = 36) => `<span class="mav" style="width:${s}px;height:${s}px;background:${MSGCOL[[...String(n || "")].reduce((a, c) => a + c.charCodeAt(0), 0) % MSGCOL.length]}">${E(msgIni(n))}</span>`;
 const msgH = d => { const t = new Date(d), j = ymd(t) == today(); return j ? hm(t) : dmy(t); };
-async function msgLoad() { const { data } = await sb.rpc("msg_liste"); MSGL = data || []; MSGU = MSGL.reduce((s, c) => s + (c.non_lus || 0), 0); BC.msg = MSGU; setB(); msgBulle(); }
+async function msgLoad() { const { data, error } = await sb.rpc("msg_liste"); if(error)return; MSGL = data || []; MSGU = MSGL.reduce((s, c) => s + (c.non_lus || 0), 0); BC.msg = MSGU; setB(); msgBulle(); }
 function msgBulle() {
   let b = $("#mbub"); if (!b) { b = document.createElement("button"); b.id = "mbub"; b.type = "button"; b.setAttribute("aria-label", "Messages"); b.onclick = () => msgOuvrir(); document.body.append(b); }
   b.style.display = !ME || NAV == "msg" ? "none" : ""; b.innerHTML = `💬${MSGU ? `<i>${MSGU > 99 ? "99+" : MSGU}</i>` : ""}`;
 }
 function msgOuvrir(conv) { if (NAV == "msg") { if (conv) msgConv(conv); return; } MSGO = true; let p = $("#mpan"); if (!p) { p = document.createElement("div"); p.id = "mpan"; document.body.append(p); } p.classList.add("on"); if (conv) msgConv(conv); else { MSGV = "liste"; msgRender(); } }
-function msgFermer() { MSGO = false; MSGC = 0; $("#mpan")?.classList.remove("on"); }
+function msgFermer() { MSGO = false; MSGC = 0; $("#mpan")?.classList.remove("on");$("#mpan")?.replaceChildren(); }
 const msgCible = () => NAV == "msg" ? $("#mpage") : $("#mpan");
 function msgListeHTML() {
   const L = MSGL.filter(c => MSGF == "tous" || (MSGF == "groupes" ? c.type == "groupe" : c.non_lus > 0));
   return `<div class="mtabs">${[["tous", "Tous"], ["groupes", "Groupes"], ["nonlus", `Non lus${MSGU ? " (" + MSGU + ")" : ""}`]].map(([k, l]) => `<button type="button" class="${MSGF == k ? "on" : ""}" data-mf="${k}">${l}</button>`).join("")}</div>
 ${NAV == "msg" && !MSGC && !MSGOUV ? `<button type="button" data-mouv="1" style="display:flex;justify-content:space-between;align-items:center;width:100%;border:0;border-bottom:1px solid var(--b);background:none;padding:10px 14px;font:inherit;color:inherit;cursor:pointer"><b>💬 Conversations${MSGU ? ` <span class="bd bad">${MSGU} non lu${MSGU > 1 ? "s" : ""}</span>` : ""}</b><span class="m">Tout afficher ›</span></button>` : NAV == "msg" && !MSGC && MSGOUV ? `<button type="button" data-mred="1" style="display:flex;justify-content:space-between;align-items:center;width:100%;border:0;border-bottom:1px solid var(--b);background:none;padding:8px 14px;font:inherit;color:inherit;cursor:pointer"><b>💬 Conversations</b><span class="m">Réduire ▴</span></button>` : ""}<div class="mlist">${L.map(c => `<button type="button" class="mcv ${c.non_lus ? "unr" : ""} ${MSGC == c.id ? "sel" : ""}" data-mc="${c.id}">${msgAv(c.nom)}<span class="mx"><b>${E(c.nom || "")}${c.notif ? "" : " 🔕"}</b><span>${c.dernier_texte ? (c.type == "groupe" && c.dernier_auteur ? E(c.dernier_auteur.split(" ")[0]) + " : " : "") + E(c.dernier_texte) : '<i class="m">Aucun message</i>'}</span></span><span class="mr">${msgH(c.dernier_le)}${c.non_lus ? `<i>${c.non_lus}</i>` : ""}</span></button>`).join("") || `<div class="m" style="padding:14px">Aucune conversation.</div>`}</div>
-${NAV == "msg" && !MSGC && !MSGOUV && L.length > 3 ? `<button type="button" data-mouv="1" class="lk" style="display:block;width:100%;border:0;background:none;padding:8px;font:inherit;font-weight:700;text-align:center;cursor:pointer">Voir les ${L.length} conversations ›</button>` : ""}<div style="display:flex;gap:6px;margin:8px"><button type="button" class="btn p" style="flex:1" data-mnew="1">✏️ Nouveau message</button>${MSG_GEST() ? `<button type="button" class="btn" data-mgrp="1">👥 Nouveau groupe</button>` : ""}</div>`;
+${NAV == "msg" && !MSGC && !MSGOUV && L.length > 3 ? `<button type="button" data-mouv="1" class="lk" style="display:block;width:100%;border:0;background:none;padding:8px;font:inherit;font-weight:700;text-align:center;cursor:pointer">Voir les ${L.length} conversations ›</button>` : ""}<div style="display:flex;gap:6px;margin:8px"><button type="button" class="btn p" style="flex:1" data-mnew="1">✏️ Nouveau message</button>${MSG_GEST() ? `<button type="button" class="btn" data-mgrp="1">＋ Nouveau groupe</button>` : ""}</div>`;
 }
 let MSGOUV = false;
 document.addEventListener("click", e => { if (e.target.closest("[data-mred]")) { MSGOUV = false; msgRender(); return; } const b = e.target.closest("[data-mouv]"); if (!b) return; MSGOUV = true; msgRender(); });
 async function msgRender() {
   const t = msgCible(); if (!t) return; const pg = NAV == "msg";
   if (pg) { const cg = MSGL.find(x => x.id == MSGC) || {}; t.classList.toggle("ch", !!MSGC); t.classList.toggle("cmp", !MSGC && !MSGOUV);
-    t.innerHTML = `<div class="mpl">${msgListeHTML()}</div><div class="mpc2"><div class="mpc" id="mpc">${MSGC ? "" : '<div class="mvide">💬<b>Messagerie EPS OPS</b><span>Choisissez une conversation à gauche, ou « Nouveau message ».</span></div>'}</div></div>`; if (MSGC) await msgChat($("#mpc")); }
-  else if (MSGV == "chat" && MSGC) { t.innerHTML = `<div class="mph"><button type="button" class="mbk" data-mback="1">←</button><b id="mtit"></b><span>${(MSGL.find(x => x.id == MSGC) || {}).type == "groupe" ? `<button type="button" class="mbk" data-minfo="1" title="Membres du groupe">ⓘ</button>` : ""}<button type="button" class="mbk" data-mexp="1" title="Ouvrir en grand">⤢</button><button type="button" class="mbk" data-mx="1">✕</button></span></div><div class="mpc" id="mpc"></div>`; await msgChat($("#mpc")); }
+    t.innerHTML = `<div class="mpl">${msgListeHTML()}</div><div class="mpc2"><div class="mpc" id="mpc">${MSGC ? "" : '<div class="mvide">💬<b>Messagerie EPS OPS</b><span>Choisissez une conversation à gauche, ou « Nouveau message ».</span></div>'}</div></div>`; if (MSGC) msgChat(msgCible()?.querySelector("#mpc")); }
+  else if (MSGV == "chat" && MSGC) { t.innerHTML = `<div class="mph"><button type="button" class="mbk" data-mback="1">←</button><b id="mtit"></b><span>${(MSGL.find(x => x.id == MSGC) || {}).type == "groupe" ? `<button type="button" class="mbk" data-minfo="1" title="Membres du groupe">ⓘ</button>` : ""}<button type="button" class="mbk" data-mexp="1" title="Ouvrir en grand">⤢</button><button type="button" class="mbk" data-mx="1">✕</button></span></div><div class="mpc" id="mpc"></div>`; msgChat(msgCible()?.querySelector("#mpc")); }
   else if (MSGV == "new") t.innerHTML = `<div class="mph"><button type="button" class="mbk" data-mback="1">←</button><b>Nouveau message</b><span><button type="button" class="mbk" data-mx="1">✕</button></span></div>${await msgContactsHTML()}`;
   else t.innerHTML = `<div class="mph"><b>💬 Messages</b><span><button type="button" class="mbk" data-mexp="1" title="Ouvrir en grand">⤢</button><button type="button" class="mbk" data-mx="1">✕</button></span></div>${msgListeHTML()}`;
   msgBind(t);
@@ -4580,104 +4628,530 @@ async function msgContactsHTML() {
   if (!MSGCT) { const { data } = await sb.rpc("msg_contacts"); MSGCT = data || []; }
   return `<input id="mcq" placeholder="🔎 Rechercher une personne…" style="margin:8px;width:calc(100% - 16px)"><div class="mlist" id="mcl">${MSGCT.map(p => `<button type="button" class="mcv" data-mu="${p.id}" data-n="${E(N(p.nom))}">${msgAv(p.nom)}<span class="mx"><b>${E(p.nom)}</b><span>${E(p.poste || RL[p.role] || "")}</span></span></button>`).join("") || '<div class="m" style="padding:14px">Aucun contact autorisé.</div>'}</div>`;
 }
-async function msgChat(box) {
-  const c = MSGL.find(x => x.id == MSGC) || {};
-  const [{ data: m }, { data: lp }] = await Promise.all([sb.from("messages").select("*").eq("conv_id", MSGC).order("id", { ascending: false }).limit(80), sb.rpc("msg_lu_par", { p_conv: MSGC })]);
-  MSGM = (m || []).reverse(); const pj = MSGM.filter(x => x.pj_chemin).map(x => x.pj_chemin), U = {};
-  if (pj.length) { const { data } = await sb.storage.from("messages-pj").createSignedUrls(pj, 3600); (data || []).forEach(x => U[x.path] = x.signedUrl); }
-  const autres = (lp || []).filter(x => x.user_id != UID), lu = d => autres.filter(x => new Date(x.dernier_lu) >= new Date(d)).length;
-  const tit = $("#mtit"); if (tit) tit.textContent = c.nom || "";
-  let jr = "";
-  const bul = x => { const me = x.auteur == UID, j = dmy(x.created_at), sep = j != jr ? `<div class="mday">${ymd(new Date(x.created_at)) == today() ? "Aujourd’hui" : j}</div>` : ""; jr = j; const u = U[x.pj_chemin];
-    const p = x.pj_chemin ? (/^image/.test(x.pj_type || "") ? `<a href="${u || "#"}" target="_blank" rel="noopener"><img src="${u || ""}" alt="photo" class="mimg"></a>` : /^audio/.test(x.pj_type || "") ? `<audio controls src="${u || ""}" style="max-width:220px"></audio>` : `<a class="lk" href="${u || "#"}" target="_blank" rel="noopener">📎 ${E(x.pj_nom || "Pièce jointe")}</a>`) : "";
-    if (x.supprime_le) return sep + `<div class="mb ${me ? "me" : ""}" style="opacity:.6;font-style:italic">${!me && c.type == "groupe" ? `<div class="mw">${E(x.auteur_nom || "")}</div>` : ""}🚫 Message supprimé<small>${hm(new Date(x.created_at))}</small></div>`;
-    return sep + `<div class="mb ${me ? "me" : ""}">${!me && c.type == "groupe" ? `<div class="mw">${E(x.auteur_nom || "")}</div>` : ""}${p}${x.texte ? `<div>${E(x.texte).replace(/\n/g, "<br>")}</div>` : ""}<small>${me ? `<button type="button" class="mdel" data-mdel="${x.id}" title="Supprimer ce message">🗑</button>` : ""}${hm(new Date(x.created_at))}${me ? ` · ${c.type == "groupe" ? "lu par " + lu(x.created_at) : lu(x.created_at) ? "lu" : "envoyé"}` : ""}</small></div>`; };
-  box.innerHTML = `${NAV == "msg" ? `<div class="mph" style="background:var(--s);color:var(--t);border-bottom:1px solid var(--b)"><span style="display:flex;gap:8px;align-items:center;min-width:0"><button type="button" class="mbk mbkp" data-mback="1" title="Conversations" style="color:var(--p)">←</button>${msgAv(c.nom, 32)}<span style="min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${E(c.nom || "")}</b><div class="m">${c.type == "groupe" ? c.membres + " membres" : "Conversation individuelle"}</div></span></span>${c.type == "groupe" ? `<button type="button" class="mbk" data-minfo="1" title="Membres du groupe" style="color:var(--t)">ⓘ</button>` : ""}<button type="button" class="mbk" data-mnotif="1" title="Notifications de cette conversation" style="color:var(--t)">${c.notif === false ? "🔕" : "🔔"}</button></div>` : ""}
-<div class="mmsgs" id="mmsgs">${MSGM.map(bul).join("") || '<div class="m" style="margin:auto">Aucun message. Écrivez le premier.</div>'}</div>
-<div class="mcmp"><label class="mic" title="Photo">📷<input type="file" accept="image/*" hidden data-mpj="1"></label><label class="mic" title="Document">📎<input type="file" hidden data-mpj="1"></label><textarea id="mtx" rows="1" placeholder="Écrire un message…"></textarea><button type="button" class="mic" id="mrec" title="Note vocale">🎤</button><button type="button" class="mic p" id="msend" title="Envoyer">➤</button></div>`;
-  const z = $("#mmsgs"); z.scrollTop = z.scrollHeight;
-  box.querySelectorAll("[data-mdel]").forEach(b => b.onclick = async () => { if (!confirm("Supprimer ce message pour tout le monde ?")) return; const { error } = await sb.rpc("msg_supprimer", { p_id: +b.dataset.mdel }); if (error) return toast(error.message); await msgLoad(); msgChat(box); });
-  if (c.non_lus) { sb.rpc("msg_lu", { p_conv: MSGC }).then(() => msgLoad().then(() => { if (NAV == "msg") document.querySelectorAll(".mpl").forEach(el => { el.innerHTML = msgListeHTML(); msgBind(el); }); })); ntCount(); }
-  const tx = $("#mtx"), env = async (pj) => { const t = tx.value.trim(); if (!t && !pj) return; $("#msend").disabled = true;
-    const { error } = await sb.rpc("msg_envoyer", { p_conv: MSGC, p_texte: t, p_pj_chemin: pj?.chemin || null, p_pj_type: pj?.type || null, p_pj_nom: pj?.nom || null }); $("#msend").disabled = false;
-    if (error) return toast("Envoi impossible : " + error.message); tx.value = ""; await msgLoad(); msgChat(box); };
-  tx.oninput = () => { tx.style.height = "auto"; tx.style.height = Math.min(120, tx.scrollHeight) + "px"; };
-  tx.onkeydown = e => { if (e.key == "Enter" && !e.shiftKey && !/Mobi/i.test(navigator.userAgent)) { e.preventDefault(); env(); } };
-  $("#msend").onclick = () => env();
-  const up = async (f, nom) => { const ext = (nom.split(".").pop() || "bin").toLowerCase().replace(/[^a-z0-9]/g, ""), ch = `${MSGC}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-    toast("Envoi de la pièce jointe…"); const r = await sb.storage.from("messages-pj").upload(ch, f, { contentType: f.type || undefined }); if (r.error) return toast("Envoi impossible : " + r.error.message); env({ chemin: ch, type: f.type || "", nom }); };
-  box.querySelectorAll("[data-mpj]").forEach(i => i.onchange = async e => { let f = e.target.files[0]; e.target.value = ""; if (!f) return; if (/^image/.test(f.type)) { try { f = await irShrink(f); } catch (x) { } } up(f, f.name || "photo.jpg"); });
-  $("#mrec").onclick = async () => { const b = $("#mrec");
-    if (MSGREC) { MSGREC.stop(); return; }
-    try { const stm = await navigator.mediaDevices.getUserMedia({ audio: true }), mt = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm", "audio/ogg"].find(x => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(x)) || "";
-      const rec = new MediaRecorder(stm, mt ? { mimeType: mt } : {}), ch = []; MSGREC = rec; b.classList.add("rec"); b.textContent = "⏹";
-      rec.ondataavailable = e => e.data.size && ch.push(e.data);
-      rec.onstop = () => { stm.getTracks().forEach(t => t.stop()); MSGREC = null; b.classList.remove("rec"); b.textContent = "🎤"; const bl = new Blob(ch, { type: (rec.mimeType || "audio/webm").split(";")[0] }); if (bl.size > 800) up(bl, "note-vocale." + (/mp4/.test(bl.type) ? "m4a" : /ogg/.test(bl.type) ? "ogg" : "webm")); };
-      rec.start(); toast("Enregistrement… appuyez sur ⏹ pour envoyer"); } catch (e) { toast("Micro indisponible : " + (e.message || e)); } };
+const MSG_GEST = () => ["responsable_ops","superviseur_principal"].includes(ME.role)
+  || (ME.role==="coordinateur_ops" && !/^consultant/i.test((ME.poste||"").trim()))
+  || (ME.role==="direction" && /^directeur des op/i.test((ME.poste||"").trim()));
+
+async function msgResult(request) {
+  const {data,error}=await request;
+  if(error) throw error;
+  return data;
+}
+const msgFail = e => toast(e?.message || "Connexion interrompue. Réessayez.");
+function msgModal(title,content) {
+  mdOpen(`<div class="row"><h2>${E(title)}</h2><button class="btn" type="button" id="mxClose" aria-label="Fermer">✕</button></div>${content}`);
+  $("#mxClose").onclick=mdClose;
+  $("#mf").scrollTop=0;
+}
+async function msgGroupeNouveau(){
+  if(!MSG_GEST()) return;
+  try {
+    const people=(await msgResult(sb.rpc("msg_annuaire"))).filter(p=>p.id!==UID);
+    msgModal("Nouveau groupe",`<label for="mgn">Nom du groupe</label><input id="mgn" placeholder="Ex. Relève du matin" maxlength="80">
+      <div class="row"><b>Ajouter des membres</b><span id="mxCount" class="m"></span></div>
+      <input type="search" id="mxFind" placeholder="Rechercher une personne…">
+      <div id="mxChosen" class="mxChips"></div><div class="mxPeople" id="mxPeople"></div>
+      <p class="m">Vous serez membre et administrateur du groupe.</p>
+      <button type="button" class="btn p mxSave" id="mgok">Créer le groupe</button>`);
+    const selected=new Set(), button=$("#mgok"), list=$("#mxPeople"), find=$("#mxFind");
+    function render(){
+      const q=N(find.value);
+      $("#mxCount").textContent=selected.size+" sélectionné(s)";
+      $("#mxChosen").innerHTML=people.filter(p=>selected.has(p.id)).map(p=>`<button type="button" data-remove="${p.id}">${E(p.nom)} ×</button>`).join("");
+      list.innerHTML=people.filter(p=>N(p.nom+" "+(p.poste||"")).includes(q)).map(p=>`<label class="mxId">${msgAv(p.nom,32)}<span>${E(p.nom)}<small>${E(p.poste||RL[p.role]||"")}</small></span><input type="checkbox" value="${p.id}" ${selected.has(p.id)?"checked":""}></label>`).join("")||'<p class="m">Aucun résultat.</p>';
+    }
+    find.oninput=render;
+    list.onchange=e=>{const i=e.target; i.checked?selected.add(i.value):selected.delete(i.value);render()};
+    $("#mxChosen").onclick=e=>{selected.delete(e.target.dataset.remove);render()};
+    render();
+    button.onclick=async()=>{
+      const name=$("#mgn").value.trim();
+      if(!name||!selected.size) return toast("Saisissez un nom et choisissez au moins un membre.");
+      button.disabled=true;
+      try {
+        const id=await msgResult(sb.rpc("msg_groupe_creer",{p_nom:name,p_membres:[...selected]}));
+        if(button.isConnected) mdClose();
+        toast("Groupe créé");
+        await msgLoad();msgOuvrir(id);
+      } catch(e){button.disabled=false;msgFail(e)}
+    };
+  }catch(e){msgFail(e)}
+}
+async function msgGroupeInfo(id){
+  try {
+    const [people,cv]=await Promise.all([msgResult(sb.rpc("msg_membres_det",{p_conv:id})),msgResult(sb.from("conversations").select("nom,code,photo_chemin,description,ecriture_admins,cree_par").eq("id",id).single())]);
+    const admin=people.some(m=>m.user_id===UID&&m.admin),auto=!!cv.code;
+    const ph=cv.photo_chemin?(await sb.storage.from("messages-pj").createSignedUrl(cv.photo_chemin,3600)).data?.signedUrl:"";
+    if(MSGC!=id) return;
+    msgModal("Membres du groupe",`<div class="mxId"><label class="mxPhoto" title="Photo du groupe"><span>${ph?`<img src="${E(ph)}" alt="">`:msgAv(cv.nom,42)}</span>${admin?'<input type="file" id="mgph" accept="image/*" hidden>📷':""}</label>
+      <span>${admin?`<input id="mgn" aria-label="Nom du groupe" value="${E(cv.nom)}">`:E(cv.nom)}<small>${auto?"Groupe automatique · Les changements manuels sont conservés.":"Groupe de discussion"}</small></span></div>
+      ${admin?`<details class="mxDetails"><summary>Réglages du groupe</summary><label>Description<textarea rows="2" id="mgd" data-novx="1">${E(cv.description)}</textarea></label>
+      <label><input type="checkbox" id="mge" style="width:auto" ${cv.ecriture_admins?"checked":""}> Seuls les administrateurs peuvent écrire</label>
+      ${auto?"":'<button type="button" class="btn d" id="mgar">Archiver le groupe</button>'}</details>`:`<p class="m">${E(cv.description)}</p>`}
+      <div class="row"><b id="mxCount"></b>${admin?'<button class="btn" type="button" id="mxAdd">＋ Ajouter</button>':""}</div>
+      <input type="search" id="mxFind" placeholder="Rechercher un membre…"><div class="mxPeople" id="mxPeople"></div>
+      ${admin?'<div id="mxPending" class="m" role="status"></div><button type="button" class="btn p mxSave" id="mgok">Enregistrer les modifications</button>':""}`);
+    const rows=$("#mxPeople"),find=$("#mxFind"),save=$("#mgok"),add=$("#mxAdd");
+    const removed=new Set(),added=new Set(),changed=new Set();
+    let adding=false,options=null,photo=null;
+    const toggle=(set,k)=>set.has(k)?set.delete(k):set.add(k);
+    const action=(id,act,label,danger=false)=>`<button type="button" class="btn${danger?" mxDanger":""}" data-person="${id}" data-op="${act}">${label}</button>`;
+    function render(){
+      const list=adding?options:people, q=N(find.value);
+      $("#mxCount").textContent=adding?"Ajouter des membres":(people.length+added.size-removed.size)+" membres";
+      if(admin){
+        add.textContent=adding?"Voir les membres":"＋ Ajouter";
+        const count=added.size+removed.size+changed.size;
+        $("#mxPending").textContent=changed.size===1?people.find(m=>changed.has(m.user_id)).nom+(people.find(m=>changed.has(m.user_id)).admin?" restera membre et perdra son rôle admin.":" deviendra admin après enregistrement."):"";
+        save.textContent="Enregistrer les modifications"+(count?` (${count})`:"");
+      }
+      rows.innerHTML=(adding?list:[...list,...(options||[]).filter(m=>added.has(m.id))])
+      .filter(m=>N(m.nom+" "+(m.poste||"")).includes(q)).map(m=>{
+        const key=m.user_id||m.id, self=key===UID, fixed=m.ops||m.createur;
+        let label=m.createur?"Créateur · Admin":m.ops?"Admin d’office":m.admin?"Admin":"",buttons="";
+        if(adding||added.has(key)){
+          label=added.has(key)?"Ajout en attente":"";
+          buttons=action(key,"add",added.has(key)?"Annuler l’ajout":"Ajouter");
+        }else if(removed.has(key)){
+          label="Retrait en attente";buttons=action(key,"remove","Rétablir");
+        }else if(admin&&!self&&!m.createur){
+          if(!fixed){
+            if(changed.has(key))label=m.admin?"Futur membre":"Futur admin";
+            buttons=action(key,"admin",changed.has(key)?"Annuler le changement":m.admin?"Retirer le rôle admin":"Nommer admin");
+          }
+          buttons+=action(key,"remove","Retirer du groupe",true);
+        }
+        return `<div class="mxPerson"><div class="mxId">${msgAv(m.nom,32)}<span>${E(self?"Vous":m.nom)}<small>${E(m.poste||RL[m.role]||"")}</small></span>${label?`<em class="${changed.has(key)||removed.has(key)||added.has(key)?"mxWait":""}">${label}</em>`:""}</div>
+          ${buttons?`<div class="mxActions">${buttons}</div>`:""}</div>`;
+      }).join("")||'<p class="m">Aucun résultat.</p>';
+    }
+    find.oninput=render;render();
+    if(!admin)return;
+    rows.onclick=e=>{
+      const b=e.target.closest("[data-person]");if(!b)return;
+      const {op,person}=b.dataset;
+      if(op==="remove")changed.delete(person);
+      toggle(op==="admin"?changed:op==="remove"?removed:added,person);render();
+    };
+    add.onclick=async()=>{
+      try{
+        add.disabled=true;
+        if(!options) options=await msgResult(sb.rpc("msg_candidats",{p_conv:id}));
+        if(!rows.isConnected)return;
+        adding=!adding;find.value="";find.placeholder=adding?"Rechercher une personne…":"Rechercher un membre…";render();rows.scrollTop=0;
+      }catch(e){msgFail(e)}finally{add.disabled=false}
+    };
+    const photoInput=$("#mgph");
+    photoInput.onchange=()=>{
+      photo=photoInput.files[0];if(!photo)return;
+      const img=new Image();img.onload=img.onerror=()=>URL.revokeObjectURL(img.src);
+      img.src=URL.createObjectURL(photo);photoInput.parentElement.firstElementChild.replaceChildren(img);
+    };
+    const finish=async patch=>{
+      save.disabled=true;
+      try{
+        if(photo&&!patch.archive)patch.photo=await msgUpload(id,await msgPrepare(photo));
+        await msgResult(sb.rpc("msg_groupe_reglages",{p_conv:id,p:patch}));
+        if(save.isConnected)mdClose();
+        toast(patch.archive?"Groupe archivé":"Modifications enregistrées");
+        await msgLoad();if(MSGC==id){if(patch.archive){MSGC=0;MSGV="liste"}msgRender()}
+      }catch(e){save.disabled=false;msgFail(e)}
+    };
+    if($("#mgar"))$("#mgar").onclick=()=>{if(confirm("Archiver ce groupe ?"))finish({archive:true})};
+    save.onclick=()=>{
+      const nom=$("#mgn").value.trim();
+      if(!nom)return toast("Indiquez le nom du groupe.");
+      if(removed.size&&!confirm("Retirer du groupe "+people.filter(m=>removed.has(m.user_id)).map(m=>m.nom).join(", ")+" ?"))return;
+      const admins=flag=>people.filter(m=>changed.has(m.user_id)&&!!m.admin===flag).map(m=>m.user_id);
+      const patch={ajouter:[...added],retirer:[...removed],admins_ajouter:admins(false),admins_retirer:admins(true)};
+      if(nom!==cv.nom)patch.nom=nom;
+      if($("#mgd").value!==(cv.description||""))patch.description=$("#mgd").value;
+      if($("#mge").checked!==cv.ecriture_admins)patch.ecriture_admins=$("#mge").checked;
+      finish(patch);
+    };
+  }catch(e){msgFail(e)}
+}
+const mxShort=m=>m&&!m.supprime_le?m.texte||m.pj_nom||"Pièce jointe":"Message indisponible";
+const mxWhen=d=>`${dmy(d)}/${new Date(d).getUTCFullYear()} · ${hm(d)}`;
+const mxButton=(op,label)=>`<button type="button" class="btn" data-mxop="${op}">${label}</button>`;
+async function mxFiles(rows){
+  const paths=[...new Set(rows.filter(x=>x.pj_chemin&&!x.supprime_le).map(x=>x.pj_chemin))];
+  const urls=new Map();
+  if(paths.length){
+    const {data}=await sb.storage.from("messages-pj").createSignedUrls(paths,3600);
+    for(const x of data||[]) if(x.signedUrl) urls.set(x.path,x.signedUrl);
+  }
+  return urls;
+}
+function mxAttachment(m,url){
+  if(!m.pj_chemin||m.supprime_le)return "";
+  if(!url)return `<button type="button" class="btn" data-retryfile="${E(m.pj_chemin)}">Rouvrir ${E(m.pj_nom||"la pièce jointe")}</button>`;
+  const src=E(url), type=m.pj_type||"";
+  const preview=type.startsWith("image/")?`<a href="${src}" target="_blank" rel="noopener"><img class="mimg" src="${src}" loading="lazy" alt="${E(m.pj_nom||"Photo")}"></a>`:
+    type.startsWith("audio/")?`<audio src="${src}" controls preload="metadata"></audio>`:
+    type.startsWith("video/")?`<video src="${src}" controls playsinline preload="metadata"></video>`:"";
+  return `<div class="mxFile">${preview}<a class="lk" href="${src}" target="_blank" rel="noopener">📎 ${E(m.pj_nom||"Pièce jointe")}</a></div>`;
+}
+async function mxRetry(b){
+  try{
+    const {signedUrl}=await msgResult(sb.storage.from("messages-pj").createSignedUrl(b.dataset.retryfile,3600));
+    const link=document.createElement("a");link.href=signedUrl;link.target="_blank";link.rel="noopener";link.textContent="Ouvrir le fichier ↗";link.className="lk";b.replaceWith(link);
+  }catch(e){msgFail(e)}
+}
+async function mxTask(m){
+  try{
+    const priv=["direction","responsable_ops","coordinateur_ops","superviseur_principal","superviseur_nettoyage","superviseur_bagages"].includes(ME.role);
+    const users=(await msgResult(sb.rpc("destinataires_taches"))).filter(p=>priv||p.id===UID);
+    if(!users.length)return toast("Aucun destinataire autorisé.");
+    const text=mxShort(m),cats=[...new Set(["Planification / information",...SG_CATL.filter(x=>!/^Externe/.test(x[1])).map(x=>x[0]),"Intervention technique","Réunion / administration"])];
+    msgModal("Transformer en tâche",`<label>Titre<input id="mxTitle" value="${E(text.split("\n")[0].slice(0,100))}"></label>
+      <label>Consigne<textarea rows="3" id="mxDesc" data-novx="1">${E(text)}</textarea></label>
+      <label>Catégorie<select id="mxCat">${cats.map(x=>`<option>${E(x)}</option>`).join("")}</select></label>
+      <label>Responsable<select id="mxAssignee">${users.length>1?'<option value="">Choisir une personne…</option>':""}${users.map(p=>`<option value="${p.id}">${E(p.id===UID?"Moi-même":p.nom)}</option>`).join("")}</select></label>
+      <label>Échéance (heure de Nouakchott)<input type="datetime-local" id="mxDue"></label>
+      <p class="m">Vérifiez la consigne avant de la partager. La tâche suit les droits de visibilité habituels des tâches. Les pièces jointes restent dans la discussion.</p>
+      <button type="button" class="btn p mxSave" id="mxMake">Créer la tâche</button>`);
+    const button=$("#mxMake");
+    button.onclick=async()=>{
+      const titre=$("#mxTitle").value.trim(),assigne_uid=$("#mxAssignee").value,due=$("#mxDue").value;
+      if(!titre||!assigne_uid||!due)return toast("Renseignez le titre, le responsable et l’échéance.");
+      const echeance=fromL(due);
+      if(Date.parse(echeance)<=Date.now())return toast("Choisissez une échéance à venir.");
+      button.disabled=true;
+      try{
+        const rows=await msgResult(sb.from("taches").insert([{titre,assigne_uid,echeance,jour:today(),categorie:$("#mxCat").value,description:$("#mxDesc").value.trim()||null,priorite:"normale",test:false}]).select("id,domaine,titre,description,categorie"));
+        if(button.isConnected)mdClose();
+        toast("Tâche créée");if(rows?.length)domIA("taches",rows);
+      }catch(e){button.disabled=false;msgFail(e)}
+    };
+  }catch(e){msgFail(e)}
+}
+function mxLibrary(id,mode,open){
+  const files=mode==="files",pin=mode==="pins";
+  msgModal(files?"Médias et documents":pin?"Messages épinglés":"Rechercher dans la discussion",`
+   <input id="mxWord" type="search" placeholder="${files?"Nom du fichier":"Mot-clé"}" aria-label="Recherche">
+   <div class="mxFilters"><input id="mxAuthor" type="search" placeholder="Auteur" aria-label="Auteur"><input id="mxDay" type="date" aria-label="Date"></div>
+   <div id="mxResults" class="mxResults"></div><button class="btn mxSave" type="button" id="mxMore" hidden>Voir la suite</button>`);
+  const res=$("#mxResults"),more=$("#mxMore");
+  let cursor,seq=0,timer;
+  async function run(reset=true){
+    const token=++seq;
+    if(reset){cursor=null;res.innerHTML='<p class="m">Recherche…</p>'}
+    more.hidden=true;
+    try{
+      let q=sb.from("messages").select("*").eq("conv_id",id).is("supprime_le",null);
+      if(cursor)q=q.lt("id",cursor);
+      if(files)q=q.not("pj_chemin","is",null);
+      if(pin)q=q.eq("epingle",true);
+      const day=$("#mxDay").value,author=$("#mxAuthor").value.trim(),word=$("#mxWord").value.trim();
+      const pattern=v=>"%"+v.replace(/[\\%_]/g,"\\$&")+"%";
+      if(day)q=q.gte("created_at",day+"T00:00:00Z").lt("created_at",new Date(Date.parse(day)+86400000).toISOString());
+      if(author)q=q.ilike("auteur_nom",pattern(author));
+      if(word)q=q.ilike(files?"pj_nom":"texte",pattern(word));
+      const rows=await msgResult(q.order("id",{ascending:false}).limit(31)),page=rows.slice(0,30);
+      const urls=await mxFiles(page);
+      if(token!==seq||!res.isConnected)return;
+      if(reset)res.replaceChildren();
+      if(!page.length&&!res.children.length)res.textContent="Aucun résultat.";
+      res.insertAdjacentHTML("beforeend",page.map(m=>`<div class="mxHit"><small>${E(m.auteur_nom)} · ${mxWhen(m.created_at)}</small>${mxAttachment(m,urls.get(m.pj_chemin))}<p>${E(m.texte||"")}</p><button type="button" data-openmsg="${m.id}" class="btn">Voir le message</button></div>`).join(""));
+      cursor=page.at(-1)?.id;more.hidden=rows.length<=30;
+    }catch(e){if(token===seq){res.textContent="Recherche indisponible.";msgFail(e)}}
+  }
+  more.onclick=()=>run(false);
+  for(const field of [$("#mxWord"),$("#mxAuthor"),$("#mxDay")])field.oninput=()=>{clearTimeout(timer);seq++;timer=setTimeout(()=>{if(res.isConnected)run()},280)};
+  res.onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.retryfile)return mxRetry(b);if(b.dataset.openmsg){mdClose();open(+b.dataset.openmsg)}};
+  run();
+}
+// Un brouillon, un destinataire et une pièce jointe par conversation.
+const mxDrafts=new Map();
+function mxDraft(id){
+  const key=UID+"/"+id;
+  if(!mxDrafts.has(key))mxDrafts.set(key,{text:"",mentions:new Map()});
+  return mxDrafts.get(key);
+}
+async function msgPrepare(file){
+  if(!file.size)throw Error("Le fichier est vide.");
+  if(/^image\/(png|jpeg|webp|heic|heif)$/i.test(file.type)){
+    try{
+      const data=await irShrink(file),bytes=Uint8Array.from(atob(data.split(",")[1]),c=>c.charCodeAt(0));
+      if(bytes.length)return new File([bytes],file.name.replace(/\.[^.]+$/,"")+".jpg",{type:"image/jpeg"});
+    }catch(_){ /* Le navigateur peut ne pas décoder le HEIC. Conserver alors le fichier source. */ }
+  }
+  return file;
+}
+async function msgUpload(id,file){
+  const ext=file.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g,"").slice(-12)||"bin";
+  const path=`${id}/${Date.now()}-${crypto.getRandomValues(new Uint32Array(2)).join("")}.${ext}`;
+  await msgResult(sb.storage.from("messages-pj").upload(path,file,{contentType:file.type||"application/octet-stream",upsert:false}));
+  return path;
+}
+function mxClearFile(d){
+  if(d.url)URL.revokeObjectURL(d.url);
+  d.file=d.url=d.uploaded=null;
+}
+async function msgChat(box){
+  if(!box||!MSGC)return;
+  const account=UID,id=+MSGC,c=MSGL.find(x=>x.id==id)||{},group=c.type==="groupe";
+  if(box.mx?.id===id)return box.mx.reload();
+  const state={id,token:0};box.mx=state;
+  const here=()=>UID===account&&box.isConnected&&box.mx===state&&MSGC==id&&msgCible()?.contains(box);
+  const d=mxDraft(id),title=$("#mtit");
+  if(title)title.textContent=c.nom||"";
+  box.innerHTML=`${NAV==="msg"?`<div class="mph mxHead"><button type="button" class="mbk mbkp" data-mback="1" aria-label="Conversations">←</button>
+    ${msgAv(c.nom,32)}<span class="mxGrow"><b>${E(c.nom)}</b><span class="m">${group?c.membres+" membres":"Conversation individuelle"}</span></span>
+    ${group?'<button type="button" class="mbk" data-minfo="1" title="Membres du groupe">ⓘ</button>':""}<button type="button" class="mbk" data-mnotif="1" title="Notifications">${c.notif===false?"🔕":"🔔"}</button></div>`:""}
+    <div class="mxTools">${mxButton("search","Rechercher")}${mxButton("files","Médias et documents")}${group?mxButton("members","Membres"):""}</div>
+    <div class="mxPins" hidden></div><div class="mmsgs" id="mmsgs"><div class="m">Chargement…</div></div>
+    <div class="mxCompose" hidden><div class="mxPreview"></div>
+      <div class="mxTools"><label>📷 Photo ou vidéo<input type="file" accept="image/*,video/*" aria-label="Joindre une photo ou une vidéo" data-mpj></label>
+      <label>📎 Document<input type="file" data-mpj aria-label="Joindre un document"></label>${group?mxButton("mention","@"):""}</div>
+      <div class="mcmp"><textarea id="mtx" rows="1" data-novx="1" aria-label="Message" placeholder="Écrire un message…"></textarea>
+      <button type="button" class="mic" id="mrec" title="Note vocale">🎤</button><button type="button" class="mic p" id="msend" title="Envoyer">➤</button></div>
+    </div><div class="mxRead m" hidden>Seuls les administrateurs peuvent écrire dans ce groupe.</div>`;
+  const find=s=>box.querySelector(s),tx=find("#mtx"),send=find("#msend"),rec=find("#mrec"),preview=find(".mxPreview"),z=find("#mmsgs"),pins=find(".mxPins"),compose=find(".mxCompose");
+  let members=[],admin=false,cursor=null,available=true,items=new Map(),canWrite=false,first=true;
+  const select=()=>sb.from("messages").select("*").eq("conv_id",id);
+  function draft(){
+    if(!here())return;
+    const f=d.file,url=d.url;
+    if(tx.value!==d.text)tx.value=d.text;
+    tx.style.height="auto";tx.style.height=Math.min(100,tx.scrollHeight)+"px";
+    preview.innerHTML=(d.reply?`<div class="mxBar"><span class="mxGrow">↩ ${E(d.reply.auteur_nom)}<b>${E(mxShort(d.reply).slice(0,100))}</b></span>${mxButton("clearreply","✕")}</div>`:"")
+      +(f?`<div class="mxBar">${f.type.startsWith("image/")?`<img src="${url}" alt="Aperçu">`:f.type.startsWith("video/")?`<video src="${url}" playsinline controls></video>`:f.type.startsWith("audio/")?`<audio src="${url}" controls></audio>`:"📎"}
+        <span class="mxGrow"><b>${E(f.name)}</b><small>${Math.max(1,Math.round(f.size/1024))} Ko · ${d.busy?"Envoi…":"Prêt à envoyer"}</small></span>${mxButton("clearfile","✕")}</div>`:"")
+      +(d.error?`<div class="mxWarn" role="alert">${E(d.error)} ${mxButton("retry","Réessayer")}</div>`:"")
+      +(d.recording?`<div class="mxBar">Enregistrement… ${mxButton("cancelrec","Annuler")}</div>`:"");
+    const lock=!!(d.busy||d.recording);
+    tx.disabled=!!d.busy;send.disabled=lock||(!d.text.trim()&&!f);
+    box.querySelectorAll("[data-mpj],.mxPreview button,[data-mxop=mention]").forEach(b=>b.disabled=lock&&b.dataset.mxop!=="cancelrec");
+    rec.disabled=!!d.busy||!!f;rec.textContent=d.recording?"⏹":"🎤";rec.classList.toggle("rec",!!d.recording);
+  }
+  state.draft=draft;
+  function refreshDraft(){
+    if(here())draft();
+    else {const current=msgCible()?.querySelector("#mpc")?.mx;if(current?.id===id)current.draft()}
+  }
+  const setFile=f=>{
+    mxClearFile(d);d.error="";d.file=f;d.url=URL.createObjectURL(f);refreshDraft();
+  };
+  box.querySelectorAll("[data-mpj]").forEach(i=>i.onchange=()=>{
+    const f=i.files?.[0];i.value="";
+    if(f&&!d.busy&&!d.recording)setFile(f);
+  });
+  const sendNow=async()=>{
+    if(!canWrite||!here()||d.busy||d.recording||(!d.file&&!d.text.trim()))return;
+    d.busy=true;d.error="";refreshDraft();
+    try{
+      const text=d.text.trim(),refs=[...d.mentions].filter(([,n])=>text.includes("@"+n)).map(([uid])=>uid);
+      if(d.file&&!d.uploaded){
+        const file=await msgPrepare(d.file);
+        d.uploaded={path:await msgUpload(id,file),type:file.type||"application/octet-stream",name:file.name};
+      }
+      if(UID!==account)throw Error("Session modifiée. Rouvrez votre discussion.");
+      await msgResult(sb.rpc("msg_envoyer_v2",{p_conv:id,p_texte:text,p_pj_chemin:d.uploaded?.path||null,p_pj_type:d.uploaded?.type||null,p_pj_nom:d.uploaded?.name||null,p_reponse:d.reply?.id||null,p_mentions:refs}));
+      mxClearFile(d);d.text="";d.reply=null;d.mentions.clear();
+      if(here()){cursor=null;first=true;reload()}
+      msgLoad().then(mxRefreshList);
+    }catch(e){d.error="Échec de l’envoi. "+(e.message||"Vérifiez votre connexion.");if(!here())toast("Envoi à "+c.nom+" en attente. Rouvrez la discussion.")}
+    finally{d.busy=false;refreshDraft()}
+  };
+  send.onclick=sendNow;
+  tx.value=d.text;
+  tx.oninput=()=>{
+    d.text=tx.value;
+    for(const [uid,n] of d.mentions)if(!d.text.includes("@"+n))d.mentions.delete(uid);
+    tx.style.height="auto";tx.style.height=Math.min(100,tx.scrollHeight)+"px";
+    send.disabled=!!(d.recording||d.busy)||(!d.text.trim()&&!d.file);
+    if(group&&!d.busy&&/(^|\s)@$/.test(tx.value.slice(0,tx.selectionStart)))mention(true);
+  };
+  tx.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing&&!e.shiftKey&&!/Mobi/i.test(navigator.userAgent)){e.preventDefault();sendNow()}};
+  function mention(typed){
+    if(d.busy||!canWrite)return;
+    const pos=tx.selectionStart-(typed?1:0),end=tx.selectionEnd;
+    msgModal("Mentionner un membre",'<input id="mxFind" type="search" placeholder="Rechercher une personne…"><div class="mxPeople" id="mxPeople"></div>');
+    const list=$("#mxPeople"),filter=$("#mxFind");
+    filter.oninput=()=>{list.innerHTML=members.filter(p=>p.user_id!==UID&&N(p.nom).includes(N(filter.value))).map(p=>`<button type="button" class="mxId" data-who="${p.user_id}">${msgAv(p.nom,30)}<span>${E(p.nom)}<small>${E(p.poste||RL[p.role])}</small></span></button>`).join("")||"<p>Aucun membre trouvé.</p>"};
+    filter.oninput();filter.focus();
+    list.onclick=e=>{
+      const key=e.target.closest("[data-who]")?.dataset.who,p=members.find(m=>m.user_id===key);
+      if(!p||!here())return;
+      tx.setRangeText("@"+p.nom+" ",pos,end,"end");d.mentions.set(key,p.nom);tx.oninput();mdClose();tx.focus();
+    };
+  }
+  rec.onclick=async()=>{
+    if(d.recording){d.stop?.(false);return}
+    if(d.file||d.busy)return;
+    let stream;
+    d.recording=true;draft();
+    try{
+      if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw Error("Enregistrement indisponible sur ce navigateur.");
+      stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      if(!here()||!d.recording){stream.getTracks().forEach(t=>t.stop());d.recording=false;refreshDraft();return}
+      const type=["audio/webm;codecs=opus","audio/mp4","audio/webm","audio/ogg"].find(t=>MediaRecorder.isTypeSupported?.(t));
+      const recorder=new MediaRecorder(stream,type?{mimeType:type}:{}),chunks=[];
+      let cancel=false;
+      d.stop=discard=>{cancel=discard;if(recorder.state!=="inactive")recorder.stop();stream.getTracks().forEach(t=>t.stop())};
+      recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+      recorder.onerror=()=>{d.stop(true);toast("Enregistrement interrompu.")};
+      recorder.onstop=()=>{
+        clearInterval(watch);stream.getTracks().forEach(t=>t.stop());d.recording=false;d.stop=null;
+        const mime=(recorder.mimeType||chunks[0]?.type||"audio/webm").split(";")[0];
+        if(!cancel&&chunks.length)setFile(new File(chunks,"note-vocale."+(/mp4/.test(mime)?"m4a":/ogg/.test(mime)?"ogg":"webm"),{type:mime}));
+        else refreshDraft();
+      };
+      recorder.start();
+      const watch=setInterval(()=>{if(!here()||!canWrite)d.stop?.(false)},400);
+    }catch(e){stream?.getTracks().forEach(t=>t.stop());d.recording=false;d.stop=null;refreshDraft();toast("Micro indisponible. Vérifiez son autorisation.")}
+  };
+  function readBy(m){
+    const received=members.filter(p=>p.user_id!==m.auteur);
+    const missing=received.filter(p=>!m.prises?.[p.user_id]);
+    const confirmed=Object.entries(m.prises||{}).sort((a,b)=>new Date(a[1])-new Date(b[1]));
+    msgModal("Prises en compte",`<p>${E(mxShort(m).slice(0,170))}</p><b>Confirmé · ${confirmed.length}</b>
+    ${confirmed.map(([key,t])=>`<div class="li"><span>${E(members.find(p=>p.user_id===key)?.nom||"Ancien membre")}</span><small>${mxWhen(t)}</small></div>`).join("")}
+    <p><b>En attente · ${missing.length}</b></p>${missing.map(p=>`<div class="li">${E(p.nom)}</div>`).join("")}`);
+  }
+  async function action(m,op){
+    try{
+      if(op==="reply"){if(!d.busy&&canWrite){d.reply=m;draft();tx.focus()}return}
+      if(op==="task")return mxTask(m);
+      if(op==="status")return readBy(m);
+      if(op==="delete"){
+        if(!confirm("Supprimer ce message pour tout le monde ?"))return;
+        await msgResult(sb.rpc("msg_supprimer",{p_id:m.id}));msgLoad().then(mxRefreshList);
+      }else await msgResult(sb.rpc("msg_action",{p_id:m.id,p_action:op}));
+      reload();
+    }catch(e){msgFail(e)}
+  }
+  function menu(m){
+    msgModal("Actions du message",`<div class="mxQuote">${E(mxShort(m).slice(0,120))}</div>
+      <div class="mxMenu">${canWrite?mxButton("reply","↩ Répondre"):""}
+      ${m.auteur!==UID&&!m.prises?.[UID]?mxButton("confirmer","✓ Pris en compte"):""}${mxButton("status","Voir les prises en compte")}
+      ${admin?mxButton(m.epingle?"detacher":"epingler",m.epingle?"Détacher le message":"Épingler le message"):""}
+      ${mxButton("task","Transformer en tâche")}${m.auteur===UID?mxButton("delete","Supprimer le message"):""}</div>`);
+    $("#mf .mxMenu").onclick=e=>{const b=e.target.closest("button");if(!b||!here())return;mdClose();action(m,b.dataset.mxop)};
+  }
+  const jump=target=>{
+    if(!here())return;
+    const b=find(`[data-mid="${target}"]`);
+    if(!b){reload(target);return}
+    b.scrollIntoView({block:"center"});b.classList.add("mxFocus");setTimeout(()=>b.classList.remove("mxFocus"),1800);
+  };
+  box.onclick=e=>{
+    const b=e.target.closest("button");if(!b||!here())return;
+    if(b.dataset.retryfile)return mxRetry(b);
+    if(b.dataset.jump)return jump(+b.dataset.jump);
+    const op=b.dataset.mxop;
+    if(!op)return;
+    const m=items.get(+b.closest("[data-mid]")?.dataset.mid);
+    if(op==="members")msgGroupeInfo(id);
+    else if(["search","pins","files"].includes(op))mxLibrary(id,op,jump);
+    else if(op==="mention")mention(false);
+    else if(op==="retry")sendNow();
+    else if(op==="clearfile"){mxClearFile(d);d.error="";draft()}
+    else if(op==="clearreply"){d.reply=null;d.error="";draft()}
+    else if(op==="cancelrec"){if(d.stop)d.stop(true);else{d.recording=false;draft()}}
+    else if(op==="older"||op==="latest"){cursor=op==="older"?Math.min(...items.keys()):null;first=true;reload()}
+    else if(op==="refresh")reload();
+    else if(m&&op==="menu")menu(m);
+    else if(m)action(m,op);
+  };
+  async function reload(target){
+    const token=++state.token;
+    if(target){cursor=target+1;first=true}
+    const current=()=>here()&&token===state.token;
+    try{
+      let page=select().order("id",{ascending:false});
+      if(cursor)page=page.lt("id",cursor);
+      const [rows,who,lp,cv,pinned]=await Promise.all([
+        msgResult(page.limit(81)),msgResult(sb.rpc("msg_membres_det",{p_conv:id})),msgResult(sb.rpc("msg_lu_par",{p_conv:id})),
+        msgResult(sb.from("conversations").select("ecriture_admins,archive").eq("id",id).maybeSingle()),
+        group?msgResult(select().eq("epingle",true).is("supprime_le",null).order("id",{ascending:false}).limit(1)):[]
+      ]);
+      if(!current())return;
+      if(!cv||cv.archive||!who.some(p=>p.user_id===UID)){
+        available=false;canWrite=false;box.innerHTML='<div class="m">Cette discussion est indisponible.</div>';mxClearFile(d);mxDrafts.delete(UID+"/"+id);return;
+      }
+      if(!available)return;
+      const ordered=rows.slice(0,80).reverse(),lookup=new Map(ordered.map(x=>[x.id,x]));
+      const ids=[...new Set(ordered.map(x=>x.reponse_a).filter(x=>x&&!lookup.has(x)))];
+      const [urls,quotes]=await Promise.all([mxFiles(ordered),ids.length?msgResult(select().in("id",ids)):[]]);
+      if(!current())return;
+      members=who;items=lookup;MSGM=ordered;
+      const all=new Map([...items,...quotes.map(m=>[m.id,m])]);
+      admin=group&&members.some(p=>p.user_id===UID&&p.admin);
+      canWrite=!cv.ecriture_admins||admin;
+      compose.hidden=!canWrite;find(".mxRead").hidden=canWrite;
+      if(d.reply&&all.has(d.reply.id))d.reply=all.get(d.reply.id);
+      if(first||!state.ready)draft();
+      state.ready=true;
+      pins.hidden=!pinned.length;
+      pins.innerHTML=pinned.length?`<button type="button" data-mxop="pins">📌 ${E(mxShort(pinned[0]).slice(0,100))} ›</button>`:"";
+      let date="";
+      const distance=z.scrollHeight-z.scrollTop-z.clientHeight,previous=z.scrollTop;
+      z.innerHTML=(rows.length>80?mxButton("older","Messages précédents"):"")+ordered.map(m=>{
+        const me=m.auteur===UID,day=ymd(m.created_at),sep=day!==date?`<div class="mday">${day===today()?"Aujourd’hui":dmy(m.created_at)}</div>`:"";date=day;
+        const head=group&&!me?`<div class="mw">${E(m.auteur_nom)}</div>`:"";
+        if(m.supprime_le)return sep+`<div class="mb ${me?"me":""}" data-mid="${m.id}">${head}<i>Message supprimé</i><small>${hm(m.created_at)}</small></div>`;
+        const quote=all.get(m.reponse_a),acks=Object.keys(m.prises||{}).length;
+        const lu=lp.filter(p=>p.user_id!==UID&&Date.parse(p.dernier_lu)>=Date.parse(m.created_at)).length;
+        return sep+`<div class="mb ${me?"me":""}" data-mid="${m.id}">${head}
+          ${m.reponse_a?`<button type="button" class="mxQuote" ${quote&&!quote.supprime_le?`data-jump="${quote.id}"`:"disabled"}>↩ ${E(quote?.auteur_nom)} · ${E(mxShort(quote).slice(0,100))}</button>`:""}
+          ${m.mentions?.includes(UID)?'<b class="mxTag">@ Vous</b>':""}${m.epingle?"📌 ":""}${mxAttachment(m,urls.get(m.pj_chemin))}
+          <div class="mxText">${E(m.texte)}</div>
+          <div class="mxLine"><small>${hm(m.created_at)}${me?" · "+(group?"lu par "+lu:lu?"lu":"envoyé"):""}</small>
+          ${canWrite?'<button type="button" data-mxop="reply" title="Répondre">↩</button>':""}
+          <button type="button" data-mxop="menu" aria-label="Actions du message">•••</button></div>
+          ${!me||acks?`<button type="button" class="mxAck" data-mxop="${me||m.prises?.[UID]?"status":"confirmer"}">${m.prises?.[UID]?"✓ ":""}Pris en compte${acks?" · "+acks:""}</button>`:""}
+          </div>`;
+      }).join("")+(cursor?mxButton("latest","Revenir aux derniers messages"):"")||'<div class="m" style="margin:auto">Aucun message.</div>';
+      if(first||distance<65){
+        z.scrollTop=z.scrollHeight;
+        z.querySelectorAll("img").forEach(img=>img.onload=()=>{if(current()&&z.scrollHeight-z.clientHeight-z.scrollTop<300)z.scrollTop=z.scrollHeight});
+      }else z.scrollTop=previous;
+      first=false;
+      if(target){if(items.has(target))jump(target);else toast("Message indisponible.")}
+      if(!cursor&&document.visibilityState==="visible"&&(c.non_lus||ordered.some(x=>x.auteur!==UID&&x.id>(state.last||0)))){
+        c.non_lus=0;state.last=ordered.at(-1)?.id||0;
+        sb.rpc("msg_lu",{p_conv:id}).then(()=>msgLoad().then(mxRefreshList));ntCount();
+      }
+    }catch(e){
+      if(!current())return;
+      if(!state.ready)z.innerHTML=mxButton("refresh","Réessayer le chargement");
+      msgFail(e);
+    }
+  }
+  state.reload=reload;
+  await reload();
+}
+function mxRefreshList(){
+  if(NAV==="msg")document.querySelectorAll(".mpl").forEach(el=>{el.innerHTML=msgListeHTML();msgBind(el)});
+  else if(MSGO&&MSGV==="liste")msgRender();
 }
 function msgBind(t) {
   t.querySelectorAll("[data-mf]").forEach(b => b.onclick = () => { MSGF = b.dataset.mf; msgRender(); });
   t.querySelectorAll("[data-mc]").forEach(b => b.onclick = () => msgConv(+b.dataset.mc));
-  t.querySelectorAll("[data-mnew]").forEach(b => b.onclick = async () => { if (NAV == "msg") { const c = $("#mpc"); c.innerHTML = await msgContactsHTML(); msgBind(c); } else { MSGV = "new"; msgRender(); } });
+  t.querySelectorAll("[data-mnew]").forEach(b => b.onclick = async () => { msgModal("Nouveau message",await msgContactsHTML());msgBind($("#mf")); });
   t.querySelectorAll("[data-mback]").forEach(b => b.onclick = () => { MSGV = "liste"; MSGC = 0; MSGOUV = false; msgRender(); });
   t.querySelectorAll("[data-mx]").forEach(b => b.onclick = msgFermer);
   t.querySelectorAll("[data-mgrp]").forEach(b => b.onclick = msgGroupeNouveau);
   t.querySelectorAll("[data-minfo]").forEach(b => b.onclick = () => msgGroupeInfo(MSGC));
   t.querySelectorAll("[data-mexp]").forEach(b => b.onclick = () => { const c = MSGC; msgFermer(); MSGC = c; navGo("msg"); });
-  t.querySelectorAll("[data-mu]").forEach(b => b.onclick = async () => { const { data, error } = await sb.rpc("msg_direct", { p_user: b.dataset.mu }); if (error) return toast(error.message); await msgLoad(); if (!MSGL.some(c => c.id == data)) MSGL.unshift({ id: data, type: "direct", nom: MSGCT.find(p => p.id == b.dataset.mu)?.nom, dernier_le: new Date().toISOString(), non_lus: 0, notif: true }); msgConv(data); });
-  t.querySelectorAll("[data-mnotif]").forEach(b => b.onclick = async () => { const c = MSGL.find(x => x.id == MSGC); const v = c.notif === false; await sb.from("conv_membres").update({ notif: v }).eq("conv_id", MSGC).eq("user_id", UID); c.notif = v; toast(v ? "Notifications activées pour cette conversation" : "Notifications coupées pour cette conversation"); msgRender(); });
+  t.querySelectorAll("[data-mu]").forEach(b => b.onclick = async () => { const { data, error } = await sb.rpc("msg_direct", { p_user: b.dataset.mu }); if (error) return toast(error.message); await msgLoad(); mdClose();if (!MSGL.some(c => c.id == data)) MSGL.unshift({ id: data, type: "direct", nom: MSGCT.find(p => p.id == b.dataset.mu)?.nom, dernier_le: new Date().toISOString(), non_lus: 0, notif: true }); msgConv(data); });
+  t.querySelectorAll("[data-mnotif]").forEach(b => b.onclick = async () => { const c = MSGL.find(x => x.id == MSGC); if(!c)return; const v = c.notif === false; const {error}=await sb.from("conv_membres").update({ notif: v }).eq("conv_id", MSGC).eq("user_id", UID);if(error)return msgFail(error); c.notif = v; toast(v ? "Notifications activées pour cette conversation" : "Notifications coupées pour cette conversation"); msgRender(); });
   const q = t.querySelector("#mcq"); if (q) q.oninput = () => { const v = N(q.value); t.querySelectorAll("#mcl [data-mu]").forEach(b => b.style.display = !v || b.dataset.n.includes(v) ? "" : "none"); };
-}
-/* groupes créés par le responsable, le directeur ou le coordinateur des opérations */
-const MSG_GEST = () => ["responsable_ops", "direction"].includes(ME.role) || (ME.role == "coordinateur_ops" && !/^consultant/i.test(ME.poste || ""));
-let MSGAN = null;
-async function msgAnnuaire() { if (!MSGAN) { const { data } = await sb.rpc("msg_annuaire"); MSGAN = data || []; } return MSGAN; }
-const msgPick = (L, sel) => `<input id="mgq" placeholder="🔎 Rechercher une personne…" style="margin:6px 0"><div id="mgl" style="max-height:300px;overflow:auto;border:1px solid var(--b);border-radius:10px">${L.map(p => `<label class="li" data-n="${E(N(p.nom))}" style="cursor:pointer;margin:0;padding:6px 10px;font-weight:500"><span style="display:flex;gap:8px;align-items:center"><input type="checkbox" value="${p.id}" ${sel && sel.has(p.id) ? "checked" : ""} style="width:auto"> ${E(p.nom)}</span><span class="m">${E(p.poste || RL[p.role] || "")}</span></label>`).join("")}</div>`;
-const msgPickBind = () => { const q = $("#mgq"); if (q) q.oninput = () => { const v = N(q.value); document.querySelectorAll("#mgl [data-n]").forEach(l => l.style.display = !v || l.dataset.n.includes(v) ? "" : "none"); }; };
-async function msgGroupeNouveau() {
-  const L = (await msgAnnuaire()).filter(p => p.id != UID);
-  mdOpen(`<div class="row"><h2>👥 Nouveau groupe</h2><button type="button" class="btn" id="no">✕</button></div><label>Nom du groupe</label><input id="mgn" placeholder="Ex. Cellule vitrerie, Réunion du lundi…"><label>Membres</label>${msgPick(L)}<div class="m">Vous êtes ajouté(e) automatiquement.</div><div class="row" style="justify-content:flex-end;gap:6px;margin-top:8px"><button type="button" class="btn" id="no2">Annuler</button><button type="button" class="btn p" id="mgok">Créer le groupe</button></div>`);
-  $("#no").onclick = $("#no2").onclick = mdClose; msgPickBind();
-  $("#mgok").onclick = async () => { const n = $("#mgn").value.trim(), ids = [...document.querySelectorAll("#mgl input:checked")].map(i => i.value); if (!n) return toast("Donnez un nom au groupe"); if (!ids.length) return toast("Choisissez au moins un membre");
-    const { data, error } = await sb.rpc("msg_groupe_creer", { p_nom: n, p_membres: ids }); if (error) return toast("Refusé : " + error.message); mdClose(); toast("Groupe créé"); await msgLoad(); if (NAV != "msg") msgOuvrir(data); else msgConv(data); };
-}
-async function msgGroupeInfo(id) {
-  const c = MSGL.find(x => x.id == id) || {}, [{ data: M }, { data: cv }] = await Promise.all([sb.rpc("msg_membres_det", { p_conv: id }), sb.from("conversations").select("code,photo_chemin,description,ecriture_admins,cree_par").eq("id", id).maybeSingle()]);
-  const auto = !!cv?.code, moi = (M || []).find(m => m.user_id == UID), adm = !!(moi && moi.admin) || MSG_GEST(), ed = adm, mem = new Set((M || []).map(m => m.user_id));
-  let ph = ""; if (cv?.photo_chemin) { const { data } = await sb.storage.from("messages-pj").createSignedUrl(cv.photo_chemin, 3600); ph = data?.signedUrl || ""; }
-  const ini = String(c.nom || "G").split(/\s+/).map(x => x[0]).join("").slice(0, 2).toUpperCase();
-  mdOpen(`<div class="row"><h2>👥 Groupe</h2><button type="button" class="btn" id="no">✕</button></div>
-<div class="row" style="justify-content:flex-start;gap:12px;align-items:center"><label style="position:relative;margin:0;cursor:${ed ? "pointer" : "default"}">${ph ? `<img src="${ph}" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover">` : `<span style="width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--p);color:#fff;font-weight:800;font-size:22px">${E(ini)}</span>`}${ed ? `<input type="file" id="mgph" accept="image/*" hidden><span style="position:absolute;right:-4px;bottom:-4px;background:#fff;border:1px solid var(--b);border-radius:50%;width:24px;height:24px;display:grid;place-items:center;font-size:12px">📷</span>` : ""}</label>
-<div style="flex:1">${ed ? `<input id="mgn" value="${E(c.nom || "")}" placeholder="Nom du groupe">` : `<b>${E(c.nom || "Groupe")}</b>`}<div class="m">${(M || []).length} membre(s)${auto ? " · groupe automatique : les membres suivent les postes" : ""}</div></div></div>
-<label>Description</label>${ed ? `<textarea id="mgd" rows="2" placeholder="À quoi sert ce groupe…">${E(cv?.description || "")}</textarea>` : `<div class="m">${E(cv?.description || "—")}</div>`}
-<div class="row" style="margin-top:10px"><b>Membres</b><span class="m">⭐ administrateur — l’équipe opération l’est d’office</span></div>
-<div>${(M || []).map(m => `<div class="li"><span>${m.admin ? "⭐ " : ""}${E(m.nom)} <span class="m">${E(m.poste || RL[m.role] || "")}${m.createur ? " · créateur" : m.ops ? " · équipe opération" : ""}</span></span>${ed && m.user_id != UID ? `<span style="display:flex;gap:8px;align-items:center">${!m.ops && !m.createur ? `<label style="display:flex;gap:4px;align-items:center;margin:0;font-weight:500"><input type="checkbox" class="mga" value="${m.user_id}" ${m.admin ? "checked" : ""} style="width:auto"> admin</label>` : ""}${auto ? "" : `<label style="display:flex;gap:4px;align-items:center;margin:0;font-weight:500;color:var(--red)"><input type="checkbox" class="mgr" value="${m.user_id}" style="width:auto"> retirer</label>`}</span>` : ""}</div>`).join("")}</div>
-${ed && !auto ? `<label style="margin-top:8px">Ajouter des membres</label>${msgPick((await msgAnnuaire()).filter(p => !mem.has(p.id)))}` : ""}
-${ed ? `<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="mge" style="width:auto" ${cv?.ecriture_admins ? "checked" : ""}> Seuls les administrateurs peuvent écrire</label>` : ""}
-<div class="row" style="justify-content:space-between;gap:6px;margin-top:10px">${ed && !auto ? `<button type="button" class="btn d" id="mgar">Archiver le groupe</button>` : "<span></span>"}<span style="display:flex;gap:6px"><button type="button" class="btn" id="no2">Fermer</button>${ed ? `<button type="button" class="btn p" id="mgok">Enregistrer</button>` : ""}</span></div>`);
-  $("#no").onclick = $("#no2").onclick = mdClose; if (!ed) return; if (!auto) msgPickBind();
-  let photo = null; const pf = $("#mgph"); if (pf) pf.onchange = () => { const f = pf.files[0]; if (!f) return; photo = f; const r = new FileReader(); r.onload = () => { const im = pf.parentElement.querySelector("img,span"); if (im) im.outerHTML = `<img src="${r.result}" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover">`; }; r.readAsDataURL(f); };
-  if ($("#mgar")) $("#mgar").onclick = async () => { if (!confirm("Archiver ce groupe ? Il n’apparaîtra plus dans la messagerie.")) return; const { error } = await sb.rpc("msg_groupe_reglages", { p_conv: id, p: { archive: true } }); if (error) return toast("Refusé : " + error.message); mdClose(); toast("Groupe archivé"); MSGC = 0; MSGV = "liste"; await msgLoad(); msgRender(); };
-  $("#mgok").onclick = async () => { const b = $("#mgok"); b.disabled = true;
-    try { const add = auto ? [] : [...document.querySelectorAll("#mgl input:checked")].map(i => i.value), ret = [...document.querySelectorAll(".mgr:checked")].map(i => i.value);
-      const A = [...document.querySelectorAll(".mga")], aa = A.filter(i => i.checked).map(i => i.value), ar = A.filter(i => !i.checked).map(i => i.value);
-      const { error } = await sb.rpc("msg_groupe_modifier", { p_conv: id, p_nom: $("#mgn").value.trim(), p_ajouter: add, p_retirer: ret }); if (error) throw error;
-      const o = { description: $("#mgd").value, ecriture_admins: $("#mge").checked, admins_ajouter: aa, admins_retirer: ar };
-      if (photo) { const ch = id + "/groupe_" + Date.now() + "." + ((photo.name.split(".").pop() || "jpg").toLowerCase()); const { error: e2 } = await sb.storage.from("messages-pj").upload(ch, photo, { contentType: photo.type || "image/jpeg" }); if (e2) throw e2; o.photo = ch; }
-      const { error: e3 } = await sb.rpc("msg_groupe_reglages", { p_conv: id, p: o }); if (e3) throw e3;
-      mdClose(); toast("Groupe mis à jour"); await msgLoad(); msgRender(); } catch (e) { b.disabled = false; toast("Refusé : " + (e.message || e)); } };
 }
 function msgConv(id) { MSGC = id; MSGV = "chat"; msgRender(); }
 async function msgInit() {
   await msgLoad();
   sb.channel("msgs").on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, async p => {
     const m = p.new; await msgLoad();
-    if (m.conv_id == MSGC && (MSGO || NAV == "msg") && document.visibilityState == "visible") { const box = $("#mpc"); if (box) msgChat(box); }
+    if (m.conv_id == MSGC && (MSGO || NAV == "msg") && document.visibilityState == "visible") { const box = msgCible()?.querySelector("#mpc"); if (box) msgChat(box); }
     else if (m.auteur != UID) { toast(`💬 ${m.auteur_nom || ""} : ${(m.texte || "pièce jointe").slice(0, 60)}`); }
-    if (NAV == "msg" && m.conv_id != MSGC) document.querySelectorAll(".mpl").forEach(el => { el.innerHTML = msgListeHTML(); msgBind(el); });
+    if (NAV == "msg") document.querySelectorAll(".mpl").forEach(el => { el.innerHTML = msgListeHTML(); msgBind(el); });
     else if (MSGO && MSGV == "liste") msgRender();
-  }).on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages" }, async p => { if (p.new.conv_id == MSGC && (MSGO || NAV == "msg")) { const box = $("#mpc"); if (box) msgChat(box); } msgLoad(); }).subscribe();
-  setInterval(() => { if (document.visibilityState == "visible") msgLoad(); }, 60000);
+  }).on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages" }, async p => { if (p.new.conv_id == MSGC && (MSGO || NAV == "msg")) { const box = msgCible()?.querySelector("#mpc"); if (box) msgChat(box); } msgLoad(); }).subscribe();
+  setInterval(() => { if (document.visibilityState == "visible") msgLoad().then(()=>{if(MSGO||NAV==="msg"){mxRefreshList();const box=msgCible()?.querySelector("#mpc");if(box?.mx&&MSGC&&!MSGL.some(c=>c.id==MSGC))box.mx.reload()}}); }, 60000);
 }
 let ALH = false;
 V.msg = async () => { await msgLoad();
