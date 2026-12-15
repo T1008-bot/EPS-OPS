@@ -353,6 +353,29 @@ input[type=date],input[type=time]{min-width:0;max-width:100%}
   .annuaire-agents .ag-equipe{display:none}
   .annuaire-agents .ag-pres select{max-width:100%}
 }
+#nm4{color:var(--ink,#16355c)}
+#nm4 .n4tabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#nm4 .n4tabs:empty{display:none}
+#nm4 button{cursor:pointer}
+#nm4 .n4tabs button{font-family:inherit;font-weight:600;font-size:12px;line-height:1.3;background:#f6f9fd;color:#395677;border-radius:18px;border:1px solid #d6e3f3;padding:7px 10px}
+#nm4 .n4tabs [aria-pressed=true]{background:#e5f0ff;border-color:#81aff3;color:#1852a0}
+#nm4 input[type=search]{font-size:16px;width:100%;background:#f8fbff;padding:9px;border-radius:10px}
+#nm4 #mbAll{font-size:12px;font-weight:650;background:none;color:#1458ad;border:none;padding:9px 0}
+#nm4 #n4list{max-height:clamp(160px,42dvh,430px);overflow:auto;margin-bottom:9px;overscroll-behavior:contain}
+#nm4 .n4group{font-size:12px;font-weight:700;color:#194e92;background:#edf5ff;border-radius:6px;padding:6px}
+#nm4 .n4row{display:flex;align-items:center;gap:9px;cursor:pointer;border-bottom:1px solid #e5ecf5;padding:10px 0;margin:0}
+#nm4 .n4row input{flex:none;accent-color:#2263bd;width:18px;height:18px;margin:0}
+#nm4 .n4row span{flex:1;overflow-wrap:anywhere;min-width:0}
+#nm4 .n4row strong{font-size:13.5px}
+#nm4 .n4row small{display:block;margin-top:2px;color:#50647d;font-weight:450;font-size:12px}
+#nm4 .n4lead strong,#nm4 .n4lead small{color:#1558aa;font-weight:700}
+#nm4 .n4row b,#nm4 #n4count{background:#eaf2fc;color:#1e5095;border-radius:6px;padding:4px;font-weight:650;font-size:12px}
+#nm4 .n4abs{opacity:.6}
+#nm4 .row{gap:5px;flex-wrap:wrap}
+#nm4 .btn{font-size:13px;padding:9px 11px}
+#n4duplicate{margin:10px 0;padding:12px;color:#85380a;background:#fff7eb;border:1px solid #ffc37f;border-radius:12px}
+#n4duplicate .btn{width:100%;margin-top:8px;justify-content:center}
+
 </style>
 <style>
 .rxTabs,.rxShare,.rxDest,.rx2,.rx3{display:flex;gap:8px;align-items:center}.rxTabs{flex-wrap:wrap;margin:6px 0}.rxTabs .btn{font-size:13px;padding:9px 11px}.rxLine{display:block;width:100%;border:1px solid var(--b);border-radius:14px;background:white;padding:13px;margin:9px 0;color:inherit;font:inherit;overflow-wrap:anywhere;text-align:left}.rxLine[data-openbon]{cursor:pointer}.rxLine .row{gap:6px;flex-wrap:wrap}.rxLine .m{margin:5px 0}.rxLine .bd{white-space:normal}.rxBox,.rxLine,.rxStats{font-size:14px}.rxShare{justify-content:space-between;padding:8px;background:#eef5ff;margin-top:5px;border-radius:7px;color:#173f80}.rxInfo{font-size:13px;margin:8px 0}.rxInfo summary{cursor:pointer;overflow-wrap:anywhere;color:var(--p);font-weight:bold;padding:7px 1px}.rxInfo input,.rxInfo select,.rxPart select,.rxPart input,.rxNew input,.rxNew select{min-width:0;max-width:100%;width:100%;font-size:15px;margin:4px 0}.rx2,.rx3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.rx2>*{min-width:0}.rx3{grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0}.rx3>div{padding:9px;border-radius:10px;color:#1a4381;background:#edf5ff;font-size:12px;overflow-wrap:anywhere}.rx3 b{font-size:18px;display:block}.rxLine .rxQty .stp{width:100%;max-width:185px;margin:4px 0}.rxLine .rxQty .stp input{min-width:0;width:100%;font-size:16px}.rxPart{border-top:1px solid var(--b);padding:6px 0}.rxDest{display:grid;grid-template-columns:minmax(0,1fr) minmax(56px,21%) 27px;gap:5px}.rxPart select,.rxPart input{padding:9px 6px;text-overflow:ellipsis}.rxPart .rxRemove{background:#fff;border:0;color:#9c3424;font-size:17px;padding:2px;cursor:pointer}.rxPart:only-child .rxRemove{visibility:hidden}.rxWho{padding:0 4px;background:#f3f7fd;border-radius:8px}.rxWho label{margin-top:3px;padding-top:4px;font-size:12px}.rxNew [hidden],.rxLine [hidden],#rxMvPeriod[hidden],#rxAug[hidden],#rxPeriod[hidden],.uns[hidden],#rxMore[hidden]{display:none!important}.rxChooseUnit{padding:7px 2px!important;min-width:0!important;width:100%;font-size:13px!important;max-width:100%}.rxEdit .btn{font-size:13px;padding:8px}.rxEdit .rxBalance{font-size:12px}.rxEdit .rxTip{font-size:12px}.rxEdit label{font-size:13px}.rxNew,.rxLine,.rxEdit .row{max-width:100%;min-width:0}.rxLine .rxN{font-weight:700;text-align:center}.rxDest .rxMode{font-size:14px}.rxNew label,.rx2 label{display:block}.rxQty label{margin:0}.rxLine .rxQty{grid-template-columns:minmax(0,1fr) minmax(130px,48%)}.rxLine .rxQty .stpb{flex-shrink:0}.rxLine .rxQty>div{font-size:13px}.rxCred{margin:8px 0;color:#075c4e;background:#e8f9f3;border-radius:10px;padding:11px;font-size:13px}.rxChooseUnit+input{display:none}.rxInline{margin:6px 0 8px}.rxLine .rxDetail{font-size:13px}.rxLine .rxEdit small{font-size:12px}.rxEdit .rxParts{margin-bottom:4px}.rxLine .row{display:flex;justify-content:space-between}@media(max-width:365px){.rxDest select{font-size:13px}.rx2 input[type=date]{font-size:12px;min-width:0!important;padding-inline:2px}.rxLine{padding:10px}.rxPart .rxN{padding-inline:1px}}
@@ -1469,6 +1492,47 @@ const DRW = ["direction", "responsable_ops", "coordinateur_ops", "responsable_rh
 const drPaires = P => { const S = (P || []).filter(x => ["depart", "reprise"].includes(x.type)).sort((x, y) => x.date_effet < y.date_effet ? -1 : x.date_effet > y.date_effet ? 1 : x.type == "depart" ? -1 : 1), R = []; let d = null; S.forEach(x => { if (x.type == "depart") d = x.date_effet; else { R.push([d, x.date_effet]); d = null; } }); return R; };
 /* « Moussa Ba (frère) — 46 00 11 22 » → [nom, téléphone] */
 const urgSplit = t => { t = String(t || "").trim(); const m = t.match(/^(.*?)[\s,;:–—\-/]*((?:\+?222[\s.]?)?\d[\d\s.]{6,}\d)\s*$/); return m ? [m[1].trim(), m[2].trim()] : [t, ""]; };
+const epsVilles={direction:[1000,1099,"Direction"],surete:[1601,1650,"DGSN"],enajm:[1651,1680,"ENAJM"],petrole:[1691,1700,"Ministère du pétrole"],asecna:[1701,1730,"ASECNA"],unpm:[1731,1740,"UNPM"],mif:[1741,1755,"MIF"]};
+function epsErreurFiche(error,b){
+ const mat=/^EPS_DOUBLON:(\d{4})$/.exec(error?.details||"")?.[1];
+ if(!mat)return toast("Refusé : "+error.message);
+ $("#n4duplicate")?.remove();
+ const cible=AG.find(a=>a.matricule===mat);
+ const el=document.createElement("div");
+ el.id="n4duplicate";el.setAttribute("role","alert");el.tabIndex=-1;
+ el.innerHTML=`<b>⚠ Enregistrement refusé</b>
+ <div>${E(error.message)}${cible?" "+E(equipeNomLong(cible.equipe))+" · "+E(cible.nom):""}</div>
+ <button type="button" class="btn p" id="n4fix">Corriger la saisie</button>
+ ${cible?`<button type="button" class="btn" id="n4fiche">Consulter la fiche ${E(mat)}</button>`:""}`;
+ b.closest(".row").before(el);
+ el.focus();
+ $("#n4fix").onclick=()=>{
+    el.remove();
+    const input=$("#agI")&&!$("#agI").disabled?$("#agI"):$("#agT")||$("#icN")||$("#icT");
+    if(input)input.focus();else b.focus()
+ };
+ if(cible)$("#n4fiche").onclick=async()=>{
+   const form=$("#mf");
+   const old=Array.from(form.childNodes),scroll=form.scrollTop;
+   await fiche(mat);
+   const ret=document.createElement("button");
+   ret.className="btn";ret.type="button";ret.textContent="← Reprendre la correction";
+   ret.onclick=()=>{form.replaceChildren(...old);form.scrollTop=scroll;el.focus()};
+   form.prepend(ret);
+ };
+}
+
+// Prévenir un refus avant la première écriture, y compris via « Compléter ».
+function epsIdentiteLocale(m,nni,nums){
+ if(!NNIR.includes(ME.role)||!nni||nni.length!==10)return;
+ const tels=list=>list.map(t=>String(t||"").replace(/\D/g,"")).filter(t=>/^(?:(?:00)?222)?\d{8}$/.test(t)).map(t=>t.slice(-8));
+ const values=tels(nums);
+ if(!values.length)return;
+ const src=AG.find(a=>a.matricule!==m&&String(NNI[a.matricule]?.nni||"").replace(/\D/g,"")===nni&&tels([a.tel,a.tel2,a.tel3]).some(t=>values.includes(t)));
+ if(src)return {details:"EPS_DOUBLON:"+src.matricule,message:`Ce NNI et ce téléphone figurent déjà sur la fiche ${src.matricule}. Vérifiez les informations et corrigez la saisie.`}
+}
+
+
 async function agForm(m) {
   const a = m ? AG.find(x => x.matricule == m) : null, nni = NNIR.includes(ME.role) && m ? (NNI[m]?.nni || "") : "";
   if (!AGSITES) { const { data } = await sb.from("sites").select("code,nom").eq("actif", true).order("ordre"); AGSITES = data || []; }
@@ -1517,13 +1581,29 @@ ${DRW.includes(ME.role) ? `<div id="agDRw" style="margin-top:4px"><label style="
     /* affectation / sous-service et zone : nettoyage de l'aéroport uniquement */
     const nt = v == "N" && aero(); $("#agSSw").style.display = nt ? "" : "none"; $("#agZw").style.display = nt || site==="asecna" ? "" : "none"; if (!nt) { $("#agSS").value = ""; }
     matr(); };
-  const VPL = { surete: [1601, 1650, "DGSN"], enajm: [1651, 1680, "ENAJM"], mif: [1681, 1690, "MIF"], petrole: [1691, 1700, "Ministère du pétrole"] };
-  const matr = async () => { const site = $("#agS").value, v = $("#agV").value, chef = /chef|superviseur/i.test($("#agF").value), bdg = site == "aino_nett" || site == "asecna";
-    $("#agBw").style.visibility = bdg ? "" : "hidden"; if (!bdg) $("#agB").value = ""; $("#agB").disabled = $("#agBs").checked; if (a) return;
-    if (VPL[site]) { $("#agM").disabled = true; const { data } = await sb.rpc("agent_matricule_suivant", { p_service: site }); $("#agM").value = data || ""; $("#agMm").textContent = `Plage ${VPL[site][2]} ${VPL[site][0]}–${VPL[site][1]}`; return; }
-    if (!aero() || !["N", "M"].includes(v)) { $("#agM").disabled = false; $("#agMm").textContent = "Saisissez le matricule (aucune plage définie pour ce site / service)."; return; }
-    if (chef) { $("#agM").disabled = false; $("#agM").value = ""; $("#agMm").textContent = "Encadrement : plage 11xx, saisissez le matricule."; return; }
-    $("#agM").disabled = true; const { data } = await sb.rpc("agent_matricule_suivant", { p_service: v == "M" ? "manutention" : "nettoyage" }); $("#agM").value = data || ""; $("#agMm").textContent = v == "M" ? "Plage manutention 1490–1600" : "Plage nettoyage AINO 1330–1399"; };
+  let sequence=0;
+  const matr=async()=>{
+    const seq=++sequence,site=$("#agS").value,v=$("#agV").value,chef=/chef|superviseur/i.test($("#agF").value);
+    const bdg=site==="aino_nett"||site==="asecna", input=$("#agM"),hint=$("#agMm"),submit=$("#agOk");
+    $("#agBw").style.visibility=bdg?"":"hidden";if(!bdg)$("#agB").value="";$("#agB").disabled=$("#agBs").checked;
+    if(a)return;
+    const autoAino=aero()&&["N","M"].includes(v)&&!chef;
+    const plage=epsVilles[site]||(autoAino?(v==="M"?[1490,1600,"manutention"]:[1330,1399,"nettoyage AINO"]):null);
+    input.value="";input.disabled=!!plage;submit.disabled=!!plage;
+    if(!plage){
+      hint.textContent=aero()&&chef?"Encadrement · plage 11xx, saisissez le matricule.":"Saisissez le matricule de ce site ou service.";
+      return
+    }
+    hint.textContent="Recherche du matricule disponible…";
+    const service=autoAino?(v==="M"?"manutention":"nettoyage"):site;
+    const {data,error}=await sb.rpc("agent_matricule_suivant",{p_service:service});
+    if(seq!==sequence||!input.isConnected)return;
+    const [start,end,name]=plage;
+    const ok=!error&&data&&+data>=start&&+data<=end;
+    input.value=ok?data:"";submit.disabled=!ok;
+    hint.textContent=`Plage ${name} ${start}–${end}`+(ok?"":error||data?" · Attribution indisponible, réessayez.":" · Plage complète.");
+  };
+
   $("#agBs").onchange = () => { $("#agB").disabled = $("#agBs").checked; if ($("#agBs").checked) $("#agB").value = ""; };
   $("#agV").onchange = eqs; $("#agS").onchange = svcs; $("#agF").onchange = matr; svcs();
   $("#agOk").onclick = async () => { const vv = $("#agV").value, ssDef = $("#agS").value==="asecna" ? "Nettoyage" : { M: /superviseur|chef/i.test($("#agF").value) ? "Encadrement Manutention" : "Manutention", T: "Chauffeurs", C: "Cuisine / restauration", D: "Unité désinfection" }[vv] || "", P = { nom: $("#agN").value.replace(/\s+/g, " ").trim(), equipe: $("#agE").value, service: $("#agSSw").style.display == "none" ? (a && a.service && sv0 == vv ? a.service : ssDef) : $("#agSS").value, fonction: $("#agF").value == "Autre" ? "" : $("#agF").value, zone: $("#agZw").style.display == "none" ? (a && sv0 == vv ? a.zone || "" : "") : $("#agZ").value.trim(), date_embauche: $("#agD").value, site: $("#agS").value == "aino_nett" ? "" : $("#agS").value,
@@ -1531,9 +1611,11 @@ ${DRW.includes(ME.role) ? `<div id="agDRw" style="margin-top:4px"><label style="
     if (!P.nom || !P.equipe) return toast("Nom complet et équipe sont obligatoires"); if (P.nni && P.nni.length != 10) return toast("Le NNI comporte 10 chiffres");
     const DRN = $("#agDR") && $("#agDR").checked ? [...document.querySelectorAll(".agDRr")].map(r => [r.querySelector(".drD").value, r.querySelector(".drR").value]).filter(([d, r]) => d || r) : [];
     if (DRN.some(([d, r]) => !d || !r || r < d)) return toast("Départ / reprise : les deux dates sont obligatoires, la reprise après le départ");
+    const conflict=epsIdentiteLocale(a?.matricule,P.nni||NNI[a?.matricule]?.nni,[P.tel,P.tel2,a?.tel3]);
+    if(conflict)return epsErreurFiche(conflict,$("#agOk"));
     const b = $("#agOk"); b.disabled = true; b.textContent = "Dossier…"; let mat = P.matricule;
-    if (a) { const { error } = await sb.rpc("agent_modifier", { p_matricule: a.matricule, p: P }); if (error) { b.disabled = false; b.textContent = "Enregistrer"; return toast("Refusé : " + error.message); } }
-    else { const { data, error } = await sb.rpc("agent_ajouter", { p: P }); if (error) { b.disabled = false; b.textContent = "Ajouter la recrue"; return toast("Refusé : " + error.message); } mat = data; }
+    if (a) { const { error } = await sb.rpc("agent_modifier", { p_matricule: a.matricule, p: P }); if (error) { b.disabled = false; b.textContent = "Enregistrer"; return epsErreurFiche(error,b); } }
+    else { const { data, error } = await sb.rpc("agent_ajouter", { p: P }); if (error) { b.disabled = false; b.textContent = "Ajouter la recrue"; return epsErreurFiche(error,b); } mat = data; }
     for (const [d, r] of DRN) { const { error } = await sb.rpc("parcours_depart_reprise", { p_mat: mat, p_depart: d, p_reprise: r, p_note: null }); if (error) toast("Départ / reprise non enregistré : " + error.message); }
     b.textContent = "Classeur Drive…"; let msg = a ? "Fiche enregistrée" : "Recrue ajoutée : matricule " + mat; const kind = /^Manut/.test(P.equipe) ? "M" : "N";
     if (!/^ASECNA|^Cuisine|^Désinfection/.test(P.equipe) && !P.site) { try { const ch = {}; if (a) { if (P.nom != a.nom) ch.nom = P.nom; if (P.tel != (a.tel || "")) ch.tel = P.tel; if (P.badge != (a.badge || "")) ch.badge = P.badge; if (P.equipe != a.equipe && (/^Manut/.test(P.equipe) == /^Manut/.test(a.equipe || ""))) ch.equipe = P.equipe; }
@@ -1575,11 +1657,13 @@ async function infComp(m) { const a = AG.find(x => x.matricule == m); if (!a) re
   $("#no").onclick = $("#no2").onclick = mdClose;
   $("#icOk").onclick = async () => { const b = $("#icOk"), t = $("#icT").value.replace(/\s+/g, " ").trim(), bg = $("#icB").value.trim(), e = $("#icE").value, n = $("#icN") ? $("#icN").value.replace(/\D/g, "") : "";
     if (n && n.length != 10) return toast("Le NNI comporte 10 chiffres");
+    const conflict=epsIdentiteLocale(m,n||NNI[m]?.nni,[t,a.tel2,a.tel3]);
+    if(conflict)return epsErreurFiche(conflict,b);
     const ch = {}, up = {}; if (t != (a.tel || "")) { ch.tel = t || null; up.tel = t || null; } if (bg != (a.badge || "")) { ch.badge = bg || null; up.badge = bg || null; } if (e != (a.date_embauche || "")) { ch.emb = e || null; up.date_embauche = e || null; } if (nni && n && n != (NNI[m]?.nni || "")) ch.nni = n;
     if (!Object.keys(ch).length) return toast("Aucune modification");
     b.disabled = true; b.textContent = "Dossier…";
-    if (Object.keys(up).length) { const { error } = await sb.from("agents").update(up).eq("matricule", m); if (error) { b.disabled = false; b.textContent = "Enregistrer"; return toast("Refusé : " + error.message); } }
-    if (ch.nni) { const { error } = await sb.from("agents_nni").upsert({ matricule: m, nni: ch.nni, a_confirmer: false }); if (error) { b.disabled = false; b.textContent = "Enregistrer"; return toast("NNI refusé : " + error.message); } }
+    if (Object.keys(up).length) { const { error } = await sb.from("agents").update(up).eq("matricule", m); if (error) { b.disabled = false; b.textContent = "Enregistrer"; return epsErreurFiche(error,b); } }
+    if (ch.nni) { const { error } = await sb.from("agents_nni").upsert({ matricule: m, nni: ch.nni, a_confirmer: false }); if (error) { b.disabled = false; b.textContent = "Enregistrer"; return epsErreurFiche(error,b); } }
     b.textContent = "Classeur Drive…"; let msg = "Dossier mis à jour";
     try { const r = await clsMajAgent(a, ch); msg += r.nom ? ` · classeur enregistré : ${r.nom} (${r.faits.join(", ")})` : " · le classeur n’a pas de colonne pour ces informations"; } catch (x) { msg += " · classeur NON mis à jour : " + x.message; }
     mdClose(); await loadAG(); toast(msg); draw(1); }; }
@@ -3263,7 +3347,7 @@ ${t.statut == "annule" ? "" : `<div class="tstps">${stp("①", sx > 1 ? "Démarr
 ${t.description ? `<div class="tcons">${E(t.description)}</div>` : ""}${t.modele == "n_gm_annexes" ? `<div class="card" style="margin:6px 0;padding:10px"><b>🏢 Bâtiment annexe</b><select id="tAnx" ${ouv ? "" : "disabled"} style="width:100%;margin-top:6px"><option value="">— Choisir le bâtiment —</option>${ANNEXES.map(x => `<option ${t.lieu == x ? "selected" : ""}>${x}</option>`).join("")}</select><div class="m">${t.lieu ? "Proposé selon la rotation ; modifiable si besoin." : "À choisir : les deux premiers mercredis, puis la rotation propose le bâtiment automatiquement."}</div></div>` : ""}${t.commentaire ? `<div class="m">« ${E(t.commentaire)} »</div>` : ""}
 ${t.vu_le ? `<div class="m">👁 Vu le ${dmy(t.vu_le)} à ${hm(new Date(t.vu_le))}${t.vu_nom ? " par " + E(t.vu_nom) : ""}${ouv && ec ? " · rappels 30 min et 5 min avant l’échéance" : ""}</div>` : ouv && ec ? '<div class="m">⏰ Rappels 30 min et 5 min avant l’échéance</div>' : ""}${BLC}
 ${t.statut == "en_cours" && phy ? `<div class="card" style="margin:6px 0;padding:10px"><div class="row"><b>📷 Photos avant (${nav0})</b>${B("tphav", "＋ Ajouter")}</div><div class="m">${nav0 ? "Les photos après pourront être ajoutées au compte rendu." : "Facultatives pour le moment."}</div></div>` : ""}
-${t.statut == "en_cours" && eq ? `<div class="card" style="margin:6px 0;padding:10px"><div class="row"><b>👥 Agents mobilisés${mob && mob.length ? " (" + mob.length + ")" : ""}</b>${B("tmob", mob && mob.length ? "Modifier" : "Choisir")}</div><div class="m">${mobTxt || "À choisir parmi les présents de " + E(apLab(eq)) + "."}</div></div>` : ""}
+${t.statut == "en_cours" && eq ? `<div class="card" style="margin:6px 0;padding:10px"><div class="row"><b>👥 Agents mobilisés${mob && mob.length ? " (" + mob.length + ")" : ""}</b>${B("tmob", mob && mob.length ? "Modifier" : "Choisir")}</div><div class="m">${mobTxt || (t.modele==="n_collecte"?"Collecte, voirie et renforts.":t.modele==="n_pavillon"?"Nettoyage 4 et agents du terminal.":"À choisir parmi les présents de " + E(apLab(eq)) + ".")}</div></div>` : ""}
 ${vmBloc(t, ouv)}${apTache(t)}${bilTache(t)}${besTache(t)}${fauTache(t)}${daTache(t)}
 ${TEE(t) ? "" : hdBloc(t, HD, t.statut != "annule" && (t.statut != "fait" || TMG.includes(ME.role)))}
 <div style="margin-top:8px">${prim}</div>${ouv && DISTM(t) && ec && Date.now() > ec ? `<div style="margin-top:6px">${B("tretard", "⏰ Signaler un retard", "w tbig")}</div>` : ""}
@@ -3282,7 +3366,9 @@ ${TEE(t) ? "" : hdBloc(t, HD, t.statut != "annule" && (t.statut != "fait" || TMG
   tphav(b) { const id = +b.dataset.i; tPhotosAvant(id, () => ACT.tfiche({ dataset: { i: id } })); },
   thd(b) { const id = +b.dataset.i, t = TKX[id] || TK.find(x => x.id == id) || {}; SGN = { d: "externe", canal: "helpdesk", vols: [], ph: [], tache_id: id, t: [t.titre + ".", t.description || "", t.lieu ? "Lieu : " + t.lieu + "." : "", t.ref ? "Tâche " + t.ref + "." : ""].filter(Boolean).join(" ") }; mdOpen("<div></div>"); sgEtape1(); },
   tmob(b) { const id = +b.dataset.i, t = TKX[id] || TK.find(x => x.id == id) || {}, eq = tEq(t) || t.assigne_equipe, cur = new Set((t.agents_mobilises || []).map(a => a.m));
-    const L = AG.filter(a => a.equipe == eq && !enc(a)).sort((x, y) => String(x.matricule).localeCompare(String(y.matricule))), abs = a => ["nj", "j", "c", "mp"].includes(ST[a.matricule]?.statut);
+    const abs=a=>["nj","j","c","mp"].includes(ST[a.matricule]?.statut);
+    if (t.modele==="n_collecte"||t.modele==="n_pavillon")return n4Mobiliser(t,id,abs);
+    const L = AG.filter(a => a.equipe == eq && !enc(a)).sort((x, y) => String(x.matricule).localeCompare(String(y.matricule)));
     mdOpen(`<div class="row"><h2>👥 Agents mobilisés</h2><button type="button" class="btn" id="no">← Retour</button></div><div class="m">${E(t.titre || "")} · ${E(apLab(eq))} · absents grisés (d’après la présence du jour)</div>
 <div style="max-height:55vh;overflow:auto;margin:8px 0">${L.map(a => `<label class="li" style="justify-content:flex-start;gap:8px;${abs(a) ? "opacity:.45" : ""}"><input type="checkbox" data-mob="${E(a.matricule)}" ${cur.has(a.matricule) ? "checked" : ""} ${abs(a) ? "disabled" : ""} style="width:auto"><span>${E(a.matricule)} ${E(a.nom)}</span>${abs(a) ? `<span class="m">${SL[ST[a.matricule].statut] || "absent"}</span>` : ""}</label>`).join("") || '<div class="m">Aucun agent dans l’annuaire pour cette équipe.</div>'}</div>
 <div class="row" style="justify-content:flex-end;gap:6px"><button type="button" class="btn" id="mbAll">Tous les présents</button><button type="button" class="btn p" id="mbOk">Enregistrer</button></div>`);
@@ -7435,6 +7521,194 @@ function clsFeuilleExport(wb, equipe, agents, modele, jour, excel = true) {
   return {ws,heading,start,count:agents.length,accent};
 }
 
+// Organisation de la feuille Nettoyage 4. Aucun autre export n'est concerné.
+const n4Postes=[
+ ["BÂTIMENT ADMINISTRATIF ET ANNEXES",/ADMINISTRATIF|ANNEXE/],
+ ["GSE",/\bGSE\b/],
+ ["VITRERIES, FAÇADES ET NETTOYAGE EN HAUTEUR",/VITR|FACADE|HAUTEUR/],
+ ["PAVILLON PRÉSIDENTIEL",/PAVILLON/],
+ ["PARKING, VOIRIES, COLLECTE, GESTION DE DÉCHETS",/COLLECTE|VOIRIE|DECHET|PARKING/],
+ ["UNITÉ DÉSINFECTION",/DESINFECTION/],
+ ["UNITÉ CAFM",/\bCAFM\b/]
+];
+const n4Chef=a=>/^\s*chef/i.test(a.fonction||"");
+const n4Sup=a=>/superviseur/i.test(a.fonction||"")||/^encadrement/i.test(a.service||"");
+function n4Section(a){
+ if(n4Sup(a))return -1;
+ const idx=n4Postes.findIndex(([,re])=>re.test(clU(a.service)));
+ return idx===-1?n4Postes.length:idx;
+}
+function n4Ordre(list,modele){
+ const ranks=new Map(),labels=new Map(),codes=new Map();
+ if(modele)for(let row=1;row<=modele.rowCount;row++){
+  const read=c=>clsTxt(modele.getCell(row,c)).trim();
+  const id=read(2),title=read(1);
+  if(/^\d{4}$/.test(id)){
+   ranks.set(id,row);
+   if(/^(B\. ADMIN|C\. GN|CO\. POL|INFIR)$/.test(read(3)))codes.set(id,read(3));
+  }else if(!id||id===title){
+   const k=n4Postes.findIndex(([,re])=>re.test(clU(title)));
+   if(k>=0&&!/NETTOYAGE\s*[-·]|ÉQUIPE 4|EQUIPE 4/i.test(title))labels.set(k,title);
+  }
+ }
+ const byId=(a,b)=>String(a.matricule).localeCompare(String(b.matricule),'fr',{numeric:true});
+ const order=[...list].sort((a,b)=>n4Section(a)-n4Section(b)||Number(n4Chef(b))-Number(n4Chef(a))||
+  (ranks.get(String(a.matricule))??Infinity)-(ranks.get(String(b.matricule))??Infinity)||byId(a,b));
+ const groups=[];
+ for(const a of order){
+  const k=n4Section(a),title=k<0?"":labels.get(k)||n4Postes[k]?.[0]||clU(a.service)||"AFFECTATION À PRÉCISER";
+  let last=groups.at(-1);
+  if(!last||last.title!==title){last={title,rows:[]};groups.push(last)}
+  const fromZone={"COMPAGNIE GENDARMERIE":"C. GN","COMMISS POLICE":"CO. POL","INFIRMERIE":"INFIR"}[clU(a.zone)];
+  const badge=aBadge(a)?String(a.badge):k===0?fromZone||codes.get(String(a.matricule))||"—":"—";
+  last.rows.push({...a,code:badge});
+ }
+ return groups;
+}
+function n4Dessiner(pdf,groups,jour){
+ const {txt,rect,rule}=apPdfOutils(pdf),navy="#1F4E79",soft="#5C718B",edge="#D8E2EA";
+ const x=10,w=190,cols=[10,22,44,67,161,200],nb=groups.reduce((s,g)=>s+g.rows.length,0);
+ const nr=groups.filter(g=>g.title).length;
+ const h=Math.min(6.35,(280-40-nr*6.05)/Math.max(1,nb));
+ const lab=(s,c,y,sz,b,col,align=c===3?'left':'center')=>txt(s,align==="left"?cols[c]+2:(cols[c]+cols[c+1])/2,y,sz,b,col,align,cols[c+1]-cols[c]-3);
+
+ txt("EPS.SARL  |  OPÉRATIONS",200,9.6,10.1,true,navy,"right");
+ rect(x,12.2,w,10.3,navy);
+ txt("NETTOYAGE 4  -  ANNEXES ET EXTÉRIEUR",105,19,15,true,"#FFFFFF","center");
+ txt("Mise à jour du "+fd(jour)+"   ·   Service de 08 h à 16 h",105,28,10.2,false,soft,"center");
+ rect(x,31,w,8.4,navy);
+ ["N°","Matricule","Badge","Nom et prénom","Téléphone"].forEach((s,c)=>lab(s,c,36.45,10.7,true,"#FFFFFF"));
+ let y=39.4,n=0;
+ groups.forEach(g=>{
+  if(g.title){
+   rect(x,y,w,6.05,navy);
+   txt(g.title,105,y+4.24,10.6,true,"#FFFFFF","center",183);y+=6.05;
+  }
+  g.rows.forEach((a,i)=>{
+   const bold=n4Chef(a)||n4Sup(a),fore=bold?navy:"#1E2B38";
+   rect(x,y,w,h,i%2?"#F3F7FB":"#FFFFFF");
+   const tel=String(a.tel||"").trim().replace(/^(\d{2})\s*(\d{2})\s*(\d{2})\s*(\d{2})$/,"$1 $2 $3 $4");
+   const name=a.nom+(n4Chef(a)?" (Chef d’équipe)":"");
+   [String(++n),a.matricule,a.code,name,tel||"—"].forEach((s,c)=>lab(s,c,y+h*.5+1.38,Math.min(11.5,h*2.07),bold,fore));
+   pdf.setLineWidth(.16);pdf.setDrawColor(edge);
+   for(const xx of cols)pdf.line(xx,y,xx,y+h);
+   rule(x,y+h,w,edge,.14);y+=h;
+  });
+ });
+ rule(x,y,w,navy,.38);
+ txt("Mise à jour du "+fd(jour),x,y+5.6,9.6,false,soft);
+ txt("Effectif répertorié   "+n+" agents",200,y+5.6,10.5,true,navy,"right");
+}
+
+
+function n4Choices(task,ag,actuel){
+ const n4=ag.filter(a=>a.equipe==="Équipe 4"&&a.actif!==false);
+ const list=(arr,k)=>arr.filter(a=>n4Section(a)===k).sort((a,b)=>Number(n4Chef(b))-Number(n4Chef(a))||String(a.matricule).localeCompare(String(b.matricule),"fr",{numeric:true}));
+ const groups=[],used=new Set;
+ function add(title,arr){
+  const rows=arr.filter(a=>{const id=String(a.matricule);if(used.has(id))return false;used.add(id);return true});
+  if(rows.length)groups.push({title,rows})
+ }
+ const active=(tEq(task)||task.assigne_equipe||"").match(/[123]$/)?.[0];
+ const term=ag.filter(a=>/^Équipe [1-3]$/.test(a.equipe)&&a.actif!==false&&clU(a.service)==="TERMINAL"&&!/^(MOSQ|FRET)/.test(clU(a.zone)));
+ if(task.modele==="n_collecte"){
+   add("Collecte et voirie",list(n4,4));
+   add("Autres postes de Nettoyage 4",n4.filter(a=>n4Section(a)!==4));
+   add("Équipe de garde · N"+active,ag.filter(a=>a.equipe==="Équipe "+active&&a.actif!==false&&!enc(a)));
+ }else{
+   add("Nettoyage 4",[-1,0,1,2,3,4,5,6,7].flatMap(k=>list(n4,k)));
+   add("Terminal",term.sort((a,b)=>Number(b.equipe.endsWith(active))-Number(a.equipe.endsWith(active))||a.equipe.localeCompare(b.equipe)||String(a.matricule).localeCompare(String(b.matricule))));
+ }
+ const saved=actuel.filter(r=>!used.has(String(r.m))).map(r=>({matricule:String(r.m),nom:r.n,service:"Déjà mobilisé",equipe:""}));
+ add("Déjà mobilisés",saved);
+ return groups;
+}
+
+// L'appel du jour fait foi pour les absences. Le changement d'onglet conserve la sélection.
+function n4Mobiliser(t,id,absent){
+ const saved=t.agents_mobilises||[], sections=n4Choices(t,AG,saved);
+ if(!sections.length)return toast("Aucun agent disponible. Rechargez l’annuaire.");
+ const everyone=sections.flatMap(g=>g.rows);
+ const chosen=new Set(saved.map(a=>String(a.m)));
+ const pav=t.modele==="n_pavillon", garde=Number(tEq(t)?.slice(-1))||0;
+ let tab=0, filter=0, term=[], saving=false;
+ mdOpen(`<div id="nm4">
+ <div class="row"><h2>Agents mobilisés</h2><button type="button" class="btn" id="no">← Retour</button></div>
+ <div class="m">${E(t.titre||"")} · ${pav?"Nettoyage 4 et agents du terminal":"Collecte, voirie et renforts"}</div>
+ <div class="n4tabs" id="n4groups"></div><div class="n4tabs" id="n4filters"></div>
+ <input type="search" id="n4search" aria-label="Rechercher un agent" placeholder="Nom, matricule ou poste">
+ <div class="row"><small id="n4total"></small><button type="button" id="mbAll"></button></div>
+ <div id="n4list"></div>
+ <div class="row"><span class="m" id="n4count" aria-live="polite"></span><button type="button" class="btn" id="n4clear">Effacer</button><button type="button" id="mbOk" class="btn p">Enregistrer</button></div>
+ </div>`);
+ const back=()=>ACT.tfiche({dataset:{i:id}});
+ const pane=$("#nm4"), q=$("#n4search"),list=$("#n4list"), ok=$("#mbOk");
+ const active=a=>!absent(a);
+ const selected=a=>chosen.has(String(a.matricule));
+ const label=a=>n4Sup(a)?"Superviseurs":a.service||"Autres postes";
+ const team=a=>"N"+String(a.equipe).slice(-1);
+ const status=a=>absent(a)?SL[ST[a.matricule]?.statut]||"Absent":"";
+ function count(){
+   const n=chosen.size, available=term.filter(active);
+   $("#n4count").textContent=n+" sélectionné"+(n>1?"s":"");
+   $("#n4total").textContent=term.length+" affiché"+(term.length>1?"s":"");
+   $("#mbAll").disabled=!available.length;
+   $("#mbAll").textContent=available.length&&available.every(selected)?"Tout décocher":"Tout sélectionner";
+ }
+ function rows(){
+   const s=sections[tab], terminal=s.title==="Terminal", search=clU(q.value);
+   term=s.rows.filter(a=>(!filter||a.equipe?.endsWith(String(filter)))&&clU([a.nom,a.matricule,a.service,a.fonction,a.zone].join(" ")).includes(search));
+   const group=a=>terminal?("Terminal · "+team(a)+(team(a)==="N"+garde?" · de garde":"")):label(a);
+   const buffers=new Map();
+   for(const a of term){
+     const k=pav&&s.title!=="Déjà mobilisés"?group(a):"";
+     if(!buffers.has(k))buffers.set(k,[]);
+     const sub=terminal?team(a):a.zone||a.service;
+     const role=n4Chef(a)?(n4Section(a)===4?"Chef d’équipe Collecte":"Chef d’équipe"):n4Sup(a)?"Superviseur Nettoyage":sub;
+     buffers.get(k).push(`<label class="n4row ${n4Chef(a)||n4Sup(a)?"n4lead":""} ${absent(a)?"n4abs":""}">
+       <input type="checkbox" data-mob="${E(a.matricule)}" ${selected(a)?"checked":""} ${absent(a)&&!selected(a)?"disabled":""}>
+       <span><strong>${E(a.nom)}</strong><small>${E([role,status(a)].filter(Boolean).join(" · "))}</small></span><b>${E(a.matricule)}</b></label>`)
+   }
+   list.innerHTML=[...buffers].map(([k,v])=>(k?`<div class="row n4group">${E(k)}<span>${v.length}</span></div>`:"")+v.join("")).join("")||'<p class="m">Aucun agent trouvé.</p>';
+   list.scrollTop=0;count();
+ }
+ function tabs(){
+   const g=sections[tab];
+   $("#n4groups").innerHTML=sections.map((v,i)=>`<button type="button" data-tab="${i}" aria-pressed="${i===tab}">${E(v.title.replace("Autres postes de Nettoyage 4","Autres N4"))} <b>${v.rows.length}</b></button>`).join("");
+   $("#n4filters").innerHTML=g.title==="Terminal"?[...new Set([0,garde,1,2,3])].map(k=>`<button type="button" data-flt="${k}" aria-pressed="${filter===k}">${k?"N"+k+(k===garde?" · de garde":""):"Tous"}</button>`).join(""):"";
+   pane.querySelectorAll("[data-tab]").forEach(btn=>btn.onclick=()=>{tab=+btn.dataset.tab;filter=0;q.value="";tabs()});
+   pane.querySelectorAll("[data-flt]").forEach(btn=>btn.onclick=()=>{filter=+btn.dataset.flt;tabs()});
+   rows()
+ }
+ $("#no").onclick=back;
+ q.oninput=rows;
+ list.onchange=e=>{
+   const el=e.target,m=el.dataset.mob;
+   if(!m)return;
+   chosen[el.checked?"add":"delete"](m);
+   if(!el.checked&&el.closest(".n4abs"))el.disabled=true;
+   count()
+ };
+ $("#mbAll").onclick=()=>{
+   const available=term.filter(active),all=available.every(selected);
+   available.forEach(a=>chosen[all?"delete":"add"](String(a.matricule)));rows()
+ };
+ $("#n4clear").onclick=()=>{chosen.clear();rows()};
+ ok.onclick=async()=>{
+   if(saving)return;
+   const v=everyone.filter(selected).map(a=>({m:String(a.matricule),n:a.nom||""}));
+   saving=true; pane.inert=true;ok.textContent="Enregistrement…";
+   try{
+     const {error}=await sb.rpc("tache_agents",{p_id:id,p_agents:v});
+     if(error)throw error;
+     t.agents_mobilises=v;
+     toast(v.length+" agent(s) mobilisé(s)");back()
+   }catch(e){toast("Enregistrement refusé. "+e.message)}
+   finally{saving=false;pane.inert=false;ok.textContent="Enregistrer"}
+ };
+ tabs()
+}
+
 async function clsConstruireExport(equipe = null) {
   const [agents, dossier] = await Promise.all([
     allRows(()=>sb.from("agents").select("matricule,equipe,nom,badge,zone,tel,fonction,service,civilite,date_embauche,badge_echeance,site").eq("actif",true).order("matricule")),
@@ -7462,7 +7736,9 @@ async function clsConstruireExport(equipe = null) {
   const wb=new ExcelJS.Workbook(), jour=today();
   const feuilles=[...groupes.keys()].sort((x,y)=>x.localeCompare(y,"fr",{numeric:true})).map(eq=>{
     const source=modeles[type(eq)];
-    return clsFeuilleExport(wb,eq,groupes.get(eq),source?clsFeuille(source,eq):null,fd(jour),!equipe);
+    const modele=source?clsFeuille(source,eq):null;
+    if(equipe&&eq==="Équipe 4")return {postesN4:n4Ordre(groupes.get(eq),modele)};
+    return clsFeuilleExport(wb,eq,groupes.get(eq),modele,fd(jour),!equipe);
   });
   return {wb,jour,feuilles};
 }
@@ -7470,8 +7746,9 @@ const clsPdfBtn = eq => CLL.includes(ME.role) ?
   '<button type="button" class="btn" data-a="eqpdf" data-e="'+E(eq)+'">PDF</button>' : "";
 async function clsPdfDocument(feuilles, jour, titre) {
   const pdf=await pdfDocumentA4();
-  feuilles.forEach(({ws,heading,start,count,accent},i)=>{
+  feuilles.forEach(({ws,heading,start,count,accent,postesN4},i)=>{
     if(i)pdf.addPage();
+    if(postesN4){n4Dessiner(pdf,postesN4,jour);return;}
     const titrePage= suite =>{
       pdf.setTextColor("#13294f"); pdf.setFont("helvetica","bold"); pdf.setFontSize(15);
       pdf.text(pdfTexte("EPS OPS · "+ws.name+(suite?" — suite":"")),10,17);
@@ -7618,7 +7895,7 @@ ${li("Nouveaux", nv, x => `${E(x.m)} ${E(x.n)} · ${E(x.e)}`)}${li("Matricule at
 <div class="m">Les absences déjà enregistrées restent attachées aux matricules. Les départs sont à confirmer par les RH ; les RH sont notifiées.</div>
 <div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="no2">Annuler</button>${XL.ro ? "" : `<button type="button" class="btn p" id="clsgo" ${dup.length || R.length < 20 ? "disabled" : ""}>Appliquer à l’annuaire</button>`}</div>`);
   $("#no").onclick = mdClose; $("#no2").onclick = mdClose;
-  const b = $("#clsgo"); if (b) b.onclick = async () => { b.disabled = true; b.textContent = "Mise à jour…"; const { data, error } = await sb.rpc("agents_import_classeur", { p_rows: R, p_service: kind == "M" ? "manutention" : "nettoyage", p_source: XL.nom }); if (error) { b.disabled = false; b.textContent = "Appliquer à l’annuaire"; return toast("Refusé : " + error.message); } mdClose(); await loadAG(); toast(`Annuaire mis à jour : ${data.nouveaux} nouveau(x), ${data.maj} mis à jour, ${data.departs} départ(s) à confirmer`); };
+  const b = $("#clsgo"); if (b) b.onclick = async () => { b.disabled = true; b.textContent = "Mise à jour…"; const { data, error } = await sb.rpc("agents_import_classeur", { p_rows: R, p_service: kind == "M" ? "manutention" : "nettoyage", p_source: XL.nom }); if (error) { b.disabled = false; b.textContent = "Appliquer à l’annuaire"; return epsErreurFiche(error,b); } mdClose(); await loadAG(); toast(`Annuaire mis à jour : ${data.nouveaux} nouveau(x), ${data.maj} mis à jour, ${data.departs} départ(s) à confirmer`); };
 }
 Object.assign(ACT, {
   navsub(b) { const k = b.dataset.k; NVSUB.has(k) ? NVSUB.delete(k) : NVSUB.add(k); b.classList.toggle("op", NVSUB.has(k)); const s = b.parentElement.nextElementSibling; if (s) s.hidden = !NVSUB.has(k); },
@@ -7884,7 +8161,14 @@ Object.assign(ACT, {
       h = `<h2>${{ nj: "Absences non justifiées", renf: "Shifts de renfort", prime: "Primes et retenues" }[k]} · ${E(siteNom(CSITE))}</h2>${A.map(x => `<div class="li"><div>${E(x.nom)} <span class="m">${E(x.matricule || "")} · ${E(x.groupe || "")}</span></div><b>${k == "nj" ? x.nj + " jour(s)" : k == "renf" ? x.shifts_renfort + " shift(s) · " + n(x.montant_renforts) + " MRU" : "prime " + n(x.prime) + " · retenues " + n((+x.retenue || 0) + (+x.autres_retenues || 0)) + (+x.retenue_absences ? " · absences / MAP " + n(x.retenue_absences) + " (" + x.jours_retenus + " j)" : "")}</b></div>`).join("") || '<div class="m">Aucun.</div>'}`; }
     mdOpen(`<div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="no">✕</button></div>${h}`); $("#no").onclick = mdClose; },
   cptadm() { ask("Personne de l’administration", [{ k: "nom", l: "Nom et prénom", r: 1 }, { k: "fonction", l: "Fonction" }, { k: "site", l: "Site", o: (CSITES || []).map(x => [x.code, x.nom]), v: "direction" }, { k: "salaire", l: "Salaire (MRU)", t: "number" }],
-    async x => { const mt = ["surete", "enajm", "mif", "petrole"].includes(x.site) ? (await sb.rpc("agent_matricule_suivant", { p_service: x.site })).data : null;
+    async x => {
+      const plage=epsVilles[x.site];
+      let mt=null;
+      if(plage){
+        const {data,error}=await sb.rpc("agent_matricule_suivant",{p_service:x.site});
+        if(error||!data||+data<plage[0]||+data>plage[1])return toast("Aucun matricule disponible dans la plage de ce site.");
+        mt=data;
+      }
       const { error } = await sb.from("personnel_admin").insert({ nom: x.nom.trim(), fonction: x.fonction.trim() || null, site: x.site, salaire: x.salaire ? +x.salaire : null, matricule: mt }); if (error) return toast("Refusé : " + error.message); toast(mt ? "Ajouté · matricule " + mt : "Ajouté"); draw(); }); },
   cptpret() {
     const now = new Date(), ops = []; for (let i = -12; i < 4; i++) { const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + (now.getUTCDate() > 25 ? 1 : 0) + i, 1)); const db = perDeb(d.getUTCFullYear(), d.getUTCMonth() + 1); ops.push(`<option value="${db}" ${i == 0 ? "selected" : ""}>${perLab(db)}</option>`); }
