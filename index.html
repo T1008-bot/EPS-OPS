@@ -354,6 +354,9 @@ input[type=date],input[type=time]{min-width:0;max-width:100%}
   .annuaire-agents .ag-pres select{max-width:100%}
 }
 </style>
+<style>
+.rxTabs,.rxShare,.rxDest,.rx2,.rx3{display:flex;gap:8px;align-items:center}.rxTabs{flex-wrap:wrap;margin:6px 0}.rxTabs .btn{font-size:13px;padding:9px 11px}.rxLine{display:block;width:100%;border:1px solid var(--b);border-radius:14px;background:white;padding:13px;margin:9px 0;color:inherit;font:inherit;overflow-wrap:anywhere;text-align:left}.rxLine[data-openbon]{cursor:pointer}.rxLine .row{gap:6px;flex-wrap:wrap}.rxLine .m{margin:5px 0}.rxLine .bd{white-space:normal}.rxBox,.rxLine,.rxStats{font-size:14px}.rxShare{justify-content:space-between;padding:8px;background:#eef5ff;margin-top:5px;border-radius:7px;color:#173f80}.rxInfo{font-size:13px;margin:8px 0}.rxInfo summary{cursor:pointer;overflow-wrap:anywhere;color:var(--p);font-weight:bold;padding:7px 1px}.rxInfo input,.rxInfo select,.rxPart select,.rxPart input,.rxNew input,.rxNew select{min-width:0;max-width:100%;width:100%;font-size:15px;margin:4px 0}.rx2,.rx3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.rx2>*{min-width:0}.rx3{grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0}.rx3>div{padding:9px;border-radius:10px;color:#1a4381;background:#edf5ff;font-size:12px;overflow-wrap:anywhere}.rx3 b{font-size:18px;display:block}.rxLine .rxQty .stp{width:100%;max-width:185px;margin:4px 0}.rxLine .rxQty .stp input{min-width:0;width:100%;font-size:16px}.rxPart{border-top:1px solid var(--b);padding:6px 0}.rxDest{display:grid;grid-template-columns:minmax(0,1fr) minmax(56px,21%) 27px;gap:5px}.rxPart select,.rxPart input{padding:9px 6px;text-overflow:ellipsis}.rxPart .rxRemove{background:#fff;border:0;color:#9c3424;font-size:17px;padding:2px;cursor:pointer}.rxPart:only-child .rxRemove{visibility:hidden}.rxWho{padding:0 4px;background:#f3f7fd;border-radius:8px}.rxWho label{margin-top:3px;padding-top:4px;font-size:12px}.rxNew [hidden],.rxLine [hidden],#rxMvPeriod[hidden],#rxAug[hidden],#rxPeriod[hidden],.uns[hidden],#rxMore[hidden]{display:none!important}.rxChooseUnit{padding:7px 2px!important;min-width:0!important;width:100%;font-size:13px!important;max-width:100%}.rxEdit .btn{font-size:13px;padding:8px}.rxEdit .rxBalance{font-size:12px}.rxEdit .rxTip{font-size:12px}.rxEdit label{font-size:13px}.rxNew,.rxLine,.rxEdit .row{max-width:100%;min-width:0}.rxLine .rxN{font-weight:700;text-align:center}.rxDest .rxMode{font-size:14px}.rxNew label,.rx2 label{display:block}.rxQty label{margin:0}.rxLine .rxQty{grid-template-columns:minmax(0,1fr) minmax(130px,48%)}.rxLine .rxQty .stpb{flex-shrink:0}.rxLine .rxQty>div{font-size:13px}.rxCred{margin:8px 0;color:#075c4e;background:#e8f9f3;border-radius:10px;padding:11px;font-size:13px}.rxChooseUnit+input{display:none}.rxInline{margin:6px 0 8px}.rxLine .rxDetail{font-size:13px}.rxLine .rxEdit small{font-size:12px}.rxEdit .rxParts{margin-bottom:4px}.rxLine .row{display:flex;justify-content:space-between}@media(max-width:365px){.rxDest select{font-size:13px}.rx2 input[type=date]{font-size:12px;min-width:0!important;padding-inline:2px}.rxLine{padding:10px}.rxPart .rxN{padding-inline:1px}}
+</style>
 </head>
 <body>
 <div id="app"></div>
@@ -1938,10 +1941,11 @@ ${G.map(g => bFacture(g, BF == "trait" ? "trait" : "mes", STK)).join("") || `<di
   const seuilTab = !SA || NAV != "mags" ? "" : `<div class="card sc"><div class="row"><h2 style="margin:0">Seuils minimaux — ${E(M.nom || "")}</h2><div style="display:flex;gap:6px;flex-wrap:wrap">${APB(MF)}${SEUW.includes(ME.role) ? `<button class="btn" data-a="seuils" data-m="${MF}">✏️ Modifier les seuils</button>` : ""}</div></div><table><tr><th>Article</th><th>Seuil</th><th>Stock</th></tr>${(se.data || []).map(x => { const a = AR.find(y => y.id == x.article_id) || {}, r = (st.data || []).find(y => y.article_id == x.article_id), q = r ? +r.stock : null, u = uM(MF, x.article_id, a.unite); return `<tr><td>${E(a.nom || "")}</td><td>${qU(x.seuil, u)}</td><td>${q == null ? "—" : qU(q, u)} ${q != null && q <= +x.seuil ? `<span class="bd bad">${q <= 0 ? "Rupture" : "Seuil bas"}</span>` : ""}</td></tr>`; }).join("") || `<tr><td colspan="3" class="m">Aucun seuil défini pour ce magasin.</td></tr>`}</table></div>` + SC;
   const nAl = (al.data || []).length, nCmd = (ACC[ME.role] || []).includes("cmd") ? await cmNbAFaire().catch(() => 0) : -1;
   const tl = (k, ic, t, st, n, c) => `<button class="mtile" data-a="sxgo" data-k="${k}"><span class="mti">${ic}</span><b>${t}</b><span class="m">${st}</span>${n ? `<span class="bd ${c} mtn">${n}</span>` : ""}</button>`;
-  const tiles = `<div class="mtiles">${tl("magb", "📝", "Expressions de besoin", TOUT ? "toutes les demandes, en lancer une" : "mes demandes, en lancer une", nEnc, "warn")}${seeStock ? tl("mags", "📦", "Mouvements & stock", "tableau, bilan, seuils", nAl, "bad") + tl("magc", "📈", "Consommation", "statistiques par article") : ""}${nCmd >= 0 ? tl("cmd", "🛒", "Demandes d’achat", "réservé", nCmd, "info") : ""}</div>`;
-  return (NAV == "mag" ? head("Magasins", "Magasin central, magasins de l’aéroport et des sites", `<div style="display:flex;gap:6px;flex-wrap:wrap">${APB()}${["direction", "responsable_ops", "approvisionnement", "responsable_comptabilite"].includes(ME.role) ? `<button class="btn" data-a="anew">+ Article</button>` : ""}</div>`) + tiles
+  const rxTile=DOT_REC.includes(ME.role)?`<button class="mtile" data-a="rxOpen"><span class="mti">📥</span><b>Bons de réception</b><span class="m">En attente · Clôturés · Journal</span>${DOT.some(d=>d.statut==='en_transit')?`<span class="bd warn mtn">${DOT.filter(d=>d.statut==="en_transit").length}</span>`:""}</button>`:"";
+  const tiles = `<div class="mtiles">${rxTile}${tl("magb", "📝", "Expressions de besoin", TOUT ? "toutes les demandes, en lancer une" : "mes demandes, en lancer une", nEnc, "warn")}${seeStock ? tl("mags", "📦", "Mouvements & stock", "tableau, bilan, seuils", nAl, "bad") + tl("magc", "📈", "Consommation", "statistiques par article") : ""}${nCmd >= 0 ? tl("cmd", "🛒", "Demandes d’achat", "réservé", nCmd, "info") : ""}</div>`;
+  return (NAV == "mag" ? head("Magasins", "Magasin central, magasins de l’aéroport et des sites", `<div style="display:flex;gap:6px;flex-wrap:wrap">${APB()}${["direction", "responsable_ops", "approvisionnement", "responsable_comptabilite"].includes(ME.role) ? `<button class="btn" data-a="rxAdd">+ Article</button>` : ""}</div>`) + tiles
       + (seeStock && nAl ? `<div class="card" style="border-left:4px solid var(--red);cursor:pointer" data-a="sxgo" data-k="mags"><b>🚨 ${nAl} alerte${nAl > 1 ? "s" : ""} de stock · ${E(M.nom || "")}</b><div class="m">${al.data.slice(0, 4).map(x => E((AR.find(y => y.id == x.article_id) || {}).nom || "") + (+x.stock <= 0 ? " : rupture" : " : seuil bas")).join(" · ")}</div></div>` : "")
-    : head("Mouvements & stock", "Touchez un article pour voir son historique", `<button class="btn" data-a="mprint" data-k="mstk">🖨 Imprimer</button>`))
+    : head("Mouvements & stock", "Touchez un article pour voir son historique", `<button type="button" class="btn p" data-a="rxOpen">Bons de réception</button><button type="button" class="btn" data-a="rxJournal">Journal</button><button class="btn" data-a="mprint" data-k="mstk">🖨 Imprimer</button>`))
     + (seeStock && NAV == "mags" ? `${msel}
 <div class="card"><div class="row"><h2 style="margin:0">${E(M.nom || "")}</h2><div style="display:flex;gap:6px;flex-wrap:wrap">${acts}${BILW.includes(ME.role) && !CPT ? `<button class="btn" data-a="bilan" data-m="${MF}">📋 Bilan (inventaire)</button>` : ""}${SEUW.includes(ME.role) && !CPT ? `<button class="btn" data-a="seuils" data-m="${MF}">Seuils minimaux</button>` : ""}</div></div>
 <div class="m">${M.central ? "Toutes les dotations des sites de Nouakchott (aéroport compris) sortent d’ici par bon de dotation ; les achats et réceptions fournisseurs y entrent." : M.id == 1 ? "Réserve de l’aéroport : reçoit les dotations du magasin central, ravitaille le magasin intérieur et, en cas de rupture, sert directement les sous-sites (ASECNA comptée à part)." : M.id == 2 ? "Point de distribution : sorties quotidiennes vers le terminal et les sous-sites de l’aéroport ; ravitaillé par le magasin extérieur." : "Magasin du site, alimenté par les bons de dotation du magasin central."}</div></div>
@@ -1967,10 +1971,10 @@ const brecB = g => { const L = g.L, r = BREC[g.k], mine = L[0].demandeur == UID;
   return `<button class="btn" data-a="brec" data-g="${E(g.k)}">📥 Bon de réception</button>${st}`; };
 async function magBase() { if (!MG.length) { const { data } = await sb.from("magasins").select("*").order("central", { ascending: false }).order("id"); MG = (data || []).filter(x => x.actif !== false && magOk(x)); }
   if (!AR.length) { const { data } = await sb.from("articles").select("*").eq("actif", true).order("nom"); AR = data || []; } }
-const mPer = () => { const y = ymd(Date.now()), j = n => ymd(Date.now() - n * 864e5); return MPER == "7" ? [j(6), y] : MPER == "30" ? [j(29), y] : MPER == "90" ? [j(89), y] : MPER == "dates" && MD1 && MD2 ? [MD1, MD2] : [y.slice(0, 8) + "01", y]; };
+const mPer = () => { const y = ymd(Date.now()), j = n => ymd(Date.now() - n * 864e5); return MPER==="day"?[y,y]:MPER == "7" ? [j(6), y] : MPER == "30" ? [j(29), y] : MPER == "90" ? [j(89), y] : MPER == "dates" && MD1 && MD2 ? [MD1, MD2] : [y.slice(0, 8) + "01", y]; };
 const nJ = (d1, d2) => Math.max(1, Math.round((new Date(d2) - new Date(d1)) / 864e5) + 1);
-const perChips = () => `<div class="mchips">${[["7", "7 jours"], ["mois", "Ce mois"], ["30", "30 jours"], ["90", "3 mois"], ["dates", MPER == "dates" && MD1 ? fd(MD1) + " → " + fd(MD2) : "Dates…"]].map(([k, l]) => `<button class="mchip ${MPER == k ? "on" : ""}" data-a="mper" data-v="${k}">${l}</button>`).join("")}</div>`;
-const nf = v => (Math.round(v * 10) / 10).toLocaleString("fr-FR");
+const perChips = () => `<div class="mchips">${[["day","Jour"],["7", "7 jours"], ["mois", "Ce mois"], ["30", "30 jours"], ["90", "3 mois"], ["dates", MPER == "dates" && MD1 ? fd(MD1) + " → " + fd(MD2) : "Dates…"]].map(([k, l]) => `<button class="mchip ${MPER == k ? "on" : ""}" data-a="mper" data-v="${k}">${l}</button>`).join("")}</div>`;
+const nf = v => (Math.round(v * 1000) / 1000).toLocaleString("fr-FR");
 async function mAll(mk) { let R = []; for (let o = 0; o < 20000; o += 1000) { const { data, error } = await mk().range(o, o + 999); if (error) throw error; R = R.concat(data || []); if (!data || data.length < 1000) break; } return R; }
 function magStockTab(R, m, SE, cat, VF = new Set()) { let c0 = null;
   const tr = R.map(r => { const c = cat[r.article_id] || "Autre", u = uM(m, r.article_id, r.unite), q = +m === 2 && VF.has(r.article_id) ? Math.max(0, +r.stock) : +r.stock, s = SE[r.article_id], cd = cM(m, r.article_id, (AR.find(y => y.id == r.article_id) || {}).conditionnement);
@@ -1995,6 +1999,7 @@ async function magArt() { if (!MART) return `<div class="card m">Choisissez un a
 ${autres.length ? `<div class="mchips">${[{ magasin_id: m, stock: q }, ...autres].map(x => `<button class="mchip ${x.magasin_id == m ? "on" : ""}" data-a="mart" data-i="${a}" data-m="${x.magasin_id}">${E((MG.find(y => y.id == x.magasin_id) || {}).nom?.replace(/^Magasin – /, "") || "")} · ${+x.stock}</button>`).join("")}</div>` : ""}
 <div class="mkp"><div><span class="m">Stock actuel</span><b style="${q <= 0 || (sl != null && q <= sl) ? "color:#dc2626" : ""}">${nf(q)}</b><span class="m">${E(uPl(q, u))}${sl != null ? " · seuil " + sl : ""}</span></div><div><span class="m">Sortie / jour</span><b>${nf(moy)}</b><span class="m">moyenne sur ${nj} j</span></div><div><span class="m">Tient encore</span><b>${aut == null ? "—" : "≈ " + Math.floor(aut) + " j"}</b><span class="m">au rythme actuel</span></div></div>
 ${perChips()}
+${await rxStats(a,m,q,mv,d2)}
 <div class="card" style="padding:10px"><div class="m">Sorties (bleu) et entrées (vert) par jour, du ${fd(d1)} au ${fd(d2e)}</div>${svg}<div style="display:flex;gap:14px;flex-wrap:wrap" class="m"><span>Entrées : <b style="color:var(--t)">+${nf(ent)}</b></span><span>Sorties : <b style="color:var(--t)">−${nf(sor)}</b></span><span>Mouvements : <b style="color:var(--t)">${mv.length}</b></span></div></div>
 <div class="card mtb"><h2>Mouvements</h2><table><thead><tr><th>Date</th><th>Mouvement</th><th class="n">Qté</th><th>Par</th></tr></thead><tbody>${mv.map(x => { const [l, c] = ty(x); return `<tr><td>${fd(x.jour)}</td><td><span class="bd ${c}">${l}</span> ${E(x.destination ? "→ " + x.destination : x.tiers ? (x.type == "entree" ? "de " : "→ ") + x.tiers : "")}${x.nature ? `<div class="m">${E(x.nature)}</div>` : ""}${x.note ? `<div class="m">${E(x.note)}</div>` : ""}</td><td class="n"><b>${x.type == "sortie" ? "−" : "+"}${nf(+x.quantite)}</b></td><td class="m">${E(x.saisi_nom || "")}</td></tr>`; }).join("") || `<tr><td colspan="4" class="m">Aucun mouvement sur la période.</td></tr>`}</tbody></table></div></div>
 <div class="row" style="justify-content:flex-start;gap:6px"><button class="btn w" data-a="bnew" data-m="${m}" data-r="${a}">📝 Expression de besoin</button></div>`; }
@@ -2017,7 +2022,7 @@ ${perChips()}
 ${DL.length ? `<div class="card"><h2>Où partent les articles</h2><div class="m">Part des sorties par destination (nombre de mouvements)</div>${DL.map(([k, v]) => `<div style="display:flex;justify-content:space-between;margin-top:6px;font-size:13px"><span>${E(k)}</span><b>${Math.round(v / cur.length * 100)} %</b></div><div class="mbar"><i style="width:${Math.round(v / cur.length * 100)}%"></i></div>`).join("")}</div>` : ""}</div>`; }
 V.maga = magArt; V.magc = magConso;
 /* bon de réception : rempli, corrigé puis signé par le demandeur */
-async function brecOpen(k) { k = String(k); const q = sb.from("besoins").select("*, articles(nom,unite), magasins(nom)").order("id");
+async function brecOpen(k) { k = String(k); const {data:linked}=await sb.from("dotations").select("id").eq("eb_groupe",k).in("statut",["valide","a_valider","en_transit","recu","recu_ecart"]); if(linked?.length) {await magBase();return linked.length===1?dotVoir(linked[0].id):rxFolder("all",k)} const q = sb.from("besoins").select("*, articles(nom,unite), magasins(nom)").order("id");
   const [{ data: L0 }, { data: R }] = await Promise.all([/^\d+$/.test(k) ? q.or(`id.eq.${k},groupe.eq.${k}`) : q.eq("groupe", k), sb.from("besoin_receptions").select("*").eq("groupe", k).maybeSingle()]);
   const L = (L0 || []).filter(x => +x.qte_servie > 0); if (!L.length) return toast("Rien n’a encore été servi"); const b = L0[0], mine = b.demandeur == UID, sg = R?.statut == "signe", ed = mine && !sg, RL = Object.fromEntries((R?.lignes || []).map(x => [x.id, x])), u = x => x.unite || x.articles?.unite || "";
   const lig = x => { const r = RL[x.id], rc = r ? +r.recu : +x.qte_servie, ec = rc - +x.qte_servie;
@@ -3896,7 +3901,7 @@ async function ntInit() {
   }
   ntAttente();
   await ntCount();
-  sb.channel("notif").on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: "user_id=eq." + ME.id }, p => { NTU++; setB(); toast((p.new.titre || "Nouvelle notification")); }).subscribe();
+  sb.channel("notif").on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: "user_id=eq." + ME.id }, p => { if(p.new.categorie==="magasin")rxWatch();NTU++; setB(); toast((p.new.titre || "Nouvelle notification")); }).subscribe();
   try { if (pushOK() && Notification.permission == "granted") await pushSub(); } catch (e) { }
   try { if (pushOK() && Notification.permission == "default" && !localStorage.getItem("ntp")) { localStorage.setItem("ntp", "1"); setTimeout(() => toast("Activez les notifications push : ⚙️ Réglages → Notifications"), 2500); } } catch (e) { }
 }
@@ -4123,18 +4128,18 @@ V.rh = async () => {
 };
 /* ---------- Dotations : magasin Ville → magasins des sites ---------- */
 const DOT_PREP = ["direction", "responsable_ops", "approvisionnement", "responsable_comptabilite"], DOT_VAL = ["direction", "approvisionnement", "responsable_comptabilite"], DOT_REC = ["direction", "responsable_ops", "coordinateur_ops", "approvisionnement", "responsable_comptabilite", "superviseur_principal", "superviseur_nettoyage", "superviseur_bagages", "chef_nettoyage", "chef_bagages"];
-const DOT_NAT = ["Dotation mensuelle", "Complément", "Urgence", "Première dotation (nouveau site / nouvelle équipe)", "Remplacement (casse, perte, usure)"], DOT_CAT = ["Produits d’entretien", "Consommables", "Matériel", "EPI / tenues", "Autre"];
+const DOT_NAT = ["Dotation mensuelle", "Complément", "Urgence", "Première dotation (nouveau site / nouvelle équipe)", "Remplacement (casse, perte, usure)"], DOT_CAT = ["Technique et mécanique","Gestion animale","Désinfection et lutte antiparasitaire","Matériel de nettoyage","Produits et consommables","Matériel de manutention","Nourriture et boissons","Produits d’entretien", "Consommables", "Matériel", "EPI / tenues", "Autre"];
 const DOT_ST = { brouillon: ["Brouillon", "warn"], a_valider: ["À valider", "warn"], refuse: ["Refusé", "bad"], valide: ["Validé · à expédier", "info"], en_transit: ["En transit", "info"], recu: ["Reçu conforme · clôturé", "ok"], recu_ecart: ["Reçu avec écart · clôturé", "bad"] };
 let DOT = [], DQ = [], DSTK = [];
 const dotMag = id => MG.find(x => x.id == id), dotArt = id => AR.find(x => x.id == id);
 async function dotLoad() { const [d, q, s] = await Promise.all([sb.from("dotations").select("*").order("created_at", { ascending: false }).limit(80), sb.from("dotation_quotas").select("*"), MVR.includes(ME.role) ? sb.from("stock_actuel").select("magasin_id,article_id,stock") : { data: [] }]); DOT = d.data || []; DQ = q.data || []; DSTK = s.data || []; }
 const dotStock = (m, a) => +(DSTK.find(x => x.magasin_id == m && x.article_id == a)?.stock || 0), dotQuota = (m, a) => +(DQ.find(x => x.magasin_id == m && x.article_id == a)?.quantite || 0);
 function dotCarte() {
-  const L = DOT.filter(d => DOT_REC.includes(ME.role)), act = d => (d.statut == "a_valider" && DOT_VAL.includes(ME.role)) || (d.statut == "valide" && DOT_PREP.includes(ME.role)) || (d.statut == "en_transit" && DOT_REC.includes(ME.role));
+  const L = DOT.filter(d => DOT_REC.includes(ME.role)), act = d => (d.statut == "a_valider" && DOT_VAL.includes(ME.role)) || (d.statut == "valide" && DOT_PREP.includes(ME.role)) || (d.statut == "en_transit" && rxSign());
   return `<div class="card sc"><div class="row"><h2 style="margin:0">📦 Dotations Magasin Ville → sites</h2><div style="display:flex;gap:6px;flex-wrap:wrap">${DOT_PREP.includes(ME.role) ? `<button class="btn p" data-a="dotnew">+ Bon de dotation</button><button class="btn" data-a="dotq">Quotas par site</button>` : ""}</div></div>
 <table style="margin-top:6px"><tr><th>N°</th><th>Site destinataire</th><th>Mois</th><th>Lignes</th><th>Statut</th><th></th></tr>${L.map(d => `<tr><td><b>${E(d.numero)}</b><div class="m">${fd(d.jour)}</div></td><td>${E(dotMag(d.dest_id)?.nom || "")}</td><td>${E(d.mois || "—")}</td><td>${(d.lignes || []).length}</td><td><span class="bd ${DOT_ST[d.statut]?.[1] || ""}">${DOT_ST[d.statut]?.[0] || d.statut}</span></td><td><button class="btn ${act(d) ? "p" : ""}" data-a="dotvoir" data-i="${d.id}">${act(d) ? "Traiter" : "Ouvrir"}</button></td></tr>`).join("") || `<tr><td colspan="6" class="m">Aucun bon de dotation.</td></tr>`}</table></div>`;
 }
-function dotForm(d) {
+function dotForm(d,fromEB) {
   const src = MG.find(x => x.central), dests = MG.filter(x => !x.central && x.actif !== false), cats = [...new Set([...DOT_CAT, ...AR.map(a => a.categorie || "Autre")])];
   const ln = Object.fromEntries((d?.lignes || []).map(l => [l.a, l]));
   const nb = new Date(); nb.setUTCMonth(nb.getUTCMonth() + 1); const moisD = nb.toLocaleDateString("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" }).replace(/^./, c => c.toUpperCase());
@@ -4144,10 +4149,10 @@ ${d?.statut == "refuse" ? `<div class="al">Refusé par ${E(d.valide_nom || "")} 
 <div class="svt">1 · En-tête</div>
 <div class="fc"><div><label>Date de préparation</label><input id="dtJ" type="date" value="${E(d?.jour || today())}"></div><div><label>Nature de la dotation</label><select id="dtN">${DOT_NAT.map(x => `<option ${x == (d?.nature || DOT_NAT[0]) ? "selected" : ""}>${E(x)}</option>`).join("")}</select></div></div>
 <div class="fc"><div><label>Magasin expéditeur</label><select disabled><option>${E(src.nom)}</option></select></div><div><label>Magasin de réception (site)</label><select id="dtD"><option value="">— Choisir —</option>${dests.map(m => `<option value="${m.id}" ${d?.dest_id == m.id ? "selected" : ""}>${E(m.nom)}</option>`).join("")}</select></div></div>
-<div class="fc"><div><label>Mois couvert</label><input id="dtM" value="${E(d?.mois || moisD)}"></div><div><label>Effectif servi</label><input id="dtE" type="number" min="0" value="${E(d?.effectif ?? "")}"><div class="m" id="dtEm"></div></div></div>
-<label>Expression de besoin liée (facultatif)</label><select id="dtB"><option value="">— Aucune —</option>${BL.filter(b => ["approuve", "demande"].includes(b.statut) || b.id == d?.besoin_id).map(b => `<option value="${b.id}" ${b.id == d?.besoin_id ? "selected" : ""}>${fd(String(b.created_at).slice(0, 10))} · ${E(b.magasins?.nom || "")} · ${E(b.articles?.nom || b.article_libre)} × ${b.quantite}</option>`).join("")}</select>
+<div class="fc"><div><div id="rxPeriod"></div><input type="hidden" id="dtM" value="${E(d?.mois || moisD)}"></div><div><label>Effectif servi</label><input id="dtE" type="number" min="0" value="${E(d?.effectif ?? "")}"><div class="m" id="dtEm"></div></div></div>
+<label>Expression de besoin liée (facultatif)</label><select id="dtB"><option value="">Sans expression de besoin</option>${BL.filter(b => ["approuve","servi"].includes(b.statut) || b.id == d?.besoin_id).map(b => `<option value="${b.id}" ${b.id == d?.besoin_id ? "selected" : ""}>${E(b.groupe||"EB-"+b.id)} · ${fd(String(b.created_at).slice(0, 10))} · ${E(b.magasins?.nom || "")} · ${E(b.articles?.nom || b.article_libre)} × ${b.quantite}</option>`).join("")}</select>
 <div class="svt" style="margin-top:8px">2 · Articles</div>
-${AR.length ? `<div id="dtL">${cats.map(c => { const A = AR.filter(a => (a.categorie || "Autre") == c); return A.length ? `<div class="m" style="font-weight:800;margin-top:8px">${E(c)}</div>` + A.map(a => `<div class="dtr" data-a="${a.id}" style="border-bottom:1px solid var(--b);padding:6px 0"><div><b>${E(a.nom)}</b> <span class="m">${E(a.unite)}</span><div class="m">Stock Ville <b>${dotStock(src.id, a.id)}</b> · quota <b class="dq">—</b></div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px"><div><label style="margin:0 0 2px;font-size:12px">Demandé</label>${stpH("dd", ln[a.id]?.dem || "")}</div><div><label style="margin:0 0 2px;font-size:12px">Accordé</label>${stpH("da", ln[a.id]?.acc || "")}</div></div></div>`).join("") : ""; }).join("")}</div>` : `<div class="al">Le catalogue est vide : ajoutez d’abord les articles (bouton « + Article »).</div>`}
+${AR.length ? `<div id="dtL">${cats.map(c => { const A = AR.filter(a => (a.categorie || "Autre") == c); return A.length ? `<div class="m" style="font-weight:800;margin-top:8px">${E(c)}</div>` + A.map(a => `<div class="dtr" data-a="${a.id}" style="border-bottom:1px solid var(--b);padding:6px 0"><div><b>${E(a.nom)}</b> <span class="m">${E(a.unite)}</span>${rxDetail(a,ln[a.id]?.detail)}<div class="m">Stock Ville <b>${dotStock(src.id, a.id)}</b> · quota <b class="dq">—</b></div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px"><div><label style="margin:0 0 2px;font-size:12px">Demandé</label>${stpH("dd", ln[a.id]?.dem || "")}</div><div><label style="margin:0 0 2px;font-size:12px">Accordé</label>${stpH("da", ln[a.id]?.acc || "")}</div></div></div>`).join("") : ""; }).join("")}</div>` : `<div class="al">Le catalogue est vide : ajoutez d’abord les articles (bouton « + Article »).</div>`}
 <div class="m">Laissez vide les articles non concernés. Accordé &lt; demandé → motif obligatoire · accordé &gt; stock Ville → refusé · accordé &gt; quota ou nature « Urgence » → validation par l’approvisionnement ou la direction.</div>
 <label>Motif de l’écart demandé / accordé</label><input id="dtX" value="${E(d?.motif_ecart || "")}">
 <div class="row" style="justify-content:flex-end;gap:6px;margin-top:8px"><button type="button" class="btn" id="dtBr">Enregistrer le brouillon</button><button type="button" class="btn p" id="dtOk">Soumettre</button></div>`);
@@ -4158,58 +4163,75 @@ ${AR.length ? `<div id="dtL">${cats.map(c => { const A = AR.filter(a => (a.categ
   $("#dtD").onchange = majQ; majQ();
   document.querySelectorAll("#dtL .dd").forEach(i => i.oninput = () => { const a = i.closest(".dtr").querySelector(".da"); if (!a.dataset.t) a.value = i.value; });
   document.querySelectorAll("#dtL .da").forEach(i => i.oninput = () => i.dataset.t = 1);
+  rxPrep(d,fromEB);
   const go = async soum => { const P = { jour: $("#dtJ").value, nature: $("#dtN").value, source_id: src.id, dest_id: +$("#dtD").value, mois: $("#dtM").value.trim(), effectif: $("#dtE").value, besoin_id: $("#dtB").value, motif_ecart: $("#dtX").value,
-      lignes: [...document.querySelectorAll("#dtL .dtr")].map(r => ({ a: +r.dataset.a, dem: +r.querySelector(".dd").value || 0, acc: +r.querySelector(".da").value || 0 })).filter(l => l.dem || l.acc) };
+      lignes: [...document.querySelectorAll("#dtL .dtr")].map(r => ({ a: +r.dataset.a, detail:r.querySelector(".rxMemo")?.value||"",dem: +r.querySelector(".dd").value || 0, acc: +r.querySelector(".da").value || 0 })).filter(l => l.dem || l.acc) };
     if (!P.dest_id) return toast("Choisissez le magasin du site destinataire");
-    const { data, error } = await sb.rpc("dotation_enregistrer", { p_id: d?.id || null, p: P, p_soumettre: soum }); if (error) return toast("Refusé : " + error.message);
+    if(!$("#rxPeriod").hidden){
+      P.du=$("#rxPeriod .rxStart").value;P.au=$("#rxPeriod .rxEnd").value;
+      if(!P.du||!P.au||P.du>P.au)return toast("Vérifiez la période de dotation.");
+      P.mois=rxDate(P.du)+" – "+rxDate(P.au)
+    }else P.mois="";
+    try{await rxSaveDetails(P.lignes)}catch(e){return toast(e.message)}
+    $("#dtBr").disabled=$("#dtOk").disabled=true;
+    const { data, error } = await sb.rpc("dotation_enregistrer", { p_id: d?.id || null, p: P, p_soumettre: soum }); if (error){$("#dtBr").disabled=$("#dtOk").disabled=false;return toast("Refusé : " + error.message);
+    }
     mdClose(); await dotLoad(); const x = DOT.find(y => y.id == data); toast(!soum ? "Brouillon enregistré" : x?.statut == "a_valider" ? "Soumis : validation demandée (quota dépassé ou urgence)" : "Bon validé : prêt pour l’expédition"); draw(); };
   $("#dtBr").onclick = () => go(false); $("#dtOk").onclick = () => go(true);
 }
 function dotSig(t, png, nom, le) { return `<div style="border:1px dashed var(--b);border-radius:10px;padding:8px;min-width:150px;flex:1"><b>${t}</b>${png ? `<div><img src="${png}" style="max-height:60px;max-width:100%"></div>` : `<div class="m">—</div>`}<div class="m">${E(nom || "")}${le ? " · " + E(String(le).slice(0, 16).replace("T", " ")) : ""}</div></div>`; }
 function dotLignes(d, rec) {
-  return (d.lignes || []).map(l => { const a = dotArt(l.a) || {}; return `<div style="display:grid;grid-template-columns:1fr ${rec ? "90px" : "auto"};gap:8px;align-items:center;border-bottom:1px solid var(--b);padding:6px 0"><div><b>${E(a.nom || "#" + l.a)}</b> <span class="m">${E(a.unite || "")}</span><div class="m">Demandé ${l.dem} · accordé <b>${l.acc}</b></div></div><div>${rec ? `<label style="margin:0">Reçu</label><input class="dr" data-a="${l.a}" type="number" min="0" value="${l.acc}">` : l.rec != null ? `<span class="m">Reçu</span> <b ${l.rec != l.acc ? 'style="color:var(--red)"' : ""}>${l.rec}</b>` : ""}</div></div>`; }).join("");
+  return (d.lignes || []).map(l => { const a = {nom:rxName(l),unite:rxUnit(l)}; return `<div style="display:grid;grid-template-columns:1fr ${rec ? "90px" : "auto"};gap:8px;align-items:center;border-bottom:1px solid var(--b);padding:6px 0"><div><b>${E(a.nom || "#" + l.a)}</b> <span class="m">${E(a.unite || "")}</span>${l.detail?`<div class="m">${E(l.detail)}</div>`:""}<div class="m">Demandé ${l.dem} · accordé <b>${l.acc}</b></div></div><div>${rec ? `<label style="margin:0">Reçu</label><input class="dr" data-a="${l.a}" type="number" min="0" value="${l.acc}">` : l.rec != null ? `<span class="m">Reçu</span> <b ${l.rec != l.acc ? 'style="color:var(--red)"' : ""}>${l.rec}</b>` : ""}</div></div>`; }).join("");
 }
 async function dotVoir(id) {
-  await dotLoad(); const d = DOT.find(x => x.id == id); if (!d) return toast("Bon introuvable");
+  await magBase(); const {data:d,error:rxErr}=await sb.from("dotations").select("*").eq("id",id).maybeSingle(); if(rxErr)return toast(rxErr.message); if (!d) return toast("Bon introuvable");
   const dest = dotMag(d.dest_id), st = DOT_ST[d.statut] || [d.statut, ""], ET = ["Préparation", "Validation", "Expédition", "Réception", "Clôture"], k = { brouillon: 0, refuse: 0, a_valider: 1, valide: 2, en_transit: 3, recu: 5, recu_ecart: 5 }[d.statut];
-  const canV = d.statut == "a_valider" && DOT_VAL.includes(ME.role) && (d.cree_par != UID || ME.role == "direction"), canE = d.statut == "valide" && DOT_PREP.includes(ME.role), canR = d.statut == "en_transit" && DOT_REC.includes(ME.role), canM = ["brouillon", "refuse"].includes(d.statut) && DOT_PREP.includes(ME.role);
+  const canV = d.statut == "a_valider" && DOT_VAL.includes(ME.role) && (d.cree_par != UID || ME.role == "direction"), canE = d.statut == "valide" && DOT_PREP.includes(ME.role), canR = d.statut == "en_transit" && rxSign(), canM = ["brouillon", "refuse"].includes(d.statut) && DOT_PREP.includes(ME.role);
   const pad = (id, t) => `<label>${t}</label><canvas id="${id}" style="width:100%;height:140px;background:#fff;border:1px dashed var(--p);border-radius:12px"></canvas><div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="${id}c">Effacer</button></div>`;
-  mdOpen(`<div class="row"><h2>📦 ${E(d.numero)}</h2><button type="button" class="btn" id="no">✕</button></div>
+  mdOpen(`<div class="row"><h2>${d.expedie_le?"Bon de réception":"Bon de dotation"} · ${E(d.numero)}</h2><button type="button" class="btn" id="no">✕</button></div>
 <div class="row" style="justify-content:flex-start;gap:4px;flex-wrap:wrap">${ET.map((t, i) => `<span class="bd ${i < k ? "ok" : i == k ? "info" : ""}" style="${i > k ? "opacity:.5" : ""}">${i + 1}. ${t}</span>`).join("")}</div>
+${rxTrail(d)}
 <div class="m" style="margin-top:6px"><span class="bd ${st[1]}">${st[0]}</span> · ${E(d.nature)} · ${fd(d.jour)} · préparé par ${E(d.cree_nom || "")}</div>
-<div class="fc" style="margin-top:6px"><div><b>De :</b> ${E(dotMag(d.source_id)?.nom || "")}</div><div><b>Vers :</b> ${E(dest?.nom || "")}</div></div>
-<div class="fc"><div><b>Mois :</b> ${E(d.mois || "—")}</div><div><b>Effectif servi :</b> ${d.effectif ?? "—"}</div></div>
+<div class="fc" style="margin-top:6px"><div><b>De :</b> ${E(dotMag(d.source_id)?.nom || "Magasin central (Ville)")}</div><div><b>Vers :</b> ${E(dest?.nom || "")}</div></div>
+<div class="fc"><div><b>Période :</b> ${E(d.mois || "—")}</div><div><b>Effectif servi :</b> ${d.effectif ?? "—"}</div></div>
 ${d.motif_ecart ? `<div class="m"><b>Motif de l’écart :</b> ${E(d.motif_ecart)}</div>` : ""}${d.commentaire ? `<div class="m"><b>Commentaire de validation :</b> ${E(d.commentaire)}</div>` : ""}
-<div class="svt" style="margin-top:8px">Articles</div>${dotLignes(d, canR)}
+<div class="svt" style="margin-top:8px">Articles</div>${canR?d.lignes.map(l=>rxParts(d,l)).join(""):d.recu_le?rxRecap(d):dotLignes(d,false)}
 ${d.expedie_le ? `<div class="m" style="margin-top:6px"><b>Expédié le</b> ${E(String(d.expedie_le).slice(0, 16).replace("T", " "))}${d.vehicule ? " · véhicule " + E(d.vehicule) : ""}${d.chauffeur ? " · " + E(d.chauffeur) : ""}</div>` : ""}
 ${d.recu_le ? `<div class="m"><b>Reçu le</b> ${E(String(d.recu_le).slice(0, 16).replace("T", " "))} · ${E(d.etat || "")}${d.observations ? " · « " + E(d.observations) + " »" : ""}${d.photo ? ` · <span class="lk" id="dtPh">voir la photo</span>` : ""}</div>` : ""}
 ${d.remis_sig || d.valide_sig || d.recu_sig ? `<div class="row" style="gap:6px;margin-top:6px;align-items:stretch">${d.remis_sig ? dotSig("Remis par", d.remis_sig, d.remis_nom, d.expedie_le) : ""}${d.valide_sig ? dotSig("Validé par", d.valide_sig, d.valide_nom, d.valide_le) : ""}${d.recu_sig ? dotSig("Reçu par", d.recu_sig, d.recu_nom, d.recu_le) : ""}</div>` : ""}
 ${canV ? `<div class="svt" style="margin-top:8px">Validation</div><label>Commentaire (obligatoire en cas de refus)</label><input id="dvC">${pad("dvS", "Votre signature")}<div class="row" style="justify-content:flex-end;gap:6px"><button type="button" class="btn d" id="dvKo">Refuser</button><button type="button" class="btn p" id="dvOk">Valider</button></div>` : ""}
 ${canE ? `<div class="svt" style="margin-top:8px">3 · Expédition</div><div class="fc"><div><label>Date et heure de sortie</label><input id="deL" type="datetime-local" value="${nowL()}"></div><div><label>Véhicule</label><input id="deV" placeholder="Immatriculation"></div></div><label>Chauffeur / convoyeur</label><input id="deC" placeholder="Nom, matricule…">${pad("deS", "Signature du magasinier (remis par)")}<div class="m">À l’expédition, les quantités accordées sortent du stock Ville et le site est prévenu.</div><div class="row" style="justify-content:flex-end"><button type="button" class="btn p" id="deOk">Expédier</button></div>` : ""}
-${canR ? `<div class="svt" style="margin-top:8px">4 · Réception sur le site</div><div class="m">Corrigez la quantité « Reçu » des articles ci-dessus si elle diffère.</div><div class="fc"><div><label>Reçu le</label><input id="drL" type="datetime-local" value="${nowL()}"></div><div><label>Reçu par</label><input id="drN" value="${E(ME.nom || "")}"></div></div><label>État à l’arrivée</label><select id="drE"><option>Conforme</option><option>Écart de quantité</option><option>Articles endommagés</option></select><label>Observations / réserves</label><textarea id="drO" rows="2"></textarea><label>Photo du bon signé ou des colis</label><input id="drP" type="file" accept="image/*,application/pdf">${pad("drS", "Signature du réceptionnaire")}<div class="m">À la réception, les quantités reçues entrent au stock de « ${E(dest?.nom || "")} » ; tout écart est signalé à l’approvisionnement.</div><div class="row" style="justify-content:flex-end"><button type="button" class="btn p" id="drOk">Confirmer la réception</button></div>` : ""}
+${canR ? `<div class="svt" style="margin-top:8px">4 · Réception sur le site</div><div class="m">Corrigez la quantité « Reçu » des articles ci-dessus si elle diffère.</div><div class="fc"><div><label>Reçu le</label><input id="drL" type="datetime-local" value="${nowL()}"></div><div><label>Reçu par</label><input id="drN" readonly value="${E(ME.nom || "")}"></div></div><label>État à l’arrivée</label><select id="drE"><option>Conforme</option><option>Écart de quantité</option><option>Articles endommagés</option></select><label>Observations / réserves</label><textarea id="drO" rows="2"></textarea><label>Photo du bon signé ou des colis</label><input id="drP" type="file" accept="image/*,application/pdf">${pad("drS", "Signature du réceptionnaire")}<div class="m">Seules les parts affectées aux magasins entrent en stock. Les dotations et utilisations directes restent tracées sur le bon. L’expéditeur recevra un accusé de réception.</div><div class="row" style="justify-content:flex-end"><button type="button" class="btn p" id="drOk">Signer et clôturer</button></div>` : ""}
 <div class="row" style="justify-content:flex-end;gap:6px;margin-top:8px">${canM ? `<button type="button" class="btn" id="dtMod">Modifier / soumettre</button>` : ""}<button type="button" class="btn" id="dtPr">🖨 Imprimer le bon</button></div>`);
   $("#no").onclick = mdClose;
+  const rxForm=canR?rxBind(d):null;
   if ($("#dtPh")) $("#dtPh").onclick = async () => { const { data } = await sb.storage.from("commandes-pj").createSignedUrl(d.photo, 3600); if (data) window.open(data.signedUrl, "_blank"); else toast("Photo non accessible"); };
   if ($("#dtMod")) $("#dtMod").onclick = () => dotForm(d);
   $("#dtPr").onclick = () => dotImprimer(d);
   const P = {}; ["dvS", "deS", "drS"].forEach(i => { if ($("#" + i)) { P[i] = sigPad($("#" + i)); $("#" + i + "c").onclick = () => P[i].clear(); } });
   const fin = async (msg) => { mdClose(); await dotLoad(); toast(msg); draw(); };
   if (canV) { const v = async ok => { if (!P.dvS.used()) return toast("Signez dans le cadre"); const { error } = await sb.rpc("dotation_valider", { p_id: d.id, p_ok: ok, p_comm: $("#dvC").value, p_sig: P.dvS.png() }); if (error) return toast("Refusé : " + error.message); fin(ok ? "Bon validé" : "Bon refusé"); }; $("#dvOk").onclick = () => v(true); $("#dvKo").onclick = () => v(false); }
-  if (canE) $("#deOk").onclick = async () => { if (!P.deS.used()) return toast("Signature du magasinier obligatoire"); const b = $("#deOk"); b.disabled = true;
+  if (canE) $("#deOk").onclick = async () => { if(!$("#deL").value)return toast("Date d’expédition requise.");if (!P.deS.used()) return toast("Signature du magasinier obligatoire"); const b = $("#deOk"); b.disabled = true;
     const { error } = await sb.rpc("dotation_expedier", { p_id: d.id, p_le: new Date($("#deL").value + "Z").toISOString(), p_vehicule: $("#deV").value, p_chauffeur: $("#deC").value, p_sig: P.deS.png() }); if (error) { b.disabled = false; return toast("Refusé : " + error.message); } fin("Expédié : sortie du stock Ville enregistrée"); };
-  if (canR) $("#drOk").onclick = async () => { if (!P.drS.used()) return toast("Signature du réceptionnaire obligatoire"); if (!$("#drN").value.trim()) return toast("Nom du réceptionnaire obligatoire"); const b = $("#drOk"); b.disabled = true; b.textContent = "Envoi…";
-    let ph = null; const f = $("#drP").files[0]; if (f) { ph = `dotations/${d.numero}-${Date.now()}.${(f.name.split(".").pop() || "jpg").toLowerCase()}`; const up = await sb.storage.from("commandes-pj").upload(ph, f, { contentType: f.type || undefined }); if (up.error) { b.disabled = false; b.textContent = "Confirmer la réception"; return toast("Envoi de la photo impossible : " + up.error.message); } }
-    const rec = Object.fromEntries([...document.querySelectorAll(".dr")].map(i => [i.dataset.a, +i.value || 0]));
+  if (canR) $("#drOk").onclick = async () => { if (!P.drS.used()) return toast("Signature du réceptionnaire obligatoire"); if (!$("#drN").value.trim()) return toast("Nom du réceptionnaire obligatoire"); if(!$("#drL").value)return toast("Date de réception requise.");
+    let rec;
+    try{rec=rxForm.read()}catch(e){return toast(e.message)}
+    const recap=d.lignes.map(l=>rxName(l)+" · "+rec[l.a].recu+" / "+l.acc+" "+rxUnit(l)+"\n"+rec[l.a].parts.filter(p=>p.q>0).map(p=>"  "+rxPart(p)+" · "+nf(p.q)).join("\n")).join("\n");
+    if(!confirm("Signer et clôturer le bon "+d.numero+" ?\n\n"+recap+"\n\nLes entrées seront enregistrées une seule fois."))return;
+    const b = $("#drOk"); b.disabled = true; b.textContent = "Envoi…";
+    let ph = null; const f = $("#drP").files[0]; if (f) { ph = `dotations/${d.numero}-${Date.now()}.${(f.name.split(".").pop() || "jpg").toLowerCase()}`; const up = await sb.storage.from("commandes-pj").upload(ph, f, { contentType: f.type || undefined }); if (up.error) { b.disabled = false; b.textContent = "Signer et clôturer"; return toast("Envoi de la photo impossible : " + up.error.message); } }
+    
     const { data, error } = await sb.rpc("dotation_recevoir", { p_id: d.id, p_recus: rec, p_le: new Date($("#drL").value + "Z").toISOString(), p_nom: $("#drN").value, p_etat: $("#drE").value, p_obs: $("#drO").value, p_photo: ph, p_sig: P.drS.png() });
-    if (error) { b.disabled = false; b.textContent = "Confirmer la réception"; return toast("Refusé : " + error.message); } fin(data == "recu" ? "Réception conforme : bon clôturé" : "Réception enregistrée avec écart : l’approvisionnement est prévenu"); };
+    if (error) { b.disabled = false; b.textContent = "Signer et clôturer"; return toast("Refusé : " + error.message); } rxForm.clear();try{await rxSaveDetails(Object.entries(rec).map(([a,v])=>({a,detail:v.detail})))}catch(e){toast("Détail non mémorisé · "+e.message)} fin(data == "recu" ? "Réception conforme : bon clôturé" : "Réception enregistrée avec écart : l’approvisionnement est prévenu"); };
 }
 function dotImprimer(d) {
   const dest = dotMag(d.dest_id)?.nom || "", w = window.open("", "_blank"); if (!w) return toast("Autorisez les fenêtres pour imprimer");
   const sg = (t, p, n, l) => `<td style="width:33%;vertical-align:top"><b>${t}</b><br>${p ? `<img src="${p}" style="max-height:70px">` : "<br><br><br>"}<br><small>${E(n || "")}${l ? " · " + E(String(l).slice(0, 16).replace("T", " ")) : ""}</small></td>`;
   w.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Bon de dotation - ${E(dest.replace(/^Magasin – /, ""))} - ${E(d.numero)}</title><style>body{font:13px system-ui,sans-serif;color:#13294F;margin:24px}h1{font-size:18px;margin:0}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #CBDAF0;padding:5px 7px;text-align:left}.r{text-align:right}</style></head><body>
-<h1>Bon de dotation ${E(d.numero)}</h1><div>${E(d.nature)} · préparé le ${fd(d.jour)} par ${E(d.cree_nom || "")}</div>
+<h1>${d.recu_le?"Bon de réception":"Bon de dotation"} ${E(d.numero)}</h1><div>${E(d.nature)} · préparé le ${fd(d.jour)} par ${E(d.cree_nom || "")}</div>
 <table><tr><th>Expéditeur</th><td>${E(dotMag(d.source_id)?.nom || "")}</td><th>Destinataire</th><td>${E(dest)}</td></tr><tr><th>Mois couvert</th><td>${E(d.mois || "—")}</td><th>Effectif servi</th><td>${d.effectif ?? "—"}</td></tr></table>
-<table><tr><th>Article</th><th>Unité</th><th class="r">Demandé</th><th class="r">Accordé</th><th class="r">Reçu</th></tr>${(d.lignes || []).map(l => { const a = dotArt(l.a) || {}; return `<tr><td>${E(a.nom || "")}</td><td>${E(a.unite || "")}</td><td class="r">${l.dem}</td><td class="r">${l.acc}</td><td class="r">${l.rec ?? ""}</td></tr>`; }).join("")}</table>
+<table><tr><th>Article</th><th>Unité</th><th class="r">Demandé</th><th class="r">Accordé</th><th class="r">Reçu</th></tr>${(d.lignes || []).map(l => { const a = dotArt(l.a) || {}; return `<tr><td>${E(rxName(l))}</td><td>${E(rxUnit(l))}</td><td class="r">${l.dem}</td><td class="r">${l.acc}</td><td class="r">${l.rec ?? ""}</td></tr>`; }).join("")}</table>
+${d.recu_le?`<h3>Répartition de la réception</h3>${rxRecap(d)}`:""}
 ${d.motif_ecart ? `<p><b>Motif de l’écart :</b> ${E(d.motif_ecart)}</p>` : ""}${d.expedie_le ? `<p><b>Expédition :</b> ${E(String(d.expedie_le).slice(0, 16).replace("T", " "))}${d.vehicule ? " · véhicule " + E(d.vehicule) : ""}${d.chauffeur ? " · " + E(d.chauffeur) : ""}</p>` : ""}${d.recu_le ? `<p><b>Réception :</b> ${E(d.etat || "")}${d.observations ? " · " + E(d.observations) : ""}</p>` : ""}
 <table><tr>${sg("Remis par", d.remis_sig, d.remis_nom, d.expedie_le)}${sg("Validé par", d.valide_sig, d.valide_nom, d.valide_le)}${sg("Reçu par", d.recu_sig, d.recu_nom, d.recu_le)}</tr></table><script>onload=()=>print()<\/script></body></html>`); w.document.close();
 }
@@ -4228,37 +4250,38 @@ const BILW = ["direction", "responsable_ops", "coordinateur_ops", "approvisionne
 const MV_CFG = {
   central: { entree: { nat: ["Réception fournisseur (achat)", "Retour d’un site", "Autre entrée"], tiers: "Fournisseur / provenance" } },
   1: { entree: { nat: ["Retour (articles non utilisés)", "Réception hors bon de dotation", "Autre entrée"], tiers: "Provenance" },
-       sortie: { dest: ["Magasin intérieur (côté piste)", "Terminal", "Bâtiment administratif et annexe", "Fret", "Mosquée", "Pavillon présidentiel", "ASECNA"], nat: ["Usage direct (rupture au magasin intérieur)", "Dotation du sous-site", "Grand ménage", "Ponctuel"] } },
+       sortie: { dest: ["Magasin intérieur (côté piste)", "Terminal", "Bâtiment administratif et annexe", "Fret", "Mosquée", "Pavillon présidentiel", "ASECNA"], nat: ["Usage direct (rupture au magasin intérieur)", "Dotation périodique", "Grand ménage", "Ponctuel"] } },
   2: { entree: { nat: ["Retour (articles non utilisés)", "Autre entrée"], tiers: "Provenance" },
-       sortie: { dest: ["Terminal", "Fret", "Bâtiment administratif et annexe", "Pavillon présidentiel"], nat: ["Régulier (quotidien)", "Augmentation", "Grand ménage", "Ponctuel"] } },
+       sortie: { dest: ["Terminal", "Fret", "Bâtiment administratif et annexe", "Pavillon présidentiel","Mosquée","ASECNA"], nat: ["Régulier (quotidien)", "Augmentation","Dotation périodique", "Grand ménage", "Ponctuel"] } },
   site: { sortie: { dest: ["Consommation du site"], nat: ["Régulier", "Ponctuel"] } } };
 const artOpts = (sel, mid) => [...new Set([...DOT_CAT, ...AR.map(a => a.categorie || "Autre")])].map(c => { const A = AR.filter(a => (a.categorie || "Autre") == c); return A.length ? `<optgroup label="${E(c)}">${A.map(a => `<option value="${a.id}" ${a.id == sel ? "selected" : ""}>${E(a.nom)} (${E(a.unite)})</option>`).join("")}</optgroup>` : ""; }).join("");
 /* nouvel article (machines, outils, accessoires…) ajouté depuis un formulaire */
-function artNouveau(ok) {
-  const box = document.createElement("div"); box.className = "card"; box.style.cssText = "margin:8px 0;border-left:4px solid var(--p)";
-  box.innerHTML = `<b>➕ Article ajouté (absent de la liste)</b><div class="m">Il rejoint le catalogue et sera proposé ensuite dans les listes.</div><label>Désignation</label><input class="anN" placeholder="Ex. Monobrosse, aspirateur eau et poussière, raclette 60 cm…"><div class="fc"><div><label>Catégorie</label><select class="anC">${[...new Set([...DOT_CAT, ...AR.map(a => a.categorie).filter(Boolean)])].map(c => `<option>${E(c)}</option>`).join("")}</select></div><div><label>Unité</label><input class="anU" value="Unité" list="anUL"><datalist id="anUL">${["Unité", "Litre", "Kg", "Bouteille", "Bidon", "Paquet", "Carton", "Colis", "Boîte", "Sac", "Rouleau", "Paire"].map(u => `<option>${u}</option>`).join("")}</datalist></div></div><div class="row" style="justify-content:flex-end;gap:6px"><button type="button" class="btn anX">Annuler</button><button type="button" class="btn p anO">Ajouter au catalogue</button></div>`;
-  box.querySelector(".anX").onclick = () => box.remove();
-  box.querySelector(".anO").onclick = async () => { const n = box.querySelector(".anN").value.trim(), c = box.querySelector(".anC").value, u = box.querySelector(".anU").value.trim(); if (!n) return toast("Saisissez la désignation");
-    const { data, error } = await sb.rpc("article_ajouter", { p_nom: n, p_unite: u, p_categorie: c }); if (error) return toast("Refusé : " + error.message);
-    if (!AR.some(a => a.id == data)) AR.push({ id: data, nom: n, unite: u || "Unité", categorie: c, actif: true }); AR.sort((x, y) => x.nom.localeCompare(y.nom)); box.remove(); toast("Article ajouté au catalogue"); ok(data); };
-  return box;
-}
+function artNouveau(ok){return rxNewArticle(ok)}
+
+
+
+
+
+
+
+
 async function mvSaisir(mid, sens) {
   const M = MG.find(x => x.id == mid) || {}, C = (M.central ? MV_CFG.central : MV_CFG[mid] || MV_CFG.site)[sens]; if (!C) return toast("Mouvement non prévu pour ce magasin");
   const { data: st } = await sb.from("stock_actuel").select("article_id,stock").eq("magasin_id", mid), SK = Object.fromEntries((st || []).map(x => [x.article_id, +x.stock]));
   const ttl = sens == "entree" ? (M.central ? "Entrée au magasin central" : "Entrée / retour") : mid == 2 ? "Sortie quotidienne" : "Sortie / distribution";
   /* magasins de l'aéroport : Entrée (alimentation, provenance par défaut) ou Retour d'une sortie précise */
-  const AINE = sens == "entree" && (mid == 1 || mid == 2), PROV = mid == 1 ? ["Magasin central (Ville)", "Fournisseur (livraison directe)", "Autre provenance"] : ["Magasin extérieur (réserve)", "Magasin central (Ville)", "Autre provenance"];
+  const AINE = sens == "entree" && (mid == 1 || mid == 2), PROV = mid == 1 ? ["Fournisseur (livraison directe)", "Autre provenance"] : ["Magasin extérieur (réserve)", "Autre provenance"];
   let SOG = [], MODE = "e";
-  if (AINE) { const { data } = await sb.from("mouvements_stock").select("id,article_id,quantite,jour,destination,nature,saisi_nom,created_at").eq("magasin_id", mid).eq("type", "sortie").gte("jour", ymd(Date.now() - 30 * 864e5)).order("created_at", { ascending: false }).limit(400);
-    const G = {}; (data || []).forEach(x => { const k = x.jour + "|" + (x.destination || "") + "|" + String(x.created_at).slice(0, 16) + "|" + (x.saisi_nom || ""); (G[k] = G[k] || { k, jour: x.jour, dest: x.destination || "", nat: x.nature || "", nom: x.saisi_nom || "", le: x.created_at, L: [] }).L.push(x); }); SOG = Object.values(G); }
+  if (AINE) { const { data } = await sb.from("mouvements_stock").select("id,magasin_id,article_id,quantite,jour,destination,nature,saisi_nom,created_at").in("magasin_id",[1,2]).eq("type", "sortie").gte("jour", ymd(Date.now() - 30 * 864e5)).order("created_at", { ascending: false }).limit(400);
+    const G = {}; (data || []).filter(x=>!["Ajustement bilan","Ravitaillement du magasin intérieur"].includes(x.nature)).forEach(x => { const k = x.magasin_id+"|"+x.jour + "|" + (x.destination || "") + "|" + String(x.created_at).slice(0, 16) + "|" + (x.saisi_nom || ""); (G[k] = G[k] || { k, jour: x.jour, dest: (x.magasin_id===1?"Extérieur · ":"Intérieur · ")+(x.destination||""), nat: x.nature || "", nom: x.saisi_nom || "", le: x.created_at, L: [] }).L.push(x); }); SOG = Object.values(G); }
   mdOpen(`<div class="row"><h2>${sens == "entree" ? "📥" : "📤"} ${ttl}</h2><button type="button" class="btn" id="no">✕</button></div><div class="m">${E(M.nom || "")}</div>
-${AINE ? `<div class="sec2" style="margin-top:4px"><button type="button" class="btn p" data-mo="e">📥 Entrée (alimentation)</button><button type="button" class="btn" data-mo="r">↩️ Retour d’une sortie</button></div>
+${AINE ? `<button type="button" class="btn w" data-a="rxOpen">📥 Envoi de Ville · Ouvrir les bons de réception</button><div class="sec2" style="margin-top:4px"><button type="button" class="btn p" data-mo="e">📥 Entrée (alimentation)</button><button type="button" class="btn" data-mo="r">↩️ Retour de matériel</button></div>
 <div class="fc"><div><label>Date</label><input id="mvJ" type="date" value="${today()}"></div><div id="mvPw"><label>Provenance</label><select id="mvP">${PROV.map(x => `<option>${E(x)}</option>`).join("")}</select></div></div>
 <div id="mvTw" hidden><label>Précisez la provenance</label><input id="mvT"></div>
 <div id="mvRw" hidden><label>Sortie concernée (30 derniers jours)</label><select id="mvSo"><option value="">— choisir la sortie —</option>${SOG.map((g, i) => `<option value="${i}">${fd(g.jour)} · ${E(g.dest || g.nat)} · ${g.L.length} article(s)${g.nom ? " · " + E(g.nom) : ""}</option>`).join("")}</select>${SOG.length ? "" : '<div class="m">Aucune sortie enregistrée sur les 30 derniers jours.</div>'}</div>
 <div id="mvRfw"><label>N° bon de livraison / référence</label><input id="mvR"></div><div class="m" id="mvInf"></div>` : `<div class="fc"><div><label>Date</label><input id="mvJ" type="date" value="${today()}"></div><div><label>Nature</label><select id="mvN">${C.nat.map(x => `<option>${E(x)}</option>`).join("")}</select></div></div>
 ${C.dest ? `<label>Destination</label><select id="mvD">${C.dest.map(x => `<option>${E(x)}</option>`).join("")}</select><div class="m" id="mvDm"></div>` : `<div class="fc"><div><label>${E(C.tiers)}</label><input id="mvT"></div><div><label>N° bon de livraison / référence</label><input id="mvR"></div></div>`}`}
+${C.dest?`<div id="rxMvPeriod" hidden></div><label id="rxAug" hidden>Distribution d’origine<select id="rxOrig"></select></label>`:""}
 <div class="svt" style="margin-top:8px">Articles et quantités</div><div class="stl stlh"><span>Article</span><span>Quantité</span><span>Unité</span></div><div id="mvL"></div><div id="mvNa"></div>
 <div class="row" style="justify-content:flex-start;gap:6px;margin-top:6px"><button type="button" class="btn" id="mvAdd" style="border-style:dashed">＋ Article</button><button type="button" class="btn w" id="mvNew">➕ Article ajouté (absent de la liste)</button></div>
 <label>Observation</label><input id="mvO">
@@ -4266,25 +4289,31 @@ ${C.dest ? `<label>Destination</label><select id="mvD">${C.dest.map(x => `<optio
   $("#no").onclick = $("#no2").onclick = mdClose;
   const uOpts = id => { const a = AR.find(x => x.id == id) || {}, us = uM(mid, id, a.unite), cc = condCont(cM(mid, id, a.conditionnement), us), F = { [us]: 1 }; if (cc) F[cc.u] = cc.f; return { L: Object.keys(F).filter(Boolean), F, us }; };
   const ligne = (a = "") => { const d = document.createElement("div"); d.className = "mvr stl"; d.dataset.stl = 1;
-    d.innerHTML = `<div class="ds"><select class="mvA" style="padding:8px 4px;font-size:14px"><option value="">— Article —</option>${artOpts(a)}</select><div class="m mvS"></div><button type="button" class="xl mvX">✕ retirer</button></div>${stpH("mvQ", "")}<div class="mvU">${unH("mvUu", [], "")}</div>`;
+    d.innerHTML = `<div class="ds"><select class="mvA" style="padding:8px 4px;font-size:14px"><option value="">— Article —</option>${artOpts(a)}</select><div class="rxSlot"></div><div class="m mvS"></div><button type="button" class="xl mvX">✕ retirer</button></div>${stpH("mvQ", "")}<div class="mvU">${unH("mvUu", [], "")}</div>`;
     const conv = () => { const id = +d.querySelector(".mvA").value, o = uOpts(id), q = +d.querySelector(".mvQ").value || 0, f = unFact(d); let t = id && sens == "sortie" ? `stock ${qU(SK[id] ?? 0, o.us)}` : ""; if (f > 1 && q) t += (t ? " · " : "") + `= ${qU(q * f, o.us)}`; d.querySelector(".mvS").textContent = t; unMaj(d); };
-    const s = () => { const id = +d.querySelector(".mvA").value, o = uOpts(id); d.querySelector(".mvU").innerHTML = unH("mvUu", o.L, o.us, o.F); conv(); };
+    const s = () => { const id = +d.querySelector(".mvA").value, o = uOpts(id); d.querySelector(".mvU").innerHTML = unH("mvUu", o.L, o.us, o.F); d.querySelector(".rxSlot").innerHTML=id?rxDetail(dotArt(id)):"";rxUnitBind(d,dotArt(id),o.us);conv(); };
     d.querySelector(".mvA").onchange = s; d.addEventListener("input", conv); d.addEventListener("change", e => { if (e.target.matches(".mvUu")) conv(); }); d.querySelector(".mvX").onclick = () => d.remove(); $("#mvL").append(d); s(); return d; };
   ligne(); ligne();
   $("#mvAdd").onclick = () => ligne();
   if (AINE) { const inf = () => { const pv = $("#mvP").value; $("#mvTw").hidden = !(MODE == "e" && pv == "Autre provenance"); $("#mvInf").textContent = MODE == "r" ? "Retour : les articles non utilisés de la sortie choisie rentrent en stock (quantités modifiables)." : mid == 2 && /^Magasin extérieur/.test(pv) ? "Transfert : les quantités sortent du magasin extérieur et entrent au magasin intérieur." : /^Magasin central/.test(pv) ? "Alimentation depuis le magasin central (Ville)." : ""; };
     $("#mvP").onchange = inf; inf();
     document.querySelectorAll("[data-mo]").forEach(b => b.onclick = () => { MODE = b.dataset.mo; document.querySelectorAll("[data-mo]").forEach(x => x.classList.toggle("p", x === b)); $("#mvPw").hidden = MODE == "r"; $("#mvRw").hidden = MODE != "r"; $("#mvRfw").hidden = MODE == "r"; inf(); });
-    $("#mvSo").onchange = () => { const g = SOG[+$("#mvSo").value]; if (!g) return; $("#mvL").innerHTML = ""; g.L.forEach(x => { const d = ligne(x.article_id); d.querySelector(".mvQ").value = +x.quantite; d.querySelector(".mvQ").dispatchEvent(new Event("input", { bubbles: true })); }); }; }
+    $("#mvSo").onchange = () => { if(!$("#mvSo").value)return;const g = SOG[+$("#mvSo").value]; if (!g) return; $("#mvL").innerHTML = ""; g.L.forEach(x => { const d = ligne(x.article_id); d.dataset.retour=x.id;d.querySelector(".mvA").disabled=true;d.querySelector(".mvQ").value = 0; d.querySelector(".mvQ").dispatchEvent(new Event("input", { bubbles: true })); }); }; }
   $("#mvNew").onclick = () => { $("#mvNa").innerHTML = ""; $("#mvNa").append(artNouveau(id => { document.querySelectorAll(".mvA").forEach(x => { const v = x.value; x.innerHTML = `<option value="">— Article —</option>${artOpts(v)}`; }); const vide = [...document.querySelectorAll(".mvr")].find(r => !r.querySelector(".mvA").value) || ligne(); vide.querySelector(".mvA").value = id; vide.querySelector(".mvA").onchange(); vide.querySelector(".mvQ").focus(); })); };
   if ($("#mvD")) { const dm = () => { const v = $("#mvD").value; $("#mvDm").textContent = v == "Magasin intérieur (côté piste)" ? "Ravitaillement : les quantités sortent du magasin extérieur et entrent au magasin intérieur." : v == "ASECNA" ? "ASECNA : consommation comptée à part (hors site AINO)." : ""; if (mid == 1) $("#mvN").disabled = v == "Magasin intérieur (côté piste)"; }; $("#mvD").onchange = dm; dm(); }
-  $("#mvOk").onclick = async () => { const L = [...document.querySelectorAll(".mvr")].map(r => ({ a: +r.querySelector(".mvA").value, q: Math.round((+r.querySelector(".mvQ").value || 0) * unFact(r) * 1000) / 1000 })).filter(l => l.a && l.q > 0);
+  rxMvDates(mid);
+  $("#mvOk").onclick = async () => { const L = [...document.querySelectorAll(".mvr")].map(r => ({ a: +r.querySelector(".mvA").value, retour:MODE==="r"?+r.dataset.retour||null:null,detail:r.querySelector(".rxMemo")?.value||"",obs:r.querySelector(".rxMemo")?.value||"",q: Math.round((+r.querySelector(".mvQ").value || 0) * unFact(r) * 1000) / 1000 })).filter(l => l.a && l.q > 0);
     if (!L.length) return toast("Ajoutez au moins un article avec une quantité");
     let force = false;
     if (sens == "sortie") { const neg = L.filter(l => l.q > (SK[l.a] ?? 0)).map(l => { const a = AR.find(x => x.id == l.a) || {}, u = uM(mid, l.a, a.unite); return { nom: a.nom || "#" + l.a, st: qU(Math.max(0, SK[l.a] ?? 0), u), q: qU(l.q, u) }; });
       if (neg.length) { force = await mvForce(neg); if (!force) return; } }
     const dest = $("#mvD") ? $("#mvD").value : null, P = { magasin_id: mid, sens, jour: $("#mvJ").value, nature: dest == "Magasin intérieur (côté piste)" ? "Ravitaillement du magasin intérieur" : AINE ? null : $("#mvN").value, destination: dest, tiers: $("#mvT") ? $("#mvT").value : null, ref: $("#mvR") ? $("#mvR").value : null, note: $("#mvO").value, lignes: L, force };
-    if (AINE) { const pv = $("#mvP").value, g = SOG[+$("#mvSo").value];
+    if(P.nature==="Dotation périodique"){P.du=$("#rxMvPeriod .rxStart").value;P.au=$("#rxMvPeriod .rxEnd").value;if(!P.du||!P.au||P.au<P.du)return toast("Période de dotation invalide.")}
+    if(P.nature==="Augmentation"){P.ref=$("#rxOrig").value;if(!P.ref)return toast("Sélectionnez la distribution initiale.")}
+    if(MODE==="r"&&(!$("#mvSo").value||L.some(l=>!l.retour)))return toast("Choisissez la sortie d’origine et les articles rendus.");
+    if(MODE!=="r"&&document.querySelector(".mvr[data-retour]"))return toast("Rouvrez la saisie pour une entrée sans retour.");
+    try{await rxSaveDetails(L)}catch(e){return toast(e.message)}
+    if (AINE) { const pv = $("#mvP").value, g = $("#mvSo").value&&SOG[+$("#mvSo").value];
       if (MODE == "r") { if (!g) return toast("Choisissez la sortie concernée par le retour"); P.nature = "Retour d’une sortie"; P.tiers = g.dest || g.nat; P.ref = "retour de la sortie du " + fd(g.jour) + (g.dest ? " · " + g.dest : ""); }
       else { P.nature = "Alimentation (" + pv + ")"; P.tiers = pv == "Autre provenance" ? ($("#mvT").value || "Autre provenance") : pv; if (mid == 2 && /^Magasin extérieur/.test(pv)) P.transfert_de = 1; } }
     const b = $("#mvOk"); b.disabled = true; let { error } = await sb.rpc("mouvement_saisir", { p: P });
@@ -4303,12 +4332,13 @@ function mvForce(neg) { return new Promise(res => { const o = document.createEle
   o.querySelector("#mvfC").onchange = e => o.querySelector("#mvfO").disabled = !e.target.checked; o.querySelector("#mvfN").onclick = () => f(false); o.querySelector("#mvfO").onclick = () => f(true); }); }
 async function bilanForm(mid, tache) {
   const M = MG.find(x => x.id == mid) || {}; if (!AR.length) { const { data } = await sb.from("articles").select("*").eq("actif", true).order("nom"); AR = data || []; }
-  const [{ data: st }, { data: sv }] = await Promise.all([sb.from("stock_actuel").select("article_id,stock").eq("magasin_id", mid), sb.from("stock_verifs").select("article_id").eq("magasin_id", mid).eq("resolu", false)]), SK = Object.fromEntries((st || []).map(x => [x.article_id, +x.stock])), VF = new Set((sv || []).map(x => x.article_id));
+  const [{ data: st }, { data: sv }] = await Promise.all([sb.rpc("eps_instant_stock",{p_mid:+mid}), sb.from("stock_verifs").select("article_id").eq("magasin_id", mid).eq("resolu", false)]), SK = st?.stock||{}, VF = new Set((sv || []).map(x => x.article_id));
+  if(!st?.instant)return toast("Le stock de référence est indisponible. Rouvrez le bilan.");
   const cats = [...(VF.size ? ["⚠ À vérifier en priorité"] : []), ...new Set([...DOT_CAT, ...AR.map(a => a.categorie || "Autre")])], catOf = a => VF.has(a.id) ? "⚠ À vérifier en priorité" : a.categorie || "Autre";
-  const uO = a => { const us = uM(mid, a.id, a.unite), cc = condCont(cM(mid, a.id, a.conditionnement), us), F = { [us]: 1 }; if (cc) F[cc.u] = cc.f; return { L: Object.keys(F).filter(Boolean), F, us }; }, th = a => Math.max(0, SK[a.id] ?? 0);
-  const row = a => { const o = uO(a); return `<div class="bir stl st4" data-a="${a.id}" data-stl="1"><div class="ds"><b>${E(a.nom)}</b>${VF.has(a.id) ? ' <span class="bd bad">⚠ à vérifier</span>' : ""}<span class="biE"></span><div><button type="button" class="xl biOb">＋ observation</button></div><input class="biO" placeholder="Observation" style="display:none;margin-top:4px;padding:5px 8px;font-size:14px"></div><span style="text-align:center;font-weight:700;color:var(--m)" title="Stock enregistré">${th(a)}</span>${stpH("biC", th(a))}${unH("biU", o.L, o.us, o.F)}</div>`; };
+  const uO = a => { const us = uM(mid, a.id, a.unite), cc = condCont(cM(mid, a.id, a.conditionnement), us), F = { [us]: 1 }; if (cc) F[cc.u] = cc.f; return { L: Object.keys(F).filter(Boolean), F, us }; }, th = a => +(SK[a.id]??0);
+  const row = a => { const o = uO(a); return `<div class="bir stl st4" data-a="${a.id}" data-stl="1"><div class="ds"><b>${E(a.nom)}</b>${rxDetail(a)}${VF.has(a.id) ? ' <span class="bd bad">⚠ à vérifier</span>' : ""}<span class="biE"></span><div><button type="button" class="xl biOb">＋ observation</button></div><input class="biO" placeholder="Observation" style="display:none;margin-top:4px;padding:5px 8px;font-size:14px"></div><span style="text-align:center;font-weight:700;color:var(--m)" title="Stock enregistré">${th(a)}</span>${stpH("biC", th(a)<0?"":th(a))}${unH("biU", o.L, o.us, o.F)}</div>`; };
   mdOpen(`<div class="row"><h2>📋 Bilan — ${E(M.nom || "")}</h2><button type="button" class="btn" id="no">✕</button></div>
-<div class="m">« Compté » part du stock enregistré : ne touchez que les articles dont la quantité réelle est différente (− / ＋, ou touchez le chiffre pour le taper). À l’enregistrement, le compté devient le stock du magasin (l’écart est tracé comme ajustement d’inventaire).</div>
+<div class="m">Stock de référence au ${E(rxWhen(st.instant))}. « Compté » part du stock enregistré : ne touchez que les articles dont la quantité réelle est différente (− / ＋, ou touchez le chiffre pour le taper). Les quantités négatives doivent être recomptées. Les mouvements ultérieurs sont conservés.</div>
 <input id="biF" placeholder="🔎 Filtrer les articles…" style="margin-top:6px">
 <div id="biW"><div class="stl st4 stlh"><span>Article</span><span>Théo.</span><span>Compté</span><span>Unité</span></div><div id="biL">${cats.map(c => { const A = AR.filter(a => catOf(a) == c); return A.length ? `<div class="m bic" style="font-weight:800;margin-top:8px">${E(c)}</div>` + A.map(row).join("") : ""; }).join("")}</div><div id="biNa"></div></div>
 <button type="button" class="btn w" id="biNew" style="margin-top:6px">➕ Article ajouté (absent de la liste : produit, matériel, outil…)</button>
@@ -4320,10 +4350,12 @@ async function bilanForm(mid, tache) {
   $("#biW").addEventListener("input", e => { const r = e.target.closest(".bir"); if (r) ecx(r); }); $("#biW").addEventListener("change", e => { const r = e.target.closest && e.target.closest(".bir"); if (r && e.target.matches(".biU")) ecx(r); });
   $("#biW").addEventListener("click", e => { const b = e.target.closest && e.target.closest(".biOb"); if (!b) return; const i = b.closest(".ds").querySelector(".biO"); i.style.display = ""; b.style.display = "none"; i.focus(); });
   document.querySelectorAll(".bir").forEach(unMaj);
+  document.querySelectorAll(".bir").forEach(r=>{const a=dotArt(r.dataset.a);if(a)rxUnitBind(r,a,uO(a).us)});
   $("#biF").oninput = e => { const q = N(e.target.value); document.querySelectorAll(".bir").forEach(r => r.style.display = !q || N(AR.find(a => a.id == r.dataset.a)?.nom || "").includes(q) ? "" : "none"); };
-  $("#biNew").onclick = () => { $("#biNa").innerHTML = ""; $("#biNa").append(artNouveau(id => { const a = AR.find(x => x.id == id); if (!document.querySelector(`.bir[data-a="${id}"]`)) $("#biNa").insertAdjacentHTML("beforebegin", row(a)); document.querySelector(`.bir[data-a="${id}"] .biC`).focus(); })); };
-  $("#biOk").onclick = async () => { const L = [...document.querySelectorAll(".bir")].map(r => { const v = r.querySelector(".biC").value, a = AR.find(x => x.id == r.dataset.a); return { a: +r.dataset.a, c: v === "" ? "" : String(Math.round((+v) * unFact(r) * 1000) / 1000), obs: r.querySelector(".biO").value, t: th(a || {}) }; }).filter(l => l.c !== "" && (l.t != 0 || +l.c != 0 || l.obs.trim())).map(({ t, ...l }) => l);
+  $("#biNew").onclick = () => { $("#biNa").innerHTML = ""; $("#biNa").append(artNouveau(id => { const a = AR.find(x => x.id == id); if (!document.querySelector(`.bir[data-a="${id}"]`)) $("#biNa").insertAdjacentHTML("beforebegin", row(a)); const rr=document.querySelector(`.bir[data-a="${id}"]`);rxUnitBind(rr,a,uO(a).us);rr.querySelector(".biC").focus(); })); };
+  $("#biOk").onclick = async () => { const L = [...document.querySelectorAll(".bir")].map(r => { const v = r.querySelector(".biC").value, a = AR.find(x => x.id == r.dataset.a); return { instant:st.instant,detail:r.querySelector(".rxMemo")?.value||"",a: +r.dataset.a, c: v === "" ? "" : String(Math.round((+v) * unFact(r) * 1000) / 1000), obs: [r.querySelector(".rxMemo")?.value,r.querySelector(".biO").value].filter(Boolean).join(" · "), t: th(a || {}) }; }).filter(l => l.c !== "" && (l.t != 0 || +l.c != 0 || l.obs.trim())).map(({ t, ...l }) => l);
     if (!L.length) return toast("Saisissez au moins une quantité comptée"); if (!pad.used()) return toast("Signez dans le cadre");
+  if([...document.querySelectorAll(".bir")].some(r=>+SK[r.dataset.a]<0&&r.querySelector(".biC").value===""))return toast("Recomptez les articles en négatif. Inscrivez 0 si nécessaire.");try{await rxSaveDetails(L)}catch(e){return toast(e.message)}
     const b = $("#biOk"); b.disabled = true; b.textContent = "Enregistrement…";
     const { error } = await sb.rpc("bilan_enregistrer", { p_magasin: mid, p_lignes: L, p_obs: $("#biG").value, p_sig: pad.png(), p_tache: tache || null }); if (error) { b.disabled = false; b.textContent = "Enregistrer le bilan"; return toast("Refusé : " + error.message); }
     mdClose(); MF = mid; toast(`Bilan enregistré : ${L.length} article(s) comptés${tache ? " · tâche clôturée" : ""}`); draw(); };
@@ -5166,6 +5198,7 @@ async function ntOuvrir(n) { if (!n) return; const r = String(n.ref || ""), L = 
   try { if (/^msg:/i.test(r) && L != "msg") return msgRefOuvrir(r);
     if (/^mdp:/.test(r)) return UID == SUPPR_UID ? mdpListe() : null;
     let m;
+    if((m=r.match(/^(?:reception|dote|dotr|dot):(\d+)$/))&&DOT_REC.includes(ME.role)){if(NAV!=="mag"&&ok)await navGo("mag");await magBase();return dotVoir(+m[1])}
     if ((m = r.match(new RegExp("^(vol|dec):(" + UUIDR + ")")))) { if ((ACC[ME.role] || []).includes("vols") && NAV != "vols") await navGo("vols"); return ACT.volfiche({ dataset: { i: m[2] } }); }
     if (L && ok && NAV != L) await navGo(L);
     if (L === "msg" && ok && (m = r.match(/^msg:(\d+):\d+$/))) { if (!MSGL.some(c=>String(c.id)===m[1])) await msgLoad(); if (MSGL.some(c=>String(c.id)===m[1])) return msgConv(m[1]); }
@@ -7821,7 +7854,7 @@ async function rpdf(sid, dl, nom) { if (dl) { toast("Préparation du PDF…"); t
     if (!r.ok) throw new Error((await r.text()).slice(0, 120)); const u = URL.createObjectURL(new Blob([await r.arrayBuffer()], { type: "application/pdf" }));
     if (w && !w.closed) w.location.href = u; else location.href = u; } catch (e) { if (w) w.close(); toast("PDF indisponible : " + e.message); } }
 document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href*="jotform.com/pdf-submission/"]'); if (!a) return; const m = a.href.match(/pdf-submission\/(\d+)/); if (!m) return; e.preventDefault(); e.stopPropagation(); rpdf(m[1]); }, true);
-document.addEventListener("click", e => { if (!e.target.closest("#md")) SXA = e.target.closest("[data-sx]")?.dataset.sx || null; const b = e.target.closest("[data-a],[data-p]"); if (!b) return; if (b.dataset.p) { SXA = null; if (b.closest("#nv")) { NAVH = []; NAV = b.dataset.p; draw(); } else navGo(b.dataset.p); } else ACT[b.dataset.a](b); });
+document.addEventListener("click", e => { if (!e.target.closest("#md")) SXA = e.target.closest("[data-sx]")?.dataset.sx || null; const b = e.target.closest("[data-a],[data-p]"); if (!b) return; if (b.dataset.p) { SXA = null; if (b.closest("#nv")) { NAVH = []; NAV = b.dataset.p; draw(); } else navGo(b.dataset.p); } else if(Object.hasOwn(ACT,b.dataset.a)) ACT[b.dataset.a](b); });
 document.addEventListener("input", e => { if (e.target.id == "fq") { F.q = e.target.value; setEl(); } if (e.target.id == "sq") { SQ = e.target.value; sigList(); } if (e.target.id == "irq") { IRQ = e.target.value; irList(); } });
 (() => { let y0 = null, dy = 0, busy = false; const el = () => $("#mn"), ind = () => { let i = $("#ptr"); if (!i) { i = document.createElement("div"); i.id = "ptr"; document.body.appendChild(i); } return i; };
   document.addEventListener("touchstart", e => { const m = el(); y0 = (innerWidth <= 800 && m && m.contains(e.target) && m.scrollTop <= 0 && !busy && !document.querySelector("#md.on")) ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
@@ -7877,7 +7910,7 @@ ${lu ? "" : `<div class="row" style="justify-content:flex-end;gap:6px"><button t
   $("#ctS").onclick = () => send(false); $("#ctOk").onclick = () => send(true); }
 /* distribution quotidienne : quantités sorties pré-remplies avec la distribution habituelle (modifiables, 0 = non distribué) ;
    nomenclature du magasin ; unité au choix selon l'article, convertie dans l'unité de stock ; sacs poubelle sans type imposé */
-const DISTH = [{ a: 28, q: 3, u: "Litre" }, { a: 31, q: 5, u: "Litre" }, { a: "sac", q: 20, l: "Sacs poubelle — terminal · corbeilles", u: "Unité" }, { a: "sac", q: 20, l: "Sacs poubelle — nettoyage avion (cabine)", u: "Unité" },
+const DISTH = [{ a: 28, q: 3, u: "Litre" }, { a: 31, q: 5, u: "Litre" }, { a: "sac", q: 20, l: "Sac poubelle — terminal · corbeilles", u: "Unité" }, { a: "sac", q: 20, l: "Sac poubelle — nettoyage avion (cabine)", u: "Unité" },
   { a: 17, q: 1 }, { a: 6, q: 4, u: "Paquet de 12" }, { a: 10, q: 5 }, { a: 25, q: 7, u: "Litre" }, { a: 32, q: 0, u: "Litre" }, { a: 13, q: 0 }, { a: 5, q: 0 }, { a: 19, q: 0 }];
 const DNOM = {}; /* noms affichés = noms du catalogue du magasin, sans les appellations des messages */
 const UNO = u => ({ Litre: [["Litre", 1], ["Bouteille 33 cl", .33], ["Bouteille 0,5 L", .5], ["Bouteille 1 L", 1], ["Bidon 5 L", 5], ["Bidon 20 L", 20]], Rouleau: [["Paquet de 12", 12], ["Paquet de 6", 6], ["Paquet de 4", 4], ["Rouleau", 1]],
@@ -7909,10 +7942,10 @@ async function distOuvrir(t) { if (!DART) { const { data } = await sb.from("arti
   let DEST = []; if (!SO) { const { data } = await sb.rpc("destinataires_taches"); DEST = (data || []).filter(x => x.id != UID && /chef|superviseur/.test(x.role || "")); }
   const moiDest = SO && !RC && SO.uid != UID && (!SO.dest_uid || SO.dest_uid == UID), hh = d => d ? dmy(d) + " à " + hm(new Date(d)) : "";
   const qui = SO ? `<div class="card" style="margin:8px 0;padding:8px 12px"><div class="li" style="padding:3px 0"><span class="m">Sorti par</span><b>${E(SO.nom || "")} · ${hh(SO.le)}</b></div><div class="li" style="padding:3px 0"><span class="m">Reçu par</span><b>${RC ? E(RC.nom || "") + " · " + hh(RC.le) + (RC.ecart ? ` <span class="bd bad">écart</span>` : ' <span class="bd ok">conforme</span>') : `<span class="bd warn">⏳ en attente${SO.dest_nom ? " de " + E(SO.dest_nom) : ""}</span>`}</b></div>${RC && RC.ecart ? `<div class="m">Écart signalé : ${E(RC.ecart)}</div>` : ""}</div>` : "";
-  const art = id => id == "sac" ? { nom: "Sacs poubelle", unite: "Unité" } : DART.find(x => x.id == id) || { nom: "?", unite: "" }, nomA = id => DNOM[id] || art(id).nom;
+  const art = id => id == "sac" ? { nom: "Sac poubelle", unite: "Unité" } : DART.find(x => x.id == id) || { nom: "?", unite: "" }, nomA = id => DNOM[id] || art(id).nom;
   const uOf = l => { const O = UNO(art(l.a).unite); return O.find(x => x[0] == l.u) || O[0]; };
   const CATO = ["Consommables", "Produits d’entretien", "Matériel", "EPI / tenues"], cOf = x => CATO.includes(x.categorie) ? x.categorie : "Autres";
-  const opts = id => [...CATO, "Autres"].map(c => { const A = DART.filter(x => !/^Sacs poubelle/i.test(x.nom) && cOf(x) == c); return A.length ? `<optgroup label="${E(c)}">${A.map(x => `<option value="${x.id}" ${x.id == id ? "selected" : ""}>${E(DNOM[x.id] || x.nom)}</option>`).join("")}</optgroup>` : ""; }).join("") + '<option value="new">＋ Autre article / matériel…</option>';
+  const opts = id => [...CATO, "Autres"].map(c => { const A = DART.filter(x => !/^Sacs? poubelle/i.test(x.nom) && cOf(x) == c); return A.length ? `<optgroup label="${E(c)}">${A.map(x => `<option value="${x.id}" ${x.id == id ? "selected" : ""}>${E(DNOM[x.id] || x.nom)}</option>`).join("")}</optgroup>` : ""; }).join("") + '<option value="new">＋ Autre article / matériel…</option>';
   const draw0 = () => { $("#dsL").innerHTML = L.map((l, i) => { const O = UNO(art(l.a).unite), u = uOf(l);
     return `<div class="ctr" style="flex-wrap:wrap;row-gap:6px;${+l.q ? "" : "opacity:.6"}"><div style="flex:1 1 100%">${lu || l.a == "sac" ? `<b>${E(l.l || nomA(l.a))}</b>` : `<select data-da="${i}" style="font-weight:700;width:100%">${opts(l.a)}</select>`}</div>
 <span class="ctn">${lu ? "" : `<button type="button" data-dq="${i}" data-d="-1">−</button>`}<input data-dv="${i}" type="number" min="0" step="any" value="${l.q}" ${lu ? "disabled" : ""} style="width:62px;text-align:center">${lu ? "" : `<button type="button" data-dq="${i}" data-d="1">＋</button>`}</span>
@@ -7937,8 +7970,8 @@ ${lu ? (moiDest ? `<div class="row" style="justify-content:flex-end;gap:6px;flex
     const { data, error } = await sb.rpc("distribution_article", { p_nom: v.n, p_unite: v.u, p_categorie: v.c }); if (error) toast("Refusé : " + error.message);
     else { if (!DART.find(x => x.id == data)) DART.push({ id: data, nom: v.n.trim(), unite: v.u, categorie: v.c }); keep.L[i].a = data; keep.L[i].u = null; }
     distOuvrir(Object.assign({}, t, { fiche_val: { lignes: keep.L, magasin: keep.mg } })); }, () => distOuvrir(Object.assign({}, t, { fiche_val: { lignes: keep.L, magasin: keep.mg } })));
-  $("#dsA").onclick = () => { const a0 = DART.find(x => !/^Sacs poubelle/i.test(x.nom)); L.push({ a: a0 ? a0.id : 0, q: 1 }); draw0(); };
-  $("#dsOk").onclick = async () => { const P = L.filter(l => +l.q > 0).map(l => { const u = uOf(l); return { a: l.a, q: +l.q, u: u[0], f: u[1], l: l.l || (l.a == "sac" ? "Sacs poubelle" : nomA(l.a)), d: l.a == "sac" ? (l.l || "").replace(/^Sacs poubelle — /, "") : "" }; });
+  $("#dsA").onclick = () => { const a0 = DART.find(x => !/^Sacs? poubelle/i.test(x.nom)); L.push({ a: a0 ? a0.id : 0, q: 1 }); draw0(); };
+  $("#dsOk").onclick = async () => { const P = L.filter(l => +l.q > 0).map(l => { const u = uOf(l); return { a: l.a, q: +l.q, u: u[0], f: u[1], l: l.l || (l.a == "sac" ? "Sac poubelle" : nomA(l.a)), d: l.a == "sac" ? (l.l || "").replace(/^Sac poubelle — /, "") : "" }; });
     if (!P.length) return toast("Indiquez au moins une quantité sortie"); const dst = $("#dsD").value; if (!dst) return toast("Choisissez la personne qui reçoit (remis à)"); const b = $("#dsOk"); b.disabled = true;
     const args = { p_id: t.id, p_magasin: +$("#dsM").value, p_lignes: P, p_obs: ($("#dsO").value || "").trim() || null };
     let { error } = await sb.rpc("distribution_sortie", args);
@@ -8050,6 +8083,7 @@ ${(() => { const fini = L.every(x => ["servi", "refuse"].includes(x.statut)), ns
 <span class="m">Vue le</span><b>${vu ? dt(vu) : "—"}</b><span class="m">Approuvée le</span><b>${ap ? dt(ap) : "—"}</b><span class="m">${fini ? "Servie le" : "Dernier service"}</span><b>${der ? dt(der) : "—"}</b>
 <span class="m">Délai demande → approbation</span><b>${dur(b.created_at, ap)}</b><span class="m">Délai approbation → service</span><b>${dur(ap, der)}</b><span class="m">Délai total</span><b>${fini && der ? dur(b.created_at, der) : dur(b.created_at, new Date().toISOString()) + " (en cours)"}</b></div>`; })()}</div>
 ${bFacture({ k: b.groupe || String(b.id), g: b.groupe, L }, mg ? "trait" : "mes", null, 1)}
+${DOT_PREP.includes(ME.role)&&L.some(x=>["approuve","servi"].includes(x.statut))?`<button type="button" class="btn p w" id="rxEB">Préparer un envoi depuis Ville</button>`:""}
 <details id="bdetA"><summary class="lk" style="padding:6px 0;font-weight:700">Détails par article (suivi, modifier, rupture, sélection)</summary><div style="display:flex;flex-direction:column;gap:8px">
 ${L.map((x, i) => `<div class="card" style="margin:0;padding:10px;border-left:4px solid var(--p)"><div style="display:flex;gap:8px;align-items:flex-start">${mg && ["demande", "approuve"].includes(x.statut) ? `<input type="checkbox" class="bsel" value="${x.id}" style="width:22px;height:22px;flex-shrink:0;margin-top:1px">` : ""}<span><b>${i + 1}. ${E(x.articles?.nom || x.article_libre)}</b> × ${+x.quantite} ${E(x.unite || x.articles?.unite || "")}</span></div>${x.observation ? `<div class="m">${E(x.observation)}</div>` : ""}${x.cond && x.cond.interpretation ? `<div class="m">🧮 ${E(x.cond.interpretation)}</div>` : ""}<div style="margin-top:4px">${bEtat(x)}</div>${bAttente(x)}${x.commentaire ? `<div class="m">« ${E(x.commentaire)} »</div>` : ""}${x.modif_note ? `<div class="m">✏️ ${E(x.modifie_nom || "")} le ${fd(String(x.modifie_le).slice(0, 10))} : ${E(x.modif_note)}</div>` : ""}
 <details style="margin-top:4px"><summary class="lk" style="font-size:12.5px">🕓 Suivi détaillé</summary><div class="m" style="line-height:1.7">📨 Demandée le ${dt(x.created_at)} par ${E(x.demandeur_nom || "")}${x.vu_le ? `<br>👁 Vue le ${dt(x.vu_le)} par ${E(x.vu_par || "")}` : ""}${x.decide_le ? `<br>${x.statut == "refuse" ? "❌ Refusée" : "✔ Approuvée"} le ${dt(x.decide_le)} par ${E(x.decide_nom || "")} · délai ${dur(x.created_at, x.decide_le)}` : ""}${x.modifie_le ? `<br>✏️ Modifiée le ${dt(x.modifie_le)} par ${E(x.modifie_nom || "")}` : ""}${x.rupture && x.statut != "servi" ? `<br>⚠️ Rupture${x.achat_ref ? " · demande d’achat " + E(x.achat_ref) : ""}${x.delai_prevu ? " · prévu le " + fd(x.delai_prevu) : ""}` : ""}${+x.qte_servie > 0 && x.statut != "servi" ? `<br>⏳ Servi en partie : ${+x.qte_servie}/${+x.quantite}${x.servi_nom ? " par " + E(x.servi_nom) : ""}${x.delai_prevu ? " · reste prévu le " + fd(x.delai_prevu) : ""}` : ""}${x.statut == "servi" ? `<br>✅ Servie le ${x.servi_le ? dt(x.servi_le) : "—"}${x.servi_nom ? " par " + E(x.servi_nom) : ""} · délai depuis la demande ${dur(x.created_at, x.servi_le)}${x.decide_le ? " · depuis l’approbation " + dur(x.decide_le, x.servi_le) : ""}` : ""}${x.suivi_note ? `<br>📝 Remarque : ${E(x.suivi_note)}` : ""}${x.commentaire ? `<br>💬 Commentaire : ${E(x.commentaire)}` : ""}</div></details>
@@ -8060,6 +8094,7 @@ ${mg && L.some(x => ["demande", "approuve"].includes(x.statut)) ? `<div class="c
 </div></details>
 <div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="no2">Fermer</button></div>`);
   const cl = () => { BOPEN = null; mdClose(); }; $("#no").onclick = cl; $("#no2").onclick = cl;
+  if($("#rxEB"))$("#rxEB").onclick=()=>rxEB(L);
   if ($("#bselS")) { const cible = () => { const c = [...document.querySelectorAll("#mf .bsel:checked")].map(x => +x.value); return L.filter(x => (c.length ? c.includes(x.id) : true) && ["demande", "approuve"].includes(x.statut)); };
     const maj = () => { const n = document.querySelectorAll("#mf .bsel:checked").length; $("#bselN").textContent = n ? `${n} article(s) coché(s)` : "Aucun article coché : l’action porte sur tous les articles en attente"; };
     document.querySelectorAll("#mf .bsel").forEach(x => x.onchange = maj); $("#bselT").onchange = e => { document.querySelectorAll("#mf .bsel").forEach(x => x.checked = e.target.checked); maj(); };
@@ -9321,6 +9356,323 @@ return {reconcile,open,byVol,task,archive,history,stats,allArchive,action,writab
 
 })();
 Object.assign(ACT,{cabopen:b=>CAB.open(b.dataset.i),cabarchive:b=>CAB.allArchive(Number(b.dataset.i)||0)});
+
+/* EPS OPS · Bons de réception, journal et affectations */
+const rxOwner="ecb07109-40c1-48d8-bf91-50166dea6212",rxIsmail="f41bba60-6b79-40ec-ac93-ff747726bbd4";
+const rxSign=()=>ME.role==="superviseur_principal"||[rxOwner,rxIsmail].includes(UID);
+const rxAirport=d=>[1,2,4].includes(+d.dest_id);
+const rxName=l=>l.nom||dotArt(l.a)?.nom||"Article "+l.a;
+const rxUnit=l=>l.unite||dotArt(l.a)?.unite||"";
+const rxSite=d=>dotMag(d.dest_id)?.nom||"Site "+d.dest_id;
+const rxSel=(options,val)=>options.map(o=>{const [k,v]=Array.isArray(o)?o:[o,o];return `<option value="${E(k)}" ${String(k)===String(val)?"selected":""}>${E(v)}</option>`}).join("");
+const rxDate=s=>s?fd(String(s).slice(0,10)):"";
+function rxEnd(v,n=1){
+ if(!v)return "";
+ const x=new Date(v+"T00:00:00Z"),yy=x.getUTCFullYear(),mm=x.getUTCMonth()+n;
+ return new Date(Date.UTC(yy,mm,Math.min(x.getUTCDate()-1,new Date(Date.UTC(yy,mm+1,0)).getUTCDate()))).toISOString().slice(0,10)
+}
+const rxWhen=t=>t?rxDate(t)+" · "+String(t).slice(11,16):"";
+const rxPart=x=>x.mode==="ext"?"Réserve extérieure":x.mode==="int"?"Intérieur · côté piste":x.mode==="site"?"Magasin du site":x.mode==="usage"?"Utilisation directe · "+x.usage:"Dotation · "+x.equipe+" · "+rxDate(x.du)+" au "+rxDate(x.au);
+const rxTeams=["Fret","Annexes","Mosquée","ASECNA","Pavillon présidentiel","Nettoyage 1","Nettoyage 2","Nettoyage 3","Nettoyage 4","Autre"];
+const rxDateFields=(du,au)=>`<div class="rx2"><label>Du<input class="rxStart" type="date" value="${E(du)}"></label><label>Au inclus<input class="rxEnd" type="date" value="${E(au)}"></label></div>`;
+const rxButton=(s,k)=>`<button type="button" class="btn ${k||""}">${s}</button>`;
+const rxDelta=q=>`${q>0?"+":""}${nf(q)}`;
+const rxRound=n=>Math.round(n*1000)/1000;
+function rxDescribe(l){
+ const diff=rxRound(l.rec-l.acc);
+ return `<section class="rxLine"><div class="row"><b>${E(rxName(l))}</b><span class="bd ${diff?"warn":"ok"}">${diff?"Écart "+rxDelta(diff):"Conforme"}</span></div><div class="m">Envoyé ${qU(l.acc,rxUnit(l))} · Reçu <b>${qU(l.rec,rxUnit(l))}</b></div>${l.detail?`<small>${E(l.detail)}</small>`:""}${(l.parts||[]).map(x=>`<div class="rxShare"><span>${E(rxPart(x))}</span><b>${nf(x.q)}</b></div>`).join("")}</section>`
+}
+function rxRecap(d){
+ return `<div class="rxBox">${d.lignes.map(rxDescribe).join("")}</div>`
+}
+function rxTrail(d){
+ const steps=[["Préparé",d.cree_nom,d.created_at],["Validé",d.valide_nom||"Selon les règles de dotation",d.valide_le||(!["brouillon","refuse","a_valider"].includes(d.statut)?d.soumis_le:null)],["Expédié",d.remis_nom,d.expedie_le],["Réception signée",d.recu_nom,d.recu_le]];
+ return `<details class="rxInfo"><summary>Suivi du bon${d.eb_groupe?" · "+E(d.eb_groupe):" · Envoi direct"}</summary>${steps.filter(s=>s[2]).map(([l,n,t])=>`<p><b>${l}</b> · ${E(n)}<br><span class="m">${E(rxWhen(t))}</span></p>`).join("")}</details>`
+}
+async function rxFolder(view="open",group=null){
+ await magBase();
+ let ticket=0;
+ mdOpen(`<div class="row"><h2>Bons de réception</h2><button type="button" class="btn" id="rxClose">✕</button></div>
+ <div class="rxTabs">${[["open","En attente"],["done","Clôturés"],["all","Tous"],["journal","Journal"]].map(([v,t])=>`<button type="button" class="btn" data-view="${v}">${t}</button>`).join("")}</div>
+ <input id="rxFind" type="search" placeholder="N° du bon, équipe, article, destinataire…" style="margin:10px 0">
+ <div id="rxList"></div><button type="button" class="btn w" id="rxMore" hidden>Afficher la suite</button>`);
+ const target=$("#rxList"),more=$("#rxMore");let page=0,pool=[];
+ $("#rxClose").onclick=mdClose;
+ const render=()=>{
+ const s=N($("#rxFind").value);
+ const r=pool.filter(x=>!s||N(x.text).includes(s));
+ target.innerHTML=r.map(x=>x.html).join("")||`<div class="card m">${s?"Aucun résultat parmi les lignes chargées.":"Aucun élément dans cette rubrique."}</div>`;
+ target.querySelectorAll("[data-openbon]").forEach(el=>el.onclick=()=>dotVoir(+el.dataset.openbon))
+ };
+ const fetchPage=async(reset)=>{
+ const key=++ticket;if(reset){page=0;pool=[];$("#rxFind").value="";target.innerHTML='<div class="m">Chargement…</div>'}
+ more.hidden=true;document.querySelectorAll("#mf [data-view]").forEach(b=>b.classList.toggle("p",b.dataset.view===view));
+ const journal=view==="journal";
+ let q=journal?sb.from("mouvements_stock").select("id,jour,magasin_id,article_id,articles(nom,unite),nature,quantite,type,tiers,ref,bon_id,saisi_nom,periode_du,periode_au,note,created_at").order("id",{ascending:false}):sb.from("dotations").select("id,numero,dest_id,eb_groupe,remis_nom,recu_nom,expedie_le,recu_le,statut,lignes").in("statut",view==="open"?["en_transit"]:view==="done"?["recu","recu_ecart"]:["en_transit","recu","recu_ecart"]).order("expedie_le",{ascending:false}).order("id",{ascending:false});
+ if(group&&!journal)q=q.eq("eb_groupe",group);
+ const {data,error}=await q.range(page*40,page*40+39);
+ if(key!==ticket||!target.isConnected)return;
+ if(error){target.textContent=error.message;return}
+ for(let d of data){
+ if(journal){
+  const a=d.articles||dotArt(d.article_id)||{},sign=d.type==="entree"?"+":"−";
+  const label=(d.nature||d.type)+" · "+(a.nom||"#"+d.article_id),sub=[dotMag(d.magasin_id)?.nom,d.tiers,d.ref,d.saisi_nom].filter(Boolean).join(" · ");
+  pool.push({text:label+" "+sub,html:`<div class="rxLine" ${d.bon_id?`data-openbon="${d.bon_id}" role="button"`:""}><div class="row"><b>${E(label)}</b><b class="bd ${sign==="+"?"ok":"warn"}">${sign}${qU(d.quantite,a.unite)}</b></div><div class="m">${E(rxWhen(d.created_at))} · ${E(sub)}</div>${d.periode_du?`<small>${rxDate(d.periode_du)} au ${rxDate(d.periode_au)}</small>`:""}${d.note?`<div class="m">${E(d.note)}</div>`:""}</div>`});continue
+ }
+ const st=DOT_ST[d.statut],done=!!d.recu_le,detail=[d.eb_groupe||"Sans expression de besoin",rxSite(d),d.remis_nom].filter(Boolean).join(" · ");
+ const parts=d.lignes.flatMap(l=>(l.parts||[]).map(rxPart));
+ pool.push({text:[d.numero,detail,d.recu_nom,...parts,...d.lignes.map(rxName)].join(" "),html:`<button class="rxLine" type="button" data-openbon="${d.id}"><div class="row"><b>${E(d.numero)}</b><span class="bd ${st[1]}">${done?st[0]:"À réceptionner"}</span></div><div class="m">${E(detail)}</div><div>${E(rxWhen(d.recu_le||d.expedie_le))}${done?" · "+E(d.recu_nom):""}</div><div class="m">${E(parts.length?[...new Set(parts)].join(" · "):d.lignes.map(rxName).join(", "))}</div></button>`})
+ }
+ page++;more.hidden=data.length<40;render()
+ };
+ $("#rxFind").oninput=render;more.onclick=()=>fetchPage(false);
+ document.querySelectorAll("#mf [data-view]").forEach(b=>b.onclick=()=>{view=b.dataset.view;group=null;fetchPage(true)});
+ return fetchPage(true)
+}
+function rxParts(d,l){
+ const airport=rxAirport(d),mode=airport?(d.dest_id==2?"int":"ext"):"site",a=dotArt(l.a);
+ return `<section class="rxLine rxEdit" data-art="${l.a}"><div class="row"><b>${E(rxName(l))}</b><span class="bd rxGap"></span></div>
+ <div class="rx2 rxQty"><div>Expédié<br><b>${qU(l.acc,rxUnit(l))}</b></div><label>Reçu${stpH("dr",l.acc)}</label></div>
+ ${rxDetail(a,l.detail||"")}
+ <div class="rxParts"></div>
+ <div class="row"><button type="button" class="btn rxAdd">＋ Affectation</button><b class="rxBalance"></b></div>
+ <div class="rxTip m">Le solde va automatiquement à la première destination.</div></section>`
+}
+function rxBind(d){
+ const area=$("#mf"),airport=rxAirport(d),types=[...(airport?[["ext","Réserve extérieure"],["int","Intérieur · côté piste"]]:[["site","Magasin du site"]]),["usage","Utilisation directe"],["equipe","Dotation à une équipe"]];
+ const key="eps:bon:"+UID+":"+d.id;let draft;
+ try{draft=JSON.parse(localStorage.getItem(key))}catch{}
+ const sections=[...area.querySelectorAll(".rxEdit")],raw=i=>i.value===""?null:+i.value;
+ const payload=()=>Object.fromEntries(sections.map(s=>[s.dataset.art,{recu:raw(s.querySelector(".dr")),detail:s.querySelector(".rxMemo")?.value||"",parts:[...s.querySelectorAll(".rxPart")].map(row=>{
+ const get=k=>row.querySelector(k)?.value||"";
+ return {mode:get(".rxMode"),q:raw(row.querySelector(".rxN")),equipe:get(".rxTeam")==="Autre"?get(".rxName"):get(".rxTeam"),du:get(".rxStart"),au:get(".rxEnd"),usage:get(".rxUse")}
+ })}]));
+ const save=()=>{try{localStorage.setItem(key,JSON.stringify({v:payload(),obs:$("#drO").value,etat:$("#drE").value}))}catch{}};
+ if(draft){$("#drO").value=draft.obs||"";$("#drE").value=draft.etat||"Conforme"}
+ for(const s of sections){
+  const id=s.dataset.art,l=d.lignes.find(l=>l.a==id),saved=draft?.v?.[id],field=s.querySelector(".dr"),p=s.querySelector(".rxParts");
+  if(saved){field.value=saved.recu??"";s.querySelector(".rxMemo").value=saved.detail||""}
+  function balance(auto){
+   const q=+field.value,all=[...p.querySelectorAll(".rxN")];
+   if(auto&&all.length)all[0].value=Math.max(0,rxRound(q-all.slice(1).reduce((n,i)=>n+(+i.value),0)));
+   const diff=rxRound(q-l.acc),rest=rxRound(q-all.reduce((n,i)=>n+(+i.value),0)),el=s.querySelector(".rxBalance"),gap=s.querySelector(".rxGap");
+   gap.className="rxGap bd "+(diff?"warn":"ok");gap.textContent=diff?"Écart "+rxDelta(diff):"Conforme";
+   el.className="rxBalance bd "+(rest?"warn":"ok");el.textContent=rest?rest>0?"Reste "+nf(rest):"Excédent "+nf(-rest):"Réparti · "+nf(q)
+  }
+  const add=(x={})=>{
+   const row=document.createElement("div");row.className="rxPart";
+   const mode=x.mode||types.find(([tag])=>![...p.querySelectorAll(".rxMode")].some(c=>c.value===tag))?.[0]||"equipe";
+   row.innerHTML=`<div class="rxDest"><select aria-label="Affectation" class="rxMode">${rxSel(types,mode)}</select><input aria-label="Quantité affectée" class="rxN" min="0" type="number" step=".001" inputmode="decimal" value="${E(x.q??0)}"><button class="rxRemove" type="button" aria-label="Retirer">✕</button></div><div class="rxWho"></div>`;
+   p.appendChild(row);const choice=row.querySelector(".rxMode"),box=row.querySelector(".rxWho");
+   const setup=init=>{
+    const known=rxTeams.includes(x.equipe),start=x.du||today();
+    box.innerHTML=choice.value==="usage"?`<label>Véhicule, équipement ou intervention<input class="rxUse" maxlength="160" placeholder="Ex. Camion-benne 02" value="${E(x.usage||"")}"></label>`:choice.value==="equipe"?`<label>Équipe<select class="rxTeam">${rxSel(rxTeams,x.equipe&&!known?"Autre":x.equipe)}</select></label><input class="rxName" placeholder="Nom de l’équipe" maxlength="100" value="${E(known?"":x.equipe||"")}">${rxDateFields(start,x.au||rxEnd(start))}`:"";
+    const t=row.querySelector(".rxTeam");if(t){t.onchange=()=>row.querySelector(".rxName").hidden=t.value!=="Autre";t.onchange();row.querySelector(".rxStart").onchange=e=>row.querySelector(".rxEnd").value=rxEnd(e.target.value)}
+    if(!init)save()
+   };choice.onchange=()=>setup(false);setup(true);
+   row.querySelector(".rxRemove").onclick=()=>{if(p.children.length>1){row.remove();balance(true);save()}};
+  };
+  (saved?.parts?.length?saved.parts:[{mode:airport&&d.dest_id===2?"int":types[0][0],q:+l.acc}]).forEach(add);
+  s.querySelector(".rxAdd").onclick=()=>{let left=rxRound(+field.value-[...p.querySelectorAll(".rxN")].reduce((n,i)=>n+(+i.value),0));add({q:Math.max(0,left)});balance(false);save();p.lastElementChild.querySelector("select").focus()};
+  s.oninput=e=>{const first=p.querySelector(".rxN");balance(e.target===field||e.target.matches(".rxN")&&e.target!==first);save()};
+  balance(false)
+ }
+ $("#drO").oninput=save;$("#drE").onchange=save;sections.forEach(s=>s.onchange=save);
+ return {clear(){try{localStorage.removeItem(key)}catch{}},read(){
+ const z=payload(),valid=n=>n!==null&&Number.isFinite(n)&&n>=0&&n<=1e8&&rxRound(n)===n;
+ for(let l of d.lignes){
+ const v=z[l.a];if(!valid(v.recu)||v.parts.some(x=>!valid(x.q)))throw Error("Vérifiez les quantités de "+rxName(l));
+ if(rxRound(v.parts.reduce((n,x)=>n+x.q,0))!==v.recu)throw Error("Répartition incomplète ou excessive · "+rxName(l));
+ for(let p of v.parts.filter(x=>x.q>0)){
+ if(p.mode==="usage"&&!p.usage.trim())throw Error("Précisez l’utilisation directe.");
+ if(p.mode==="equipe"&&(!p.equipe.trim()||!p.du||!p.au||p.au<p.du))throw Error("Précisez l’équipe et sa période de dotation.")
+ }
+ }
+ return z
+ }}
+}
+function rxAbort(area){
+ area.rxCtl?.abort();area.rxCtl=new AbortController();return area.rxCtl.signal
+}
+
+
+const rxCats=["Matériel de nettoyage","Produits et consommables","Matériel de manutention","Nourriture et boissons","Désinfection et lutte antiparasitaire","Gestion animale","Technique et mécanique","EPI / tenues","Autre"];
+const rxTypes={
+ [rxCats[4]]:{"Insecticide":["Poudre","Granulés","Liquide concentré à diluer","Liquide prêt à l’emploi","Aérosol bleu","Aérosol blanc"],"Désinfectant":["Liquide concentré","Prêt à l’emploi","Poudre","Pastilles"],"Raticide":["Pâte","Grains","Blocs"],"Répulsif":["Scorpions","Serpents","Scorpions et serpents","Lézards"],"Matériel antiparasitaire":["Poste d’appâtage","Pulvérisateur","Plaque de surveillance"]},
+ [rxCats[5]]:{"Support d’appât carné":["Viande"],"Attractif pour appât":["Attractif alimentaire non toxique"],"Équipement de capture":["Cage de capture","Caisse de transport","Barrière"]},
+ [rxCats[6]]:{"Carburant":["Gasoil","Essence"],"Lubrifiant":["Huile moteur","Huile hydraulique","Huile de transmission","Graisse mécanique"],"Batterie":["Nacelle","Voiture","Camion","Camion-benne"],"Liquide technique":["Électrolyte pour batterie (acide)","Eau déminéralisée","Liquide de refroidissement","Liquide de frein"],"Nettoyage haute pression":["Nettoyeur haute pression","Flexible haute pression","Buse","Lance","Pistolet de lavage","Raccord","Filtre à eau","Pompe haute pression"],"Entretien véhicule":["Filtre à huile","Filtre à carburant","Filtre à air","Courroie","Pneumatique","Essuie-glace"]}
+};
+const rxUnits=["Unité","Pièce","Litre","kg","g","ml","cl","Paquet","Boîte","Bouteille","Sachet","Sac","Carton","Bidon","Flacon","Aérosol","Rouleau","Colis","Paire","Lot","Rame","Mètre"];
+const rxUnique=arr=>[...new Set(arr.filter(Boolean))];
+const rxOptions=(x,v)=>rxSel([...rxUnique(x).filter(t=>t!=="Autre"),"Autre"],v);
+function rxDetail(a,v){
+ const prev=a?.choix_stock?.details||[],def=v??prev[0]??"";
+ return `<details class="rxInfo"><summary>Marque ou détail${def?" · "+E(def):""}</summary>${prev.length?`<select class="rxPrev" aria-label="Détails mémorisés">${rxSel([["","Choisir un détail…"],...prev,["__o","Autre…"]],def)}</select>`:""}<input class="rxMemo" maxlength="140" placeholder="Marque ou détail facultatif" value="${E(def)}"></details>`
+}
+document.addEventListener("change",e=>{if(e.target.matches(".rxPrev")){
+ const i=e.target.parentElement.querySelector(".rxMemo");i.value=e.target.value==="__o"?"":e.target.value;i.dispatchEvent(new Event("input",{bubbles:true}));i.focus()
+}});
+async function rxRemember(id,info){
+ const a=dotArt(id);
+ if(!id||!(info.p_detail||info.p_famille||info.p_u))return;
+ const {error,data}=await sb.rpc("eps_stock_options",{p_id:+id,...info});
+ if(error)throw Error(error.message);if(a)a.choix_stock=data
+}
+async function rxSaveDetails(ls){
+ for(const l of ls){
+ const t=(l.detail||"").trim();
+ if(t&&dotArt(l.a)?.choix_stock?.details?.[0]!==t)await rxRemember(l.a,{p_detail:t})
+ }
+}
+function rxNewArticle(ok){
+ const el=document.createElement("div");el.className="card rxNew";
+ el.innerHTML=`<div class="row"><h2>Nouvel article</h2><button type="button" class="btn rxCancel">✕</button></div>
+ <label>Catégorie<select class="rxCat">${rxSel(rxUnique([...rxCats,...AR.map(a=>a.categorie)]))}</select></label>
+ <div class="rxSmart"></div><label class="rxFree">Désignation<input class="rxNom" maxlength="90" placeholder="Nom de l’article"></label>
+ <div class="rx2"><label>Unité<select class="rxUnit">${rxOptions([...rxUnits,...AR.map(a=>a.unite)])}</select></label><label>Format<input class="rxFmt" placeholder="300 g, 5 L, 12 V…" maxlength="38"></label></div>
+ <input class="rxOtherU" hidden placeholder="Autre unité" maxlength="30">
+ <label>Marque ou détail<input class="rxTxt" placeholder="Facultatif" maxlength="80"></label>
+ <button type="button" class="btn p w rxCreate" style="margin-top:10px">Ajouter l’article</button>`;
+ const g=k=>el.querySelector(".rx"+k),v=k=>g(k)?.value.trim()||"";
+ const typ=()=>{
+ const t=v("Type"),cat=v("Cat"),free=t==="Autre",lst=[...(rxTypes[cat]?.[t]||[]),...AR.map(a=>a.choix_stock).filter(x=>x?.famille===cat&&x.type===t).map(x=>x.sous)];
+ g("Free").hidden=!free;g("Sel").innerHTML=free?"":`<label>Sous-catégorie<select class="rxSub">${rxOptions(lst)}</select></label><input class="rxOther" maxlength="75" placeholder="Autre sous-catégorie">`;sub()
+ };
+ const sub=()=>{
+ if(g("Other"))g("Other").hidden=v("Sub")!=="Autre";
+ const s=v("Type")+" "+v("Sub");
+ g("Unit").value=/Carburant|Lubrifiant|Liquide/i.test(s)?"Litre":/appât carné/.test(s)?"kg":/Poudre/.test(s)?"Sachet":/Granulés/.test(s)?"Boîte":/Aérosol/.test(s)?"Aérosol":"Unité";g("OtherU").hidden=true
+ };
+ function category(){
+ const t=rxTypes[v("Cat")];
+ g("Free").hidden=!!t;g("Smart").innerHTML=t?`<label>Type<select class="rxType">${rxOptions([...Object.keys(t),...AR.filter(a=>a.choix_stock?.famille===v("Cat")).map(a=>a.choix_stock?.type)])}</select></label><div class="rxSel"></div>`:"";if(t)typ()
+ }
+ el.onchange=e=>{if(e.target===g("Cat"))category();if(e.target===g("Type"))typ();if(e.target===g("Sub"))sub();if(e.target===g("Unit"))g("OtherU").hidden=v("Unit")!=="Autre"};
+ category();g("Cancel").onclick=()=>el.remove();
+ g("Create").onclick=async()=>{
+ const c=v("Cat"),t=g("Free").hidden?v("Type"):v("Nom"),s=v("Sub")==="Autre"?v("Other"):v("Sub"),u=v("Unit")==="Autre"?v("OtherU"):v("Unit"),detail=v("Txt"),n=[t,s,detail,v("Fmt")].filter(Boolean).join(" · ");
+ if(!t||!u||g("Sub")&&!s)return toast("Précisez le type, la présentation et l’unité.");
+ if(/^sacs? (de |à )?poubelles?\b/i.test(t))return toast("Choisissez l’article unique « Sac poubelle ».");
+ const same=AR.find(a=>a.nom.toLowerCase()===n.toLowerCase());
+ if(same&&N(same.unite)!==N(u))return toast("Un article de ce nom existe déjà. Précisez son format ou choisissez son unité.");
+ const b=g("Create");b.disabled=true;
+ try{
+ const {data:id,error}=await sb.rpc("article_ajouter",{p_nom:n,p_unite:u,p_categorie:c});
+ if(error)throw error;
+ if(!dotArt(id))AR.push({id,nom:n,unite:u,categorie:c,actif:true});AR.sort((a,b)=>a.nom.localeCompare(b.nom,"fr"));
+ await rxRemember(id,{p_detail:detail,p_famille:c,p_type:t,p_sous:s});
+ DART=null;el.remove();ok(id)
+ }catch(err){b.disabled=false;toast(err.message)}
+ };
+ return el
+}
+function rxUnitBind(row,a,us){
+ if(!a)return;const w=row.querySelector(".uns");if(!w||!us)return;
+ const input=w.querySelector("input"),f=JSON.parse(w.dataset.uf||"{}"),known={...(a.choix_stock?.unites||{}),...f};
+ const scales={litre:["v",1000],l:["v",1000],ml:["v",1],cl:["v",10],kg:["m",1000],g:["m",1]},base=scales[us.toLowerCase()];
+ if(base)for(const [u,[k,x]] of Object.entries(scales))if(k===base[0])known[u==="litre"?"Litre":u]=x/base[1];
+ known[us]=1;
+ const parent=w.parentElement,previous=parent.querySelector(".rxChooseUnit");if(previous)previous.remove();
+ let pick=document.createElement("select");pick.className="rxChooseUnit";pick.setAttribute("aria-label","Unité de saisie");
+ pick.innerHTML=rxOptions([us,...Object.keys(known),...rxUnits],us);
+ w.hidden=true;w.insertAdjacentElement("afterend",pick);
+ pick.onchange=async()=>{
+ const old=input.value,choice=pick.value,u=choice==="Autre"?(prompt("Précisez l’unité")||"").trim():choice;
+ if(!u){pick.value=old;return}
+ let x=known[u];
+ if(!Object.hasOwn(known,u)){
+ if(base&&scales[u.toLowerCase()]&&base[0]!==scales[u.toLowerCase()][0]){pick.value=old;return toast("Unités de masse et de volume incompatibles.")}
+ x=Number((prompt("Pour cet article, combien de "+us+" pour 1 "+u+" ?")||"").replace(",","."));
+ if(!Number.isFinite(x)||x<=0||rxRound(x)!==x){pick.value=old;return toast("Indiquez une équivalence positive.")}
+ pick.disabled=true;try{await rxRemember(a.id,{p_u:u,p_f:x})}catch(e){pick.value=old;return toast(e.message)}finally{pick.disabled=false}
+ known[u]=x
+ }
+ if(choice==="Autre")pick.add(new Option(u,u),pick.options.length-1);
+ const qty=row.querySelector(".stp input");
+ if(qty&&qty.value!==""){
+ const orig=rxRound(+qty.value*(known[old]||1)),newQ=rxRound(orig/x);
+ if(rxRound(newQ*x)!==orig){pick.value=old;return toast("Cette quantité ne se convertit pas exactement. Effacez-la avant de changer d’unité.")}
+ qty.value=newQ
+ }
+ input.value=u;pick.value=u;w.dataset.uf=JSON.stringify(known);input.dispatchEvent(new Event("change",{bubbles:true}))
+ }
+}
+function rxPeriod(el,du=today(),au=rxEnd(du)){
+ el.innerHTML=`<label>Période de dotation<select class="rxDur">${rxSel([["1","Un mois"],["2","Deux mois"],["0","Dates au choix"]],au===rxEnd(du)?"1":au===rxEnd(du,2)?"2":"0")}</select></label>${rxDateFields(du,au)}`;
+ const start=el.querySelector(".rxStart"),end=el.querySelector(".rxEnd"),sel=el.querySelector(".rxDur");
+ start.onchange=sel.onchange=()=>{if(+sel.value)end.value=rxEnd(start.value,+sel.value)};end.onchange=()=>sel.value="0"
+}
+
+
+function rxPrep(d,fromEB){
+ const dateBox=$("#rxPeriod"),dtB=$("#dtB");
+ rxPeriod(dateBox,d?.periode_du||today(),d?.periode_au||rxEnd(d?.periode_du||today()));
+ const show=()=>{dateBox.hidden=[1,2,4].includes(+$("#dtD").value);$("#dtM").closest("label")?.toggleAttribute("hidden",true)};
+ $("#dtD").addEventListener("change",show);show();
+ function prefill(){
+ const b=BL.find(x=>x.id==dtB.value);if(!b)return;
+ const list=BL.filter(x=>b.groupe?x.groupe===b.groupe:x.id===b.id);
+ if([1,2,4].includes(b.magasin_id))$("#dtD").value=1;
+ else if(b.magasin_id!==3)$("#dtD").value=b.magasin_id;
+ $("#dtD").dispatchEvent(new Event("change"));
+ let count=0;const selected=new Map();
+ for(const x of list){
+ const a=dotArt(x.article_id),row=document.querySelector('#dtL .dtr[data-a="'+x.article_id+'"]');
+ if(!a||!row||x.statut!=="approuve"||x.unite&&N(a.unite)!==N(x.unite))continue;
+ const q=+x.quantite-(+x.qte_servie||0);
+ if(q<=0)continue;
+ selected.set(row,rxRound((selected.get(row)||0)+q));count++;
+ }
+ for(const [row,q] of selected){row.querySelector(".dd").value=q;row.querySelector(".da").value=q;
+ }
+ toast(count+" ligne(s) préremplie(s). Vérifiez les articles, unités et quantités.")
+ }
+ dtB.onchange=prefill;
+ if(fromEB){dtB.value=fromEB;prefill()}
+}
+async function rxEB(list){
+ await magBase();await dotLoad();BL=[...list,...BL.filter(x=>!list.some(b=>b.id==x.id))];
+ const eligible=list.find(x=>x.statut==="approuve")||list.find(x=>x.statut==="servi");
+ if(!eligible)return toast("Approuvez d’abord la demande.");
+ BOPEN=null;dotForm(null,eligible.id)
+}
+async function rxExtra(mid){
+ const {data,error}=await sb.from("mouvements_stock").select("id,ref,jour,destination").eq("magasin_id",mid).eq("nature","Distribution quotidienne").like("ref","distrib:%").order("id",{ascending:false}).limit(160);
+ if(error||!$("#rxOrig"))return;
+ const seen=new Set(),rows=[];
+ for(const x of data){if(seen.has(x.ref))continue;seen.add(x.ref);rows.push([x.ref,rxDate(x.jour)+" · "+x.destination+" · "+x.ref.split(":")[1]])}
+ $("#rxOrig").innerHTML=rxSel([["","Choisir la sortie initiale"],...rows])
+}
+function rxMvDates(mid){
+ const box=$("#rxMvPeriod"),nat=$("#mvN"),dest=$("#mvD");
+ if(!box||!dest||!nat)return;rxPeriod(box);
+ const display=()=>{
+ box.hidden=nat.disabled||nat.value!=="Dotation périodique";
+ $("#rxAug").hidden=nat.disabled||nat.value!=="Augmentation";
+ if(!$("#rxAug").hidden)rxExtra(mid)
+ };
+ nat.addEventListener("change",display);dest.addEventListener("change",()=>{if(["Fret","Mosquée","ASECNA","Bâtiment administratif et annexe"].includes(dest.value))nat.value="Dotation périodique";else nat.selectedIndex=0;display()});display()
+}
+async function rxStats(a,m,q,items,d2){
+ const after=d2<today()?await mAll(()=>sb.from("mouvements_stock").select("id,type,quantite").eq("magasin_id",m).eq("article_id",a).gt("jour",d2).order("id")):[];
+ const value=x=>(x.type==="sortie"?-1:1)*(+x.quantite),delta=arr=>arr.reduce((n,x)=>n+value(x),0);
+ const end=rxRound(q-delta(after)),net=rxRound(delta(items));
+ const corr=delta(items.filter(i=>i.nature==="Ajustement bilan"));
+ const {data}=await sb.from("bilans_magasin").select("instant_ref,created_at,lignes").eq("magasin_id",m).order("id",{ascending:false}).limit(12);
+ const last=(data||[]).find(x=>x.lignes?.some(l=>l.a==a)),n=last?.lignes.find(l=>l.a==a)?.compte;
+ return `<div class="card rxStats"><b>Sur la période</b><div class="rx3"><div>Départ<b>${nf(rxRound(end-net))}</b></div><div>Variation<b>${rxDelta(net)}</b></div><div>Fin<b>${nf(end)}</b></div></div>${corr?`<div class="m">Dont ajustements d’inventaire · ${rxDelta(corr)}</div>`:""}${last?`<div class="m">Dernier comptage · ${E(rxWhen(last.instant_ref||last.created_at))} · ${nf(n)} · Variation depuis T0 <b>${rxDelta(rxRound(q-n))}</b></div>`:""}</div>`
+}
+Object.assign(ACT,{rxOpen:()=>rxFolder(),rxJournal:()=>rxFolder("journal"),rxView:b=>dotVoir(+b.dataset.i),rxAdd:()=>{
+ mdOpen('<div id="rxNew"></div>');$("#rxNew").append(rxNewArticle(()=>{mdClose();draw()}));$("#rxNew .rxCancel").onclick=mdClose
+}});
+let rxRefresh=0;
+function rxWatch(){
+ if(!UID||!["mag","mags","maga","magc"].includes(NAV)||document.hidden||$("#md")?.classList.contains("on")||document.querySelector("dialog[open]")||document.activeElement?.matches("input,select,textarea"))return;
+ clearTimeout(rxRefresh);rxRefresh=setTimeout(()=>{if(UID&&!document.hidden&&["mag","mags","maga","magc"].includes(NAV)&&!document.activeElement?.matches("input,select,textarea")&&!$("#md")?.classList.contains("on"))draw()},400)
+}
+document.addEventListener("visibilitychange",rxWatch);
+
+
 /* mise à jour : vérifiée au démarrage, au retour dans l'app et toutes les 10 min ; rechargement immédiat sauf si une fenêtre de saisie est ouverte */
 if ("serviceWorker" in navigator) { const hadSW = !!navigator.serviceWorker.controller; let rl = false, REG = null;
   const maj = () => { if (document.querySelector("dialog[open]") || rl || NTP || NTA || new URLSearchParams(location.search).has("n")) return; if ($("#md") && $("#md").classList.contains("on")) { if (!$("#majbar")) { const d = document.createElement("div"); d.id = "majbar"; d.style.cssText = "position:fixed;left:12px;right:12px;bottom:14px;z-index:9999;background:#2358A8;color:#fff;border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;justify-content:space-between;box-shadow:0 6px 20px #0005"; d.innerHTML = '<span>Nouvelle version disponible</span><button type="button" class="btn" style="background:#fff;color:#2358A8">Mettre à jour</button>'; d.querySelector("button").onclick = () => { rl = true; location.reload(); }; document.body.appendChild(d); } return; } rl = true; location.reload(); };
