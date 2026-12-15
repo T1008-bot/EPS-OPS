@@ -7874,11 +7874,238 @@ const CTLF = {
   M: [["Téléphone pro (GFU)", [["k", "telr", "Reçu"], ["k", "telc", "Chargé"], ["k", "telch", "Chargeur disponible"]]],
     ["Tablette manutention", [["k", "tabr", "Reçue"], ["k", "tabc", "Chargée"], ["k", "tabch", "Chargeur disponible"], ["k", "tabe", "Bon état"]]],
     ["Radios talkie-walkie", [["n", "radr", "Reçues", 6], ["n", "radc", "Chargées", 6], ["n", "radh", "Hors service", 0], ["k", "radch", "Chargeurs disponibles"]]]] };
+
+/* Contrôle du matériel de nettoyage à la relève. Les réponses de la vacation
+   précédente ne sont pas des confirmations pour la vacation en cours. */
+function ctlReleve(host,prior,preFill,readOnly){
+  const root=host.attachShadow({mode:'open'}), $=sel=>root.querySelector(sel);
+  root.innerHTML=`<style>:host{display:block;min-width:0;color:#13294f;font:14px/1.42 system-ui,-apple-system,"Segoe UI",sans-serif;--bg:#eaf1fb;--t:#13294f;--m:#546888;--b:#d0def1;--p:#2767c6;--n:#2358a8;--ok:#116540;--okbg:#e2f6eb;--alert:#955003;--abg:#fff1d8;--red:#a82d32;--rbg:#ffeeee}
+*{box-sizing:border-box}
+button,input,select{font:inherit;color:inherit;touch-action:manipulation;min-width:0}
+button,select{cursor:pointer}
+button{border:0;background:none;font-weight:650;padding:0}
+button:active{transform:scale(.98)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #609ff8;outline-offset:2px}
+[hidden]{display:none!important}
+svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.row,h2,.unit,.btn,.pill,.badge,.note,.field,.counter,summary,.action,.tag{display:flex;align-items:center;gap:8px}
+.row,.field,.heading,summary{justify-content:space-between}
+h1,h2,p{margin:0}
+section{background:white;border-radius:16px;border:1px solid #d1def0;box-shadow:0 3px 10px #1b489210;padding:0 14px 14px;margin-bottom:12px}
+h2{font-size:16px;letter-spacing:-.28px;line-height:1.3;gap:8px}
+h2 svg{color:var(--p);width:21px;height:21px}
+.heading{padding:13px 0 11px}
+.sub{color:var(--m);font-size:12px;font-weight:550}
+.device{border-top:1px solid #dbe5f2;padding:11px 0 12px}
+.device:last-child{padding-bottom:0}
+.device b{font-size:15px}
+.pill{position:relative;padding:5px 10px;border-radius:9px;font-size:12px;gap:6px;font-weight:700;line-height:1.55}
+.pill svg{height:15px;width:15px}
+.pill select{opacity:0;position:absolute;inset:-4px 0;width:100%;height:calc(100% + 8px)}
+.pill:focus-within{outline:2px solid #2f6fd0;outline-offset:3px}
+.pill:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.ok{color:var(--ok);background:var(--okbg)}
+.rep{color:var(--alert);background:var(--abg)}
+.hs{color:var(--red);background:var(--rbg)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:7px}
+.caption{font-size:12px;font-weight:600;color:#465c7d;display:flex;align-items:center;gap:5px;margin-bottom:5px}
+.caption svg{width:16px;height:16px}
+.seg{display:flex;align-items:stretch;border-radius:10px;border:1px solid var(--b);overflow:hidden;background:#f8faff}
+.seg button{flex:1;min-height:36px;font-size:13px;color:#435878;position:relative;line-height:1.25}
+.seg button+button{border-left:1px solid var(--b)}
+.seg .yes{color:white;background:var(--p);box-shadow:0 1px 3px #265bac22}
+.seg .no{color:#fff;background:#b7363b}
+.seg .warn{color:#fff;background:#a95a06}
+.note{border-radius:9px;padding:9px 10px;margin-top:8px;color:#824600;background:#fff7e8;font-size:12px;line-height:1.45}
+.note svg{width:17px;height:17px}
+.note button{margin-left:auto;border-bottom:1px solid currentColor;white-space:nowrap}
+.note span{flex:1}
+.vest .heading{border-bottom:1px solid #dbe5f2}
+.counter{border:1px solid var(--b);border-radius:10px;gap:0;overflow:hidden}
+.counter button{font-size:20px;font-weight:600;width:40px;height:38px;color:var(--p);background:#eaf2ff}
+.counter input{flex:1;min-width:0;border:0;background:transparent;padding:4px 0;height:36px;text-align:center;font-size:16px;font-weight:720;appearance:textfield;-moz-appearance:textfield}
+.counter input::-webkit-inner-spin-button,.counter input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.counter input:focus-visible{outline-offset:-2px}
+.clean{margin-top:12px}
+.clean .caption{font-size:13px}
+.mix{margin:10px 0 0}
+.mix .counter{width:46%}
+.summary{padding:12px 0;border-top:1px solid #dbe5f2}
+.summary:last-child{padding-bottom:2px}
+.summary p{font-size:13px;color:var(--m);margin-top:4px;overflow-wrap:anywhere}
+.status{margin:0 0 10px;border-radius:10px;background:#fff;padding:10px 13px;font-size:13px;font-weight:600;color:var(--n)}
+.error{color:var(--red);background:#fff3f3}
+.invalid{outline:2px solid #c53a40;outline-offset:2px;border-radius:10px}
+@media(max-width:365px){main{padding-inline:8px}header{padding-inline:12px}section{padding-inline:10px}.two{gap:9px}.btn{font-size:12px;padding-inline:8px}.caption{font-size:11px}.note{font-size:11.5px}.counter button{width:34px}.note button{white-space:normal;max-width:94px}.seg button{font-size:12px}}
+
+section:last-child{margin-bottom:0}
+.summary .row{flex-wrap:wrap}
+.summary .counts{font-size:13px}
+.status{margin:8px 0 0}
+input[type=number]{max-width:100%}
+select{font-size:16px}
+@media(max-width:380px){.caption{font-size:11.5px}.two{gap:8px}}
+</style><div id="view"></div>`;
+  const icons={
+ pda:'<rect x="5" y="2" width="14" height="20" rx="3"/><path d="M9 5h6M5 15h14M9 18.5h.2m2.7 0h.2m2.7 0h.2"/>',
+ vest:'<path d="m8.8 2-4 1.6v5.5L2.5 12v9.5h19V12l-2.3-2.9V3.6l-4-1.6L12 8.4 8.8 2ZM12 8.4v13M3 14.1h18M3 17.6h18M7.6 7v7m8.8-7v7"/>',
+ down:'<path d="m6 9 6 6 6-6"/>',
+ hand:'<path d="M2 14h4v7H2zM6 15l3-3h4a2 2 0 0 1 0 4h-2 4l4-3a2 2 0 0 1 2 3l-7 5h-4l-4-1M12 2v6m-3-3 3 3 3-3"/>',
+ bat:'<rect x="1.5" y="6" width="18" height="12" rx="2.5"/><path d="M22 10v4M5 9v6m4-6v6m4-6v6"/>',
+ repair:'<path d="M20.7 7.1a5.5 5.5 0 0 1-7.1 6.5l-7.5 7.1a2.4 2.4 0 0 1-3.4-3.4l7.4-7.2a5.5 5.5 0 0 1 6.7-7l-4 4L16 10l4.7-2.9Z"/>',
+ check:'<path d="m4 12 5 5L20 6"/>',
+ info:'<circle cx="12" cy="12" r="9.6"/><path d="M12 6v7m0 4h.01"/>'
+}
+const icon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${icons[k]}</svg>`
+const names={ok:'En service',rep:'En réparation',hs:'Hors service'}
+const fresh=()=>({pdas:['ok','ok','rep'].map((mode,i)=>({mode,hand:null,bat:null,desk:i===2})),out:'',in:'',clean:null,wash:''})
+const clean=['Propres','Mixtes','À laver']
+const answers=['Oui','Non']
+  const s=fresh(), present=x=>Number.isSafeInteger(x)&&x>=0, number=x=>present(x)?x:'', yn=x=>x===true?0:x===false?1:null;
+  for(const [i,p] of s.pdas.entries()){
+    const prev=prior?.pda?.[i];
+    if(!prev||!['ok','rep','hs'].includes(prev.etat))continue;
+    p.mode=prev.etat;
+    p.desk=p.mode==='rep'&&prev.helpdesk===true;
+    if(!preFill&&p.mode==='ok'){p.hand=yn(prev.remis);p.bat=yn(prev.charge)}
+  }
+  if(!preFill&&prior?.gilets){
+    const g=prior.gilets;
+    s.out=number(g.remis);s.in=number(g.recus);
+    const ix=['propres','mixtes','a_laver'].indexOf(g.proprete);
+    s.clean=s.in===0||ix<0?null:ix;
+    if(s.clean===1)s.wash=number(g.aLaver)
+  }
+  function data(){
+    const flag=i=>i===null?null:i===0;
+    return {
+      pda:s.pdas.map(p=>({etat:p.mode,helpdesk:p.desk,remis:flag(p.hand),charge:flag(p.bat)})),
+      gilets:{remis:present(s.out)?s.out:null,recus:present(s.in)?s.in:null,
+        proprete:s.in===0?null:['propres','mixtes','a_laver'][s.clean]??null,
+        aLaver:s.in===0||s.clean===0?0:s.clean===1&&present(s.wash)?s.wash:s.clean===2&&present(s.in)?s.in:null}
+    };
+  }
+  function lines(){
+    const items=s.pdas.map((p,i)=>{
+      const info=p.mode==='ok'?[(p.hand===0?'Remis à la relève':'Non remis à la relève'),(p.bat===0?'Batterie chargée':'Batterie non chargée')].join(' · '):
+        p.mode==='rep'?(p.desk?'Remis au Helpdesk · Non récupéré':'En attente de remise au Helpdesk'):'Indisponible pour la relève';
+      return {title:'PDA '+(i+1),mode:p.mode,value:names[p.mode],info,issue:p.mode!=='ok'||p.hand!==0||p.bat!==0};
+    });
+    const n=s.in-s.out;
+    const details=s.in===0?'Aucun gilet reçu':s.clean===1?`${s.in-s.wash} propre${s.in-s.wash===1?'':'s'} · ${s.wash} à laver`:s.clean===2?`${s.in} à laver`:s.in===1?'Propre':'Propres';
+    items.push({title:'Gilets de nettoyage cabine',value:`${s.out} remis · ${s.in} reçus`,info:details+(n?' · Écart '+(n>0?'+':'')+n:''),issue:n!==0||s.clean===1||s.clean===2});
+    return items;
+  }
+  if(readOnly){
+    $('#view').innerHTML=`<section><div class="heading"><h2>${icon('check')}PDA et gilets cabine</h2></div>${lines().map(l=>`<div class="summary"><div class="row"><b>${l.title}</b><b class="${l.mode?'pill '+l.mode:'counts'}">${l.value}</b></div><p>${l.info}</p></div>`).join('')}</section>`;
+    return;
+  }
+  function seg(label,arr,key,selected){
+ return `<div class="seg" data-required="${key}" role="group" aria-label="${label}">${arr.map((item,i)=>`<button type="button" data-answer="${key}" data-value="${i}" aria-pressed="${selected===i}" class="${selected!==i?'':i===0?'yes':key==='clean'?'warn':'no'}">${item}</button>`).join('')}</div>`
+}
+function device(p,i){
+ const num=i+1, tag='PDA '+num
+ const choices=Object.entries(names).map(([k,t])=>`<option value="${k}" ${p.mode===k?'selected':''}>${t}</option>`).join('')
+ const control= `<label class="pill ${p.mode}">${names[p.mode]}${icon("down")}<select data-id="${i}" aria-label="État du ${tag}">${choices}</select></label>`
+ const q=(key,title,svg)=>`<div><div class="caption">${icon(svg)}${title}</div>${seg(tag+' · '+title,answers,i+'-'+key,p[key])}</div>`
+ return `<div class="device"><div class="row"><b>${tag}</b>${control}</div>${p.mode==='ok'?`<div class="two">${q('hand','Remis à la relève','hand')}${q('bat','Batterie chargée','bat')}</div>`:
+ p.mode==='rep'?`<div class="note">${icon('repair')}<span>${p.desk?'Remis au Helpdesk<br>Non récupéré':'En attente de remise au Helpdesk'}</span><button type="button" data-action="desk" data-index="${i}">${p.desk?'Signaler le retour':'Remis au Helpdesk'}</button></div>`:
+ `<div class="note">${icon('info')}Appareil indisponible pour cette relève.</div>`}</div>`
+}
+function counter(k,label){
+ return `<div class="counter" data-required="${k}"><button type="button" data-count="${k}" data-by="-1" aria-label="Diminuer · ${label}">−</button><input aria-label="${label}" type="number" min="0" step="1" inputmode="numeric" data-number="${k}" placeholder="–" value="${Number.isSafeInteger(s[k])?s[k]:''}"><button type="button" data-count="${k}" data-by="1" aria-label="Augmenter · ${label}">+</button></div>`
+}
+function delta(){
+ const el=$('#delta'),diff=s.in-s.out;
+ if(!el)return
+ el.hidden=!Number.isInteger(s.in)||!Number.isInteger(s.out)||!diff
+ el.innerHTML=el.hidden?'':`${icon('info')}<span>${Math.abs(diff)} gilet${Math.abs(diff)>1?'s':''} ${diff>0?'de plus':'de moins'} à la réception.</span>`
+}
+function render(){
+ const n=s.pdas.filter(p=>p.mode==='ok').length
+ $('#view').innerHTML=`<section><div class="row heading"><h2>${icon("pda")}PDA</h2><span class="sub">${n} sur 3 en service</span></div>${s.pdas.map(device).join('')}</section>
+ <section class="vest"><div class="row heading"><h2>${icon('vest')}Gilets de nettoyage cabine</h2></div>
+ <div class="two"><div><div class="caption">Gilets remis</div>${counter('out','Nombre remis')}</div><div><div class="caption">Gilets reçus</div>${counter('in','Nombre reçu')}</div></div>
+ <div id="delta" class="note" hidden></div>
+ ${s.in===0?'<p class="sub clean">Aucun gilet reçu à contrôler.</p>':`<div class="clean"><div class="caption">État de propreté des gilets reçus</div>${seg('État de propreté',clean,'clean',s.clean)}</div>
+ ${s.clean===1?`<div class="row mix"><b>Dont à laver</b>${counter('wash','Nombre à laver')}</div>`:''}`}</section>`
+ delta()
+}
+function changeState(i,mode,desk=false){
+ const p=s.pdas[i]
+ p.mode=mode;p.desk=mode==='rep'&&desk;p.bat=p.hand=null
+ render()
+}
+function validate(){
+ let issues=[]
+ for(const [i,p] of s.pdas.entries())if(p.mode==='ok')for(const k of ['hand','bat'])if(p[k]===null)issues.push([i+'-'+k,`PDA ${i+1} · Confirmez ${k==='hand'?'la remise à la relève':'la charge de la batterie'}.`])
+ for(const k of ['out','in'])if(!Number.isSafeInteger(s[k])||s[k]<0)issues.push([k,`Précisez le nombre de gilets ${k==='out'?'remis':'reçus'}.`])
+ if(s.in>0&&(s.clean===null||s.clean===undefined))issues.push(['clean','Indiquez la propreté des gilets reçus.'])
+ if(s.in>0&&s.clean===1&&(!Number.isSafeInteger(s.wash)||s.wash<1||s.wash>=s.in))issues.push(['wash','Pour un lot mixte, précisez combien de gilets sont à laver et gardez au moins un gilet propre.'])
+ if(!issues.length)return true
+ const [key,t]=issues[0];return mark(key,t);
+}
+  function clearIssue(){
+    $('.invalid')?.classList.remove('invalid');
+    $('#message')?.remove();
+  }
+  function mark(key,t){
+    clearIssue();
+    const el=$('[data-required="'+key+'"]');
+    const note=document.createElement('div');note.id='message';note.setAttribute('role','alert');note.className='status error';note.textContent=t;
+    el.classList.add('invalid');
+    (el.closest('.device,.vest')||el).append(note);
+    el.querySelector('input,button')?.focus({preventScroll:true});
+    el.scrollIntoView({block:'center'});
+    return false;
+  }
+  root.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return
+ const {action,answer,value,by,count,index}=b.dataset
+ if(answer){
+   if(answer==='clean'){s.clean=+value;if(s.clean!==1)s.wash=''}
+   else{const [i,k]=answer.split('-');s.pdas[i][k]=+value}
+   render()
+   $(`[data-answer="${answer}"][data-value="${value}"]`)?.focus({preventScroll:true});return
+ }
+ if(count){const el=$(`[data-number="${count}"]`);el.value=Math.max(0,(+s[count]||0)+(+by));el.dispatchEvent(new Event('input',{bubbles:true}));return}
+ if(action==='desk'){
+   if(s.pdas[index].desk){
+     if(confirm('PDA '+(+index+1)+' récupéré auprès du Helpdesk et de nouveau en service ?'))changeState(index,'ok')
+   }else changeState(index,'rep',true)
+ }
+})
+root.addEventListener('input',e=>{
+ const el=e.target,k=el.dataset.number;if(!k)return
+ const past=s[k]
+ s[k]=el.value!==''&&Number.isSafeInteger(+el.value)&&+el.value>=0?+el.value:''
+ if(s[k]===''&&el.value!=='')el.value=''
+ clearIssue();el.closest('.counter').classList.remove('invalid');delta()
+ if(k==='in'&&(s.in===0)!==(past===0)){
+  if(s.in===0){s.clean=null;s.wash=''}
+  render();$('[data-number="in"]').focus({preventScroll:true})
+ }
+})
+root.addEventListener('change',e=>{
+ const el=e.target,i=el.dataset.id;if(i===undefined)return
+ if(s.pdas[i].desk&&el.value!=='rep'&&!confirm('Le PDA '+(+i+1)+' a-t-il été récupéré auprès du Helpdesk ?')){el.value='rep';return}
+ changeState(i,el.value)
+})
+  render();
+  return {validate,data,report(an,ok){
+    for(const item of lines())(item.issue?an:ok).push(`${item.title} : ${item.value} · ${item.info}`)
+  }};
+}
+
+
 async function ctlOuvrir(t) { const sv = /^m_/.test(t.modele) ? "M" : "N", F = CTLF[sv];
   let V = t.fiche_val && Object.keys(t.fiche_val).length ? JSON.parse(JSON.stringify(t.fiche_val)) : null;
-  if (!V) { const { data } = await sb.from("taches").select("fiche_val").eq("modele", t.modele).eq("statut", "fait").order("cloture_le", { ascending: false }).limit(1); V = data && data[0] && data[0].fiche_val ? JSON.parse(JSON.stringify(data[0].fiche_val)) : {}; delete V.obs; V._pre = 1; }
+  const isCleaning = t.modele==="n_controle_materiel";
+  if (isCleaning && t.statut==="fait" && !V) V={};
+  if (!V) { const { data,error:preError } = await sb.from("taches").select("fiche_val").eq("modele", t.modele).eq("statut", "fait").order("cloture_le", { ascending: false }).limit(1); if(isCleaning && preError) return toast("Dernier contrôle indisponible. Réessayez pour vérifier l’état des PDA."); V = data && data[0] && data[0].fiche_val ? JSON.parse(JSON.stringify(data[0].fiche_val)) : {}; delete V.obs; V._pre = 1; }
   F.forEach(([, L]) => L.forEach(([ty, k, , a, h]) => { if (V[k] != null) return; V[k] = ty == "c" ? { s: (a || 0) - (h || 0), h: h || 0, r: 0 } : ty == "e" ? (L.find(x => x[1] == k)[3] || "ok") : ty == "k" ? true : a || 0; }));
   const lu = t.statut == "fait", dis = lu ? "disabled" : "";
+  const withPda = isCleaning && (!lu || !!V.releveNettoyage);
   const st = (k, f, v) => `<span class="ctn">${lu ? "" : `<button type="button" data-cm="${k}" data-f="${f}" data-d="-1">−</button>`}<b data-cv="${k}:${f}">${v}</b>${lu ? "" : `<button type="button" data-cm="${k}" data-f="${f}" data-d="1">＋</button>`}</span>`;
   const row = ([ty, k, l]) => { const v = V[k];
     if (ty == "c") return `<div class="ctr"><div><b>${E(l)}</b><div class="m">Total <span data-ct="${k}">${v.s + v.h + v.r}</span></div></div><div class="ctg"><small>En service</small>${st(k, "s", v.s)}<small>HS</small>${st(k, "h", v.h)}<small>Réparation</small>${st(k, "r", v.r)}</div></div>`;
@@ -7888,8 +8115,10 @@ async function ctlOuvrir(t) { const sv = /^m_/.test(t.modele) ? "M" : "N", F = C
   mdOpen(`<div class="row"><h2>Contrôle du matériel · ${E(t.cible || "")}</h2><button type="button" class="btn" id="no">← Retour</button></div>
 <div class="m">${lu ? "Contrôle enregistré par " + E(t.cloture_nom || "") + " à " + hm(new Date(t.cloture_le || t.fait_le)) : V._pre ? "Pré-rempli avec le dernier contrôle (ou le recensement) : corrigez seulement ce qui change." : "Saisie en cours."}</div>
 ${F.map(([h, L]) => `<div class="card" style="margin:8px 0;padding:8px 12px"><b>${E(h)}</b>${L.map(row).join("")}</div>`).join("")}
+${withPda?'<div id="ctReleve"></div>':""}
 <label>Observation / anomalies (facultatif)</label><textarea id="ctO" rows="2" ${dis} placeholder="Ex. aspirateur vol ne démarre plus, clé AL manquante…">${E(V.obs || "")}</textarea>
-${lu ? "" : `<div class="row" style="justify-content:flex-end;gap:6px"><button type="button" class="btn" id="ctS">Enregistrer le brouillon</button><button type="button" class="btn p" id="ctOk">✓ Terminer le contrôle</button></div>`}`);
+${lu ? "" : `<div class="row" style="justify-content:flex-end;gap:6px;${isCleaning?"flex-wrap:wrap":""}"><button type="button" class="btn" id="ctS">${isCleaning?"Brouillon":"Enregistrer le brouillon"}</button><button type="button" class="btn p" id="ctOk">✓ Terminer le contrôle</button></div>`}`);
+  const rel = withPda ? ctlReleve($("#ctReleve"),V.releveNettoyage,!lu && !!V._pre,lu) : null;
   const back = () => ACT.tfiche({ dataset: { i: t.id } }); $("#no").onclick = back; if (lu) return;
   $("#mf").onclick = e => { const b = e.target.closest("[data-cm],[data-ce],[data-ck]"); if (!b) return;
     if (b.dataset.cm) { const k = b.dataset.cm, f = b.dataset.f, d = +b.dataset.d; if (f == "n") { V[k] = Math.max(0, (+V[k] || 0) + d); $(`[data-cv="${k}:n"]`).textContent = V[k]; } else { V[k][f] = Math.max(0, (+V[k][f] || 0) + d); $(`[data-cv="${k}:${f}"]`).textContent = V[k][f]; $(`[data-ct="${k}"]`).textContent = V[k].s + V[k].h + V[k].r; } }
@@ -7902,12 +8131,32 @@ ${lu ? "" : `<div class="row" style="justify-content:flex-end;gap:6px"><button t
       else if (ty == "k") { if (!v) an.push(`${h != "Divers" && h != "Aspirateurs" ? h + " — " : ""}${l} : non`); }
       else if (k == "radh" && v) an.push(`Radios hors service : ${v}`); }));
     if (sv == "M") ok.push(`Radios : ${V.radr} reçues, ${V.radc} chargées`);
+    if(rel) rel.report(an,ok);
     const ob = ($("#ctO").value || "").trim(); if (ob) an.push("Observation : " + ob);
     return { an: an.join(" ; "), tx: `Contrôle du matériel ${t.cible || ""} du ${fd(t.jour)}. ${an.length ? "Anomalies : " + an.join(" ; ") + "." : "Aucune anomalie."} ${ok.length ? "Contrôlé : " + ok.join(" ; ") + "." : ""}`.trim() }; };
-  const send = async fin => { V.obs = ($("#ctO").value || "").trim(); delete V._pre; const { an, tx } = txt();
+  const send = async fin => {
+    if (rel) V.releveNettoyage=rel.data();
+    V.obs = ($("#ctO").value || "").trim(); delete V._pre; const { an, tx } = txt();
     const { error } = await sb.rpc("controle_materiel", { p_id: t.id, p_val: V, p_terminer: fin, p_texte: fin ? tx : null, p_anomalies: fin ? an : null });
     if (error) return toast("Refusé : " + error.message); toast(fin ? (an ? "Contrôle terminé · anomalies signalées à l’équipe opération" : "Contrôle terminé") : "Brouillon enregistré"); mdClose(); draw(); };
-  $("#ctS").onclick = () => send(false); $("#ctOk").onclick = () => send(true); }
+  const run = async fin => {
+    if(!rel)return send(fin);
+    const save=$("#ctS"), end=$("#ctOk"), backBtn=$("#no"), area=$("#ctReleve");
+    if(save.disabled)return;
+    if(fin&&!rel.validate())return;
+    save.disabled=end.disabled=backBtn.disabled=true;
+    area.inert=true;
+    try{
+      const {data:current,error}=await sb.from("taches").select("statut,fiche_val").eq("id",t.id).single();
+      if(!area.isConnected)return;
+      if(error||!current)return toast("Vérification du contrôle impossible. Réessayez.");
+      if(!["a_faire","en_cours"].includes(current.statut)||JSON.stringify(current.fiche_val||{})!==JSON.stringify(t.fiche_val||{}))
+        return toast("Ce contrôle a changé depuis l’ouverture. Rouvrez la tâche pour voir sa dernière version.");
+      await send(fin);
+    }catch(e){toast("Enregistrement impossible. "+e.message)}
+    finally{area.inert=false;save.disabled=end.disabled=backBtn.disabled=false}
+  };
+  $("#ctS").onclick = () => run(false); $("#ctOk").onclick = () => run(true); }
 /* distribution quotidienne : quantités sorties pré-remplies avec la distribution habituelle (modifiables, 0 = non distribué) ;
    nomenclature du magasin ; unité au choix selon l'article, convertie dans l'unité de stock ; sacs poubelle sans type imposé */
 const DISTH = [{ a: 28, q: 3, u: "Litre" }, { a: 31, q: 5, u: "Litre" }, { a: "sac", q: 20, l: "Sac poubelle — terminal · corbeilles", u: "Unité" }, { a: "sac", q: 20, l: "Sac poubelle — nettoyage avion (cabine)", u: "Unité" },
