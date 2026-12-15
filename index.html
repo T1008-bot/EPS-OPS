@@ -671,7 +671,7 @@ const supN = a => /^Encadrement Nettoyage/i.test(a.service || "");
 /* les superviseurs nettoyage comptent dans l’effectif de l’équipe 4 (34 prévus) */
 const team = e => { const L = AG.filter(a => a.equipe == e && (!enc(a) || (e == "Équipe 4" && /^Encadrement Nettoyage/i.test(a.service || "")))), c = { p: 0, nj: 0, j: 0, c: 0, mp: 0 }, l = { nj: [], j: [], c: [], mp: [] }; L.forEach(a => { const s = ST[a.matricule]?.statut || "p"; c[s]++; if (l[s]) l[s].push(a); }); return { on: L.length > 0 && onDuty(L[0]), tot: L.length, c, l, chefs: L.filter(a => a.fonction).map(a => a.nom).join(", ") || "—" }; };
 
-const onDuty = a => { if (supN(a)) return true; const g = garde(shiftStart()), n = new Date(), h = n.getUTCHours(), wd = n.getUTCDay(), e = a.equipe; if (e == "Équipe " + g || e == "Manutention " + g) return true; if (e == "Équipe 4" || e == "Chauffeurs") return h >= 8 && h < 16 && wd >= 1 && wd <= 5; return false; };
+const onDuty = a => { if (supN(a)) return true; const g = garde(shiftStart()), n = new Date(), h = n.getUTCHours(), wd = n.getUTCDay(), e = a.equipe; if (e == "Équipe " + g || e == "Manutention " + g) return true; if (e == "Équipe 4" || e == "Chauffeurs" || e === AS_TEAM) return h >= 8 && h < 16 && wd >= 1 && wd <= 5; return false; };
 const stt = a => ST[a.matricule]?.statut || (onDuty(a) ? "p" : "h");
 
 /* ---------- Vues ---------- */
@@ -1515,7 +1515,7 @@ ${DRW.includes(ME.role) ? `<div id="agDRw" style="margin-top:4px"><label style="
     const F = (FNL[dirn() ? "A" : v] || []).slice(); if (a?.fonction && !F.includes(a.fonction)) F.push(a.fonction);
     const f0 = $("#agF").value; $("#agF").innerHTML = F.map(x => `<option ${x == (a?.fonction || f0) ? "selected" : ""}>${E(x)}</option>`).join("");
     /* affectation / sous-service et zone : nettoyage de l'aéroport uniquement */
-    const nt = v == "N" && aero(); $("#agSSw").style.display = nt ? "" : "none"; $("#agZw").style.display = nt ? "" : "none"; if (!nt) { $("#agSS").value = ""; }
+    const nt = v == "N" && aero(); $("#agSSw").style.display = nt ? "" : "none"; $("#agZw").style.display = nt || site==="asecna" ? "" : "none"; if (!nt) { $("#agSS").value = ""; }
     matr(); };
   const VPL = { surete: [1601, 1650, "DGSN"], enajm: [1651, 1680, "ENAJM"], mif: [1681, 1690, "MIF"], petrole: [1691, 1700, "Ministère du pétrole"] };
   const matr = async () => { const site = $("#agS").value, v = $("#agV").value, chef = /chef|superviseur/i.test($("#agF").value), bdg = site == "aino_nett" || site == "asecna";
@@ -1526,7 +1526,7 @@ ${DRW.includes(ME.role) ? `<div id="agDRw" style="margin-top:4px"><label style="
     $("#agM").disabled = true; const { data } = await sb.rpc("agent_matricule_suivant", { p_service: v == "M" ? "manutention" : "nettoyage" }); $("#agM").value = data || ""; $("#agMm").textContent = v == "M" ? "Plage manutention 1490–1600" : "Plage nettoyage AINO 1330–1399"; };
   $("#agBs").onchange = () => { $("#agB").disabled = $("#agBs").checked; if ($("#agBs").checked) $("#agB").value = ""; };
   $("#agV").onchange = eqs; $("#agS").onchange = svcs; $("#agF").onchange = matr; svcs();
-  $("#agOk").onclick = async () => { const vv = $("#agV").value, ssDef = { M: /superviseur|chef/i.test($("#agF").value) ? "Encadrement Manutention" : "Manutention", T: "Chauffeurs", C: "Cuisine / restauration", D: "Unité désinfection" }[vv] || "", P = { nom: $("#agN").value.replace(/\s+/g, " ").trim(), equipe: $("#agE").value, service: $("#agSSw").style.display == "none" ? (a && a.service && sv0 == vv ? a.service : ssDef) : $("#agSS").value, fonction: $("#agF").value == "Autre" ? "" : $("#agF").value, zone: $("#agZw").style.display == "none" ? (a && sv0 == vv ? a.zone || "" : "") : $("#agZ").value.trim(), date_embauche: $("#agD").value, site: $("#agS").value == "aino_nett" ? "" : $("#agS").value,
+  $("#agOk").onclick = async () => { const vv = $("#agV").value, ssDef = $("#agS").value==="asecna" ? "Nettoyage" : { M: /superviseur|chef/i.test($("#agF").value) ? "Encadrement Manutention" : "Manutention", T: "Chauffeurs", C: "Cuisine / restauration", D: "Unité désinfection" }[vv] || "", P = { nom: $("#agN").value.replace(/\s+/g, " ").trim(), equipe: $("#agE").value, service: $("#agSSw").style.display == "none" ? (a && a.service && sv0 == vv ? a.service : ssDef) : $("#agSS").value, fonction: $("#agF").value == "Autre" ? "" : $("#agF").value, zone: $("#agZw").style.display == "none" ? (a && sv0 == vv ? a.zone || "" : "") : $("#agZ").value.trim(), date_embauche: $("#agD").value, site: $("#agS").value == "aino_nett" ? "" : $("#agS").value,
       civilite: $("#agC").value, tel: $("#agT").value.replace(/\s+/g, " ").trim(), badge: $("#agBw").style.visibility == "hidden" ? "" : $("#agBs").checked ? "Sans Badge" : ($("#agB").value.trim() || "Sans Badge"), badge_type: $("#agBty") ? $("#agBty").value : "", badge_echeance: $("#agBe") ? $("#agBe").value : "", badge_produit_le: $("#agBp") ? $("#agBp").value : "", date_naissance: $("#agDN").value, contact_urgence: [$("#agU").value.trim(), $("#agUt").value.replace(/\s+/g, " ").trim()].filter(Boolean).join(" — "), tel2: $("#agT2").value.replace(/\s+/g, " ").trim(), reference_nom: $("#agRN").value.trim(), reference_tel: $("#agRT").value.replace(/\s+/g, " ").trim(), nni: $("#agI").disabled ? "" : $("#agI").value.replace(/\D/g, ""), matricule: a ? a.matricule : $("#agM").value.trim() };
     if (!P.nom || !P.equipe) return toast("Nom complet et équipe sont obligatoires"); if (P.nni && P.nni.length != 10) return toast("Le NNI comporte 10 chiffres");
     const DRN = $("#agDR") && $("#agDR").checked ? [...document.querySelectorAll(".agDRr")].map(r => [r.querySelector(".drD").value, r.querySelector(".drR").value]).filter(([d, r]) => d || r) : [];
@@ -1652,7 +1652,7 @@ document.addEventListener("change", e => { const k = e.target.dataset?.sf; if (k
 const sqlTs = t => new Date(t).toISOString().slice(0, 19).replace("T", " ");
 const equipeNomLong = e => String(e ?? "").replace(/^Équipe ([1-4])$/, "Nettoyage $1");
 const TEQ = [["Équipe 1", "Nettoyage 1"], ["Équipe 2", "Nettoyage 2"], ["Équipe 3", "Nettoyage 3"], ["Équipe 4", "Nettoyage 4"], ["Chauffeurs", "Chauffeurs"], ["Manutention 1", "Manutention 1"], ["Manutention 2", "Manutention 2"], ["Manutention 3", "Manutention 3"]];
-const teqLab = e => (TEQ.find(x => x[0] == e) || [e, e])[1], jour8 = e => e == "Équipe 4" || e == "Chauffeurs";
+const teqLab = e => (TEQ.find(x => x[0] == e) || [e, e])[1], jour8 = e => e == "Équipe 4" || e == "Chauffeurs" || e === AS_TEAM;
 /* k-ième shift de l'équipe en remontant (0 = en cours ou dernier) */
 function tShift(e, k) {
   const now = Date.now();
@@ -1660,7 +1660,7 @@ function tShift(e, k) {
   const g = +e.slice(-1); let s = shiftStart(); while (garde(s) != g) s = new Date(s.getTime() - 864e5); s = new Date(s.getTime() - 3 * k * 864e5); const en = new Date(s.getTime() + 24 * H); return { s, en, on: now >= s.getTime() && now < en.getTime() };
 }
 function tStats(e, sj) { const L = AG.filter(a => a.equipe == e && (!enc(a) || (e == "Équipe 4" && /^Encadrement Nettoyage/i.test(a.service || "")))), c = { p: 0, nj: 0, j: 0, c: 0, mp: 0 }, l = { p: [], nj: [], j: [], c: [], mp: [] }; L.forEach(a => { const x = sj[a.matricule], st = x && c[x.statut] != null ? x.statut : "p"; c[st]++; l[st].push(a); }); return { tot: L.length, c, l }; }
-function tReps(e, sh, rows) { if (e == "Chauffeurs") return []; const sv = e.startsWith("Manut") ? "bagages" : "nettoyage", g = e.slice(-1), a = sh.s.getTime() - 3 * H, b = sh.en.getTime() + 2 * H; return rows.filter(r => r.service == sv && gnum(r.groupe) == g && (t => t >= a && t < b)(new Date(T(r.cree_le)).getTime())).sort((x, y) => new Date(T(y.cree_le)) - new Date(T(x.cree_le))); }
+function tReps(e, sh, rows) { if (e == "Chauffeurs"||e===AS_TEAM) return []; const sv = e.startsWith("Manut") ? "bagages" : "nettoyage", g = e.slice(-1), a = sh.s.getTime() - 3 * H, b = sh.en.getTime() + 2 * H; return rows.filter(r => r.service == sv && gnum(r.groupe) == g && (t => t >= a && t < b)(new Date(T(r.cree_le)).getTime())).sort((x, y) => new Date(T(y.cree_le)) - new Date(T(x.cree_le))); }
 function tRepLine(r, st) { const dp = r.present != null ? +r.present : null, ec = dp == null ? null : dp - st.c.p; return `Déclaré à ${hm(T(r.cree_le))} : <b>${dp ?? "?"}${r.effectif ? "/" + r.effectif : ""}</b> présents · renforts ${r.renforts || 0}${r.renforts_detail && !/^\s*0?\s*$/.test(r.renforts_detail) ? " (" + E(r.renforts_detail) + ")" : ""}${ec != null && ec != 0 ? ` <span class="bd ${Math.abs(ec) > 2 ? "bad" : "warn"}">écart ${ec > 0 ? "+" : ""}${ec} avec le calculé</span>` : ec == 0 ? ' <span class="bd ok">cohérent</span>' : ""}`; }
 const tPer = sh => `${WD[sh.s.getUTCDay()]} ${dmy(sh.s)} ${hm(sh.s)} → ${sh.en.getUTCDate() != sh.s.getUTCDate() ? dmy(sh.en) + " " : ""}${hm(sh.en)}`;
 function supCard(sj) {
@@ -1679,6 +1679,7 @@ async function tDetail() {
   const APS = (apq && apq.data) || []; APS.forEach(a => APID[a.id] = a);
   if (TCE != e || TCK != k) return;
   const M = {}; (sj.data || []).forEach(r => M[r.matricule] = r);
+  if(e===AS_TEAM&&APS[0])for(const l of APS[0].lignes||[])M[l.m]={statut:l.s==="r"?"p":l.s,justification:l.mo};
   const st = tStats(e, M), rr = tReps(e, sh, rp.data || []), att = st.tot - st.c.c - st.c.mp, p = att > 0 ? Math.round(st.c.p / att * 100) : 0;
   const nm = a => `<span class="lk" data-a="fiche" data-m="${E(a.matricule)}">${E(a.nom)}</span> <span class="m">${E(a.matricule)}${a.badge ? " · badge " + E(a.badge) : ""}</span>${M[a.matricule]?.justification ? `<div class="m">${E(JU(M[a.matricule].justification))}</div>` : ""}`;
   const grp = (kk, l, cl) => st.l[kk].length ? `<h2 style="font-size:14px;margin-top:6px">${l} <span class="bd ${cl}">${st.l[kk].length}</span></h2>${st.l[kk].map(a => `<div class="li"><div>${nm(a)}</div>${a.fonction ? `<span class="bd info">${E(a.fonction)}</span>` : ""}</div>`).join("")}` : "";
@@ -1688,7 +1689,7 @@ async function tDetail() {
 <div class="fc"><div class="fch"><small>Présents / attendus (hors congés et MAP)</small><b>${st.c.p} / ${att} · ${p} %</b></div><div class="fch"><small>Abs. non justifiées</small><b style="color:${st.c.nj ? "#e11d48" : "inherit"}">${st.c.nj}</b></div><div class="fch"><small>Abs. justifiées</small><b>${st.c.j}</b></div><div class="fch"><small>Mises à pied · Congés</small><b>${st.c.mp} · ${st.c.c}</b></div></div>
 ${e == "Chauffeurs" ? "" : (() => { const ty = rr.length && APS.length ? "Jotform et appel de présence" : rr.length ? "Jotform uniquement" : APS.length ? "Appel de présence uniquement" : "aucune source reçue";
   const bt = (a, l, x) => `<button type="button" class="btn" style="padding:5px 10px;font-size:13px" data-a="${a}" ${x}>${l}</button>`;
-  return `<h2 style="font-size:14px">Sources <span class="bd info">${ty}</span></h2>${rr.map(r => `<div class="li" style="align-items:flex-start;flex-wrap:wrap;gap:6px"><div style="flex:1 1 220px"><div><b>📝 Situation du staff (Jotform)</b> · ${dmy(T(r.cree_le))}</div><div class="m">${tRepLine(r, st)}</div>${r.superviseurs || r.chefs ? `<div class="m">Superviseur(s) : ${E(nl(r.superviseurs)) || "—"} · Chef(s) : ${E(nl(r.chefs)) || "—"}</div>` : ""}</div>${r.submission_id ? `<div class="row" style="gap:6px">${bt("srcjf", "👁 Consulter", `data-s="${E(r.submission_id)}"`)}${bt("srcjf", "⬇ PDF", `data-s="${E(r.submission_id)}" data-d="1" data-n="${E(("Situation_" + teqLab(e) + "_" + j).replace(/[^\wÀ-ÿ-]+/g, "_"))}.pdf"`)}</div>` : ""}</div>`).join("")}${APS.map(a => `<div class="li" style="align-items:flex-start;flex-wrap:wrap;gap:6px"><div style="flex:1 1 220px"><div><b>📋 Appel de présence ${apMo(a.moment)}</b> · ${dmy(a.fait_le)} ${hm(a.fait_le)}</div><div class="m">${a.presents}/${a.effectif} présents${(a.renforts || []).length ? " · +" + a.renforts.length + " renfort(s)" : ""} · fait par ${E(a.fait_nom || "")}</div></div><div class="row" style="gap:6px">${bt("srcap", "👁 Consulter", `data-i="${a.id}"`)}${bt("srcappdf", "⬇ PDF", `data-i="${a.id}"`)}</div></div>`).join("")}${rr.length ? "" : `<div><span class="bd warn">⏳ Rapport Jotform en attente</span></div>`}`; })()}
+  return `<h2 style="font-size:14px">Sources <span class="bd info">${ty}</span></h2>${rr.map(r => `<div class="li" style="align-items:flex-start;flex-wrap:wrap;gap:6px"><div style="flex:1 1 220px"><div><b>📝 Situation du staff (Jotform)</b> · ${dmy(T(r.cree_le))}</div><div class="m">${tRepLine(r, st)}</div>${r.superviseurs || r.chefs ? `<div class="m">Superviseur(s) : ${E(nl(r.superviseurs)) || "—"} · Chef(s) : ${E(nl(r.chefs)) || "—"}</div>` : ""}</div>${r.submission_id ? `<div class="row" style="gap:6px">${bt("srcjf", "👁 Consulter", `data-s="${E(r.submission_id)}"`)}${bt("srcjf", "⬇ PDF", `data-s="${E(r.submission_id)}" data-d="1" data-n="${E(("Situation_" + teqLab(e) + "_" + j).replace(/[^\wÀ-ÿ-]+/g, "_"))}.pdf"`)}</div>` : ""}</div>`).join("")}${APS.map(a => `<div class="li" style="align-items:flex-start;flex-wrap:wrap;gap:6px"><div style="flex:1 1 220px"><div><b>📋 Appel de présence ${apMo(a.moment)}</b> · ${dmy(a.fait_le)} ${hm(a.fait_le)}</div><div class="m">${a.presents}/${a.effectif} présents${(a.renforts || []).length ? " · +" + a.renforts.length + " renfort(s)" : ""} · fait par ${E(a.fait_nom || "")}</div></div><div class="row" style="gap:6px">${bt("srcap", "👁 Consulter", `data-i="${a.id}"`)}${bt("srcappdf", "⬇ PDF", `data-i="${a.id}"`)}</div></div>`).join("")}${rr.length||e===AS_TEAM ? "" : `<div><span class="bd warn">⏳ Rapport Jotform en attente</span></div>`}`; })()}
 ${grp("nj", "Absences non justifiées", "bad")}${grp("j", "Absences justifiées", "info")}${grp("mp", "Mises à pied", "bad")}${grp("c", "Congés", "info")}
 <details><summary class="lk" style="padding:6px 0">Présents (${st.c.p})</summary>${st.l.p.map(a => `<div class="li"><div>${nm(a)}</div>${a.fonction ? `<span class="bd info">${E(a.fonction)}</span>` : ""}</div>`).join("") || '<div class="m">Aucun.</div>'}</details>
 <div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="no2">Fermer</button></div>`;
@@ -1732,9 +1733,10 @@ V.pres = async () => {
   const ab = AG.filter(a => ST[a.matricule]), nm = Object.fromEntries(AG.map(a => [a.matricule, a]));
   const top = Object.entries(rec).sort((a, b) => b[1] - a[1]).slice(0, 10);
   const apv = await apRevue(SJ, rp).catch(() => "");
+  const asD=asCan()?tShift(AS_TEAM,0):null, asRecord=asD?await asRead(ymd(asD.s)).catch(()=>null):null;
   const ifc = NNIR.includes(ME.role) ? await infosCard().catch(() => "") : "";
   return head("Suivi présence", `Situation en temps réel — ${dmy(new Date())} ${hm(new Date())}`, `<div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn" data-a="pmode" data-v="conges">🌴 Congés</button><button class="btn w" data-a="pmode" data-v="suivi">📌 Situations à suivre</button><button class="btn p" data-p="eff">Mettre à jour (annuaire)</button></div>`)
-    + ifc + apv + `<div class="m">Touchez une équipe pour le détail (présents, absents, rapports de situation) et les shifts précédents.</div><div class="g">${TEQ.map(x => x[0]).sort((a, b) => tShift(b, 0).on - tShift(a, 0).on).map(cd).join("")}${supCard(SJ[ymd(shiftStart())] || {})}</div>${(mi || []).length ? `<div class="card" style="border-left:4px solid #d97706"><b>⚠ Matricule(s) déclaré(s) dans un rapport mais absent(s) de l’annuaire (7 jours)</b><div class="m">Ces absences ne sont pas comptabilisées tant que l’agent n’est pas ajouté à l’annuaire ou que le matricule n’est pas corrigé dans la liste du formulaire.</div>${mi.map(x => `<div class="li"><div><b>${E(x.matricule)}</b> <span class="m">${x.service == "bagages" ? "Manutention" : "Nettoyage"} · ${E(x.champ)}</span></div><span class="m">${dmy(x.recu_le)} ${hm(x.recu_le)}</span></div>`).join("")}</div>` : ""}
+    + ifc + apv + `<div class="m">Touchez une équipe pour le détail (présents, absents, rapports de situation) et les shifts précédents.</div><div class="g">${TEQ.map(x => x[0]).sort((a, b) => tShift(b, 0).on - tShift(a, 0).on).map(cd).join("")}${asD?asCard(ymd(asD.s),asRecord):""}${supCard(SJ[ymd(shiftStart())] || {})}</div>${(mi || []).length ? `<div class="card" style="border-left:4px solid #d97706"><b>⚠ Matricule(s) déclaré(s) dans un rapport mais absent(s) de l’annuaire (7 jours)</b><div class="m">Ces absences ne sont pas comptabilisées tant que l’agent n’est pas ajouté à l’annuaire ou que le matricule n’est pas corrigé dans la liste du formulaire.</div>${mi.map(x => `<div class="li"><div><b>${E(x.matricule)}</b> <span class="m">${x.service == "bagages" ? "Manutention" : "Nettoyage"} · ${E(x.champ)}</span></div><span class="m">${dmy(x.recu_le)} ${hm(x.recu_le)}</span></div>`).join("")}</div>` : ""}
 <div class="card sc"><h2>Absents du jour</h2><table><tr><th>Agent</th><th>Équipe</th><th>Statut</th><th>Justification</th></tr>${ab.map(a => `<tr><td><span class="lk" data-a="fiche" data-m="${E(a.matricule)}">${E(a.nom)}</span> <span class="m">${E(a.matricule)}</span></td><td>${E(equipeNomLong(a.equipe))}</td><td><span class="bd ${ST[a.matricule].statut == "nj" ? "bad" : "info"}">${SL[ST[a.matricule].statut]}</span></td><td>${E(JU(ST[a.matricule].justification)) || "—"}</td></tr>`).join("") || `<tr><td colspan="4" class="m">Aucune absence saisie aujourd’hui.</td></tr>`}</table></div>
 <div class="card sc"><h2>Historique des journées saisies (30 jours)</h2><table><tr><th>Date</th><th>Non justifiées</th><th>Justifiées</th><th>Congés</th><th>Mises à pied</th></tr>${Object.entries(hist).map(([d, c]) => `<tr><td>${dmy(d)}</td><td>${c.nj}</td><td>${c.j}</td><td>${c.c}</td><td>${c.mp}</td></tr>`).join("") || `<tr><td colspan="5" class="m">L’historique se constitue au fil des saisies.</td></tr>`}</table></div>
 <div class="card sc"><h2>Absences non justifiées récurrentes (30 jours)</h2><table><tr><th>Agent</th><th>Équipe</th><th>Nb</th></tr>${top.map(([m, n]) => `<tr><td>${nm[m] ? `<span class="lk" data-a="fiche" data-m="${E(m)}">${E(nm[m].nom)}</span>` : E(m)}</td><td>${E(nm[m]?.equipe || "")}</td><td><span class="bd ${n > 1 ? "bad" : "info"}">${n}</span></td></tr>`).join("") || `<tr><td colspan="3" class="m">Aucune.</td></tr>`}</table></div>
@@ -2257,7 +2259,7 @@ V.tach = async (tb) => { const TBL = !!tb; await BOOT; await apLoad().catch(() =
   if (tk.error) throw tk.error; TK = tk.data || [];
   /* bureaux (comptabilité, approvisionnement, technique) : seulement leurs tâches et celles de leur service, pas celles des équipes */
   const BUR = { responsable_comptabilite: "Comptabilité", approvisionnement: "Approvisionnement", responsable_technique: "Technique" };
-  TK = TK.filter(domOk);
+  TK = TK.filter(t=>domOk(t)&&(t.modele!==AS_MODEL||asCan()));
   const VL = BUR[ME.role] && ME.role != "responsable_technique" ? [] : (vl.data || []).filter(v => v.statut != "annule" && (v.source != "prevision" || v.confirme)), ids = VL.map(v => v.id); if (!TBL) await loadPMR(ids);
   const [ck, rp] = ids.length && !TBL ? await Promise.all([sb.from("alerte_checks").select("*").in("vol_id", ids), sb.from("rapports_staff").select("vol_id,categorie,pdf_url,recu_le,envoye_le,form_id").in("vol_id", ids)]) : [{ data: [] }, { data: [] }];
   const cabById = TBL ? {} : await CAB.byVol(ids);
@@ -2289,7 +2291,7 @@ V.tach = async (tb) => { const TBL = !!tb; await BOOT; await apLoad().catch(() =
   const now = Date.now(), mine = SVN.includes(ME.role) ? "N" : SVM.includes(ME.role) ? "M" : TSV, cnt = {};
   TK.forEach(t => { if ((t.statut == "a_faire" || t.statut == "en_cours") && !String(t.modele || "").startsWith("vol_fo:")) cnt[t.jour] = (cnt[t.jour] || 0) + 1; });
   const dys = [-1, 0, 1, 2, 3, 4, 5, 6].map(o => { const d = dstr(o); return `<button class="dy ${o == TD ? "on" : ""}" data-a="tday" data-i="${o}">${o == 0 ? "Auj." : WD[new Date(d + "T00:00:00Z").getUTCDay()]}<b>${d.slice(8)}</b>${cnt[d] ? `<i>${cnt[d]}</i>` : ""}</button>`; }).join("");
-  const ord = { en_cours: 0, a_faire: 1, fait: 2, annule: 3 }, PRK = ["n_appel", "appel", "n_pavillon", "n_situation_0930", "situation_0930", "n_materiel", "n_dispatch", "psm_ldm", "n_passerelles", "n_bureaux", "n_salles_repos", "n_grand_menage", "controle_epi", "n_situation_1700", "situation_1700", "rapports_vols", "rapports_wchr", "rapport_cargo", "remontee_incidents", "n_rapport_shift", "rapport_shift"], rk = t => { const i = PRK.indexOf(t.modele); return i >= 0 ? i : PRK.indexOf("rapports_vols") - 0.5; };
+  const ord = { en_cours: 0, a_faire: 1, fait: 2, annule: 3 }, PRK = ["n_appel", AS_MODEL, "appel", "n_pavillon", "n_situation_0930", "situation_0930", "n_materiel", "n_dispatch", "psm_ldm", "n_passerelles", "n_bureaux", "n_salles_repos", "n_grand_menage", "controle_epi", "n_situation_1700", "situation_1700", "rapports_vols", "rapports_wchr", "rapport_cargo", "remontee_incidents", "n_rapport_shift", "rapport_shift"], rk = t => { const i = PRK.indexOf(t.modele); return i >= 0 ? i : PRK.indexOf("rapports_vols") - 0.5; };
   /* tâche PSM / LDM d'un vol : visible à partir du décollage (heure sur le shift 08h → 08h) */
   const vis = t => { if (!String(t.modele || "").startsWith("psm:") || t.statut != "a_faire") return true; const m = String(t.heure || "").match(/(\d{1,2}):(\d{2})/); if (!m) return true; let mn = +m[1] * 60 + +m[2]; if (mn < 480) mn += 1440; return new Date(t.jour + "T00:00:00Z").getTime() + mn * 6e4 <= now; };
   const svOf = tSv;
@@ -3222,6 +3224,11 @@ const ACT = {
   async tfiche(b) {
     const id = +b.dataset.i, { data: t } = await sb.from("taches").select("*").eq("id", id).single();
     if (!t) return toast("Tâche introuvable"); TKX[id] = t; if (t.speciale) return tsOuvrir(t);
+    if(t.modele===AS_MODEL&&t.statut!=="annule"){
+      if(!asCan())return toast("Situation indisponible pour ce compte.");
+      if(t.statut==="fait"||asShift(t.jour))return asOpen(t.jour).catch(e=>toast(e.message));
+      mdOpen(`<h2>Situation du staff · ASECNA</h2><p>${asDate(t.jour)} · 08h00 – 16h00</p><p>Appel à 08h00 · Échéance 08h30</p><button id="no" type="button" class="btn" >Fermer</button>`); $("#no").onclick=mdClose;return;
+    }
     const [{ data: N }, { data: PJ }, { data: HD }] = await Promise.all([sb.from("taches_notes").select("*").eq("tache_id", id).order("created_at"), sb.from("taches_pj").select("phase").eq("tache_id", id), sb.from("signalements").select("id,ref,bdm,statut,objet").eq("tache_id", id).then(x => x, () => ({ data: [] }))]);
     if (!t.vu_le && t.cree_par != UID && t.statut != "fait") sb.rpc("tache_vu", { p_id: id }).then(() => { }, () => { });
     const ec = t.echeance ? new Date(t.echeance).getTime() : null, fin = t.cloture_le || t.fait_le, rp = t.statut == "fait" ? await tRapport(t).catch(() => null) : null, dh = d => `${dmy(d)} à ${hm(new Date(d))}`;
@@ -6391,8 +6398,8 @@ function apGroupes(e) { const F = APF[apSv(e)], sv = apSv(e), n = apNum(e), nm =
   return F.G.map(([k, f, lb, lab]) => [k, f, lb, k == "sp" ? SP : k == "ch" ? CH : sv == "M" ? [...SP, ...SU].filter((x, i, A) => A.indexOf(x) == i) : SU, lab]); }
 /* nom de l'annuaire → libellé exact de la case Jotform (correspondance tolérante), ou rien */
 function apLabel(nom, labs) { const a = ccNorm(String(nom).replace(/^M\.?\s+/i, "")); let best = null, sc = 0; (labs || []).forEach(l => { const x = ccSim(a, ccNorm(l.replace(/^M\.?\s+/i, ""))); if (x > sc) { sc = x; best = l; } }); return sc >= 0.5 ? best : null; }
-const apLab = e => (apSv(e) == "M" ? "Manutention M" : "Nettoyage N") + apNum(e);
-const apEq = e => (apSv(e) == "M" ? "Équipe M" : "Équipe N") + apNum(e);
+const apLab = e => e===AS_TEAM?AS_TEAM:(apSv(e) == "M" ? "Manutention M" : "Nettoyage N") + apNum(e);
+const apEq = e => e===AS_TEAM?AS_TEAM:(apSv(e) == "M" ? "Équipe M" : "Équipe N") + apNum(e);
 const apAg = e => AG.filter(a => a.equipe == e && !enc(a)).sort((a, b) => String(a.nom).localeCompare(String(b.nom)));
 const apJour = () => ymd(shiftStart());
 /* appel du matin (08h) et appel de 17h (après l’arrivée des renforts) : même ligne, champs soir_* pour 17h */
@@ -6402,6 +6409,184 @@ const apGet = (e, mo, jour) => { const r = APL.find(x => x.equipe == e && (!jour
 const apMo = mo => mo == "soir" ? "de 17h" : "de 08h";
 const hhmm = () => new Date().toISOString().slice(11, 16);
 /* équipes appelables sur le shift en cours, selon le service et l’équipe du compte */
+/* ASECNA : situation interne unique du matin. Les identités restent dans l'annuaire. */
+const AS_TEAM="ASECNA Nettoyage", AS_MODEL="n_asecna_appel";
+const asPeople=()=>AG.filter(a=>a.equipe===AS_TEAM&&a.site==='asecna'&&!enc(a)).sort((a,b)=>Number(/^chef/i.test(b.fonction||""))-Number(/^chef/i.test(a.fonction||""))||String(a.matricule).localeCompare(String(b.matricule),"fr",{numeric:true}));
+const asCan=()=>APON&&(!MSITE()||MSITE()==="asecna")&&APW.includes(ME.role)&&apVis(AS_TEAM)&&asPeople().length>0;
+const asShift=day=>day===ymd(Date.now())&&eqEtat(AS_TEAM).on;
+const asLabels={p:"Présent",r:"Retard",j:"Abs. justifiée",nj:"Abs. injustifiée",c:"Congé",mp:"Mise à pied",repos:"Repos"};
+const asZone=g=>g.zone||g.service||"";
+const asDate=d=>new Date(d+"T08:00:00Z").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"});
+const asSummary=rows=>{
+ const n=rows.filter(l=>["r","p"].includes(l.s)).length,left=rows.filter(l=>!l.s).length;
+ return [[rows.length,"Effectif"],[n,"Présents"],[left||rows.length-n,left?"À pointer":"Non présents"]].map(([num,t])=>`<div style="flex:1;text-align:center"><b style="font-size:21px;color:var(--n)">${num}</b><div class="m">${t}</div></div>`).join("");
+};
+function asCard(day,a){
+ const off=!asShift(day),late=Date.now()>=Date.parse(day+"T08:30:00Z");
+ return `<div class="card"><div class="row"><b>Situation du staff · ASECNA</b><span class="bd ${a?"ok":off?"info":late?"bad":"warn"}">${a?"Fait · "+hm(a.fait_le):off?"Hors service":late?"En retard":"À faire"}</span></div>
+ <div class="m" style="margin:5px 0 9px">${asDate(day)} · 08h00 – 16h00 · Échéance 08h30</div>
+ ${a||!off?`<button type="button" class="btn p" style="width:100%" data-a="asstaff" data-j="${day}">${a?"Consulter la situation":"Ouvrir la situation du staff"}</button>`:""}</div>`;
+}
+async function asRead(day){
+ const {data,error}=await sb.from("appels").select("*").eq("equipe",AS_TEAM).eq("jour",day).maybeSingle();
+ if(error)throw error;return data;
+}
+async function asOpen(day,edit=false){
+ if(!asCan()) return toast("Situation ASECNA indisponible pour ce compte.");
+ const old=await asRead(day);
+ if(old&&!edit)return asView(old);
+ if(!asShift(day))return toast("Service ASECNA du lundi au vendredi de 08h00 à 16h00.");
+ const [cg,ab]=await Promise.all([
+ sb.from("conges").select("matricule,date_debut,date_fin,type").lte("date_debut",day).gte("date_fin",day).neq("statut","annule"),
+ sb.rpc("appel_absences",{p_jour:day})]);
+ if(cg.error||ab.error)throw Error("Impossible de vérifier les permissions et les congés. Réessayez.");
+ const rows=asPeople().map(g=>{
+  const m=g.matricule,x=(old?.lignes||[]).find(l=>l.m===m),c=(cg.data||[]).find(l=>l.matricule===m),
+    d=(ab.data||[]).find(l=>l.matricule===m&&l.type!=="permission_depart"),st=ST[m]?.statut;
+  const plan=c||d?.type==="anticipation_conge"||st==="c"?"c":st==="mp"?"mp":d?"j":"";
+  const motif=plan==="j"?"Permission":asLabels[plan]||"";
+  return {m,n:g.nom,z:asZone(g),s:x?.s||plan,h:x?.h||"",motif,plan};
+ });
+ const f=$("#mf");
+ const top=`<div class="row"><h2>Situation du staff</h2><button type="button" class="btn" id="asClose">Fermer</button></div>
+ <b>ASECNA Nettoyage</b><div class="m">${asDate(day)} · 08h00 – 16h00</div>`;
+ function show(review=false,keep=false){
+  const scroll=keep?f.scrollTop:0;
+  mdOpen(top+`<div class="card row" id="asCounts">${asSummary(rows)}</div>
+  <div class="row"><h2>${review?"Vérifier la situation":"Appel"}</h2>${review?"":'<button type="button" class="btn" id="asAll">Tous présents</button>'}</div>
+  ${rows.map((l,i)=>`<div style="padding:9px 0;border-bottom:1px solid var(--b)"><div style="display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px">
+   <div style="overflow-wrap:anywhere"><b>${E(l.n)}</b><div class="m">${E(l.z)}${l.motif?" · "+E(l.motif):""}</div></div>
+   ${review?`<span class="bd ${l.s==="p"?"ok":"warn"}">${asLabels[l.s]}${l.s==="r"?" "+E(l.h):""}</span>`:
+   `<select aria-label="Présence de ${E(l.n)}" data-as-index="${i}" style="width:119px;padding:8px 4px;font-size:13px"><option value="">À pointer</option>${Object.entries(asLabels).filter(([k])=>k!=="mp"||l.plan==="mp"||l.s==="mp").map(([k,name])=>`<option value="${k}" ${k===l.s?"selected":""}>${name}</option>`).join("")}</select>`}</div>
+   ${l.s==="r"&&!review?`<label>Heure d’arrivée<input type="time" data-as-time="${i}" required value="${E(l.h)}"></label>`:""}</div>`).join("")}
+  <div class="m" style="margin:8px 0">Échéance à 08h30</div>
+  <button id="asNext" class="btn p" style="width:100%" type="button">${review?"Valider l’appel":"Vérifier la situation"}</button>
+  ${review?'<button class="btn" id="asBack" type="button" style="width:100%;margin-top:7px">Modifier l’appel</button>':""}`);
+  f.scrollTop=scroll;
+  $("#asClose").onclick=mdClose;
+  const next=$("#asNext"),check=()=>next.disabled=rows.some(x=>!x.s||x.s==="r"&&!x.h);
+  if(!review){
+   check();$("#asAll").onclick=()=>{for(const l of rows)if(!l.plan)l.s="p";show()};
+   for(const sel of f.querySelectorAll("[data-as-index]"))sel.onchange=()=>{const l=rows[+sel.dataset.asIndex];l.s=sel.value;if(l.s!=="r")l.h="";show(false,true)};
+   for(const el of f.querySelectorAll("[data-as-time]"))el.oninput=()=>{rows[+el.dataset.asTime].h=el.value;check()};
+   next.onclick=()=>show(true);return;
+  }
+  $("#asBack").onclick=()=>show();
+  next.onclick=async()=>{
+   if(next.disabled)return;
+   next.disabled=true;
+   try{
+    const lignes=rows.map(({m,n,z,s,h,motif,plan})=>({m,n,z,s:s==="repos"?"j":s,
+     ...(s==="r"?{h}:{}),...(s==="repos"?{jt:"Repos",mo:"Repos"}:s===plan&&motif?{mo:motif}:{}),
+     ...(motif&&["p","r"].includes(s)?{presence_confirmee:motif}:{}),_revision:old?.fait_le||null}));
+    const overridden=lignes.filter(l=>l.presence_confirmee);
+    if(overridden.length&&!await apConfirmerPresences(overridden))return;
+    if(!asShift(day)||!asCan()||!next.isConnected)return toast("Service ASECNA terminé. Rouvrez la situation.");
+    f.inert=true;
+    const {error}=await sb.rpc("appel_enregistrer",{p_jour:day,p_equipe:AS_TEAM,p_lignes:lignes,p_renforts:[],p_lat:null,p_lon:null,p_prec:null,p_sup:[],p_chefs:asPeople().filter(g=>/^chef/i.test(g.fonction||"")&&lignes.some(l=>l.m===g.matricule&&["p","r"].includes(l.s))).map(g=>g.nom)});
+    if(error)throw error;
+    APT=0;APP=null;
+    const a=await asRead(day).catch(()=>null);
+    if(!a){mdClose();toast("Appel enregistré. Rouvrez la situation pour consulter le récapitulatif.");return}
+    APL=[...APL.filter(l=>l.equipe!==AS_TEAM),a];
+    asView(a);draw(2);
+   }catch(e){toast(e.message||"Appel non confirmé. Réessayez.")}
+   finally{f.inert=false;next.disabled=false}
+  };
+ }
+ show();
+}
+const asFiles=new WeakMap();
+function asGetFile(a){
+ if(!asFiles.has(a)){
+  const lignes=a.lignes.map(l=>l.s==="j"&&l.jt==="Repos"?{...l,s:"repos"}:l);
+  asFiles.set(a,asStaffPDF({...a,lignes},LG_EPS).then(doc=>doc.output("blob")).catch(e=>{asFiles.delete(a);throw e}));
+ }
+ return asFiles.get(a);
+}
+function asView(a,back){
+ if(!a||a.equipe!==AS_TEAM||!asCan())return toast("Situation ASECNA indisponible.");
+ APID[a.id]=a;
+ const rows=(a.lignes||[]).map(l=>({...l,s:l.s==="j"&&l.jt==="Repos"?"repos":l.s}));
+ mdOpen(`<div class="row"><h2>Situation du staff</h2><span class="bd ok">Validée · ${hm(a.fait_le)}</span></div>
+ <b>ASECNA Nettoyage</b><div class="m">${asDate(a.jour)} · 08h00 – 16h00</div>
+ <div class="card row">${asSummary(rows)}</div>
+ ${rows.map(l=>`<div class="li"><div><b>${E(l.n)}</b><div class="m">${E(l.z||"")}</div></div><span class="bd ${l.s==="p"?"ok":"warn"}">${asLabels[l.s]||"—"}${l.s==="r"?" "+E(l.h):""}</span></div>`).join("")}
+ <div class="m" style="margin:10px 0">Appel validé par ${E(a.fait_nom||"—")}</div>
+ <button type="button" class="btn p" data-a="appdf" style="width:100%" data-i="${E(String(a.id))}">Télécharger le PDF</button>
+ <div class="row" style="margin-top:8px">${asShift(a.jour)&&!back?'<button type="button" class="btn" id="asEdit">Modifier l’appel</button>':""}<button type="button" class="btn" id="asClose">${back?"Retour":"Fermer"}</button></div>`);
+ $("#mf").scrollTop=0;
+ const button=$("#mf [data-a=appdf]");
+ button.disabled=true;button.textContent="Préparation du PDF…";
+ asGetFile(a).then(()=>{button.textContent="Télécharger le PDF"}).catch(()=>{
+   button.textContent="Réessayer de préparer le PDF";
+   toast("Appel enregistré. Le PDF peut être téléchargé en rouvrant la situation.");
+ }).finally(()=>button.disabled=false);
+ $("#asClose").onclick=()=>back?back():mdClose();
+ if($("#asEdit"))$("#asEdit").onclick=()=>asOpen(a.jour,true).catch(e=>toast(e.message));
+}
+ACT.asstaff=b=>asOpen(b.dataset.j).catch(e=>toast(e.message));
+
+
+async function asStaffPDF(a,logo,exemple=false) {
+ const p=await pdfDocumentA4();
+ const {ink,blue,muted,line,tint,green,red,L,R,txt,rect,rule,footer}=apPdfOutils(p);
+ const rows=a.lignes||[],count=k=>rows.filter(l=>l.s===k).length;
+ const nj=count('nj'),j=count('j'),r=count('r'),c=count('c'),mp=count('mp'),repos=count('repos');
+ const pr=Number(a.presents),eff=Number(a.effectif),total=eff-c-mp-repos;
+ if(!eff||rows.length!==eff||pr!==total-j-nj||rows.some(l=>!['p','r','j','nj','mp','c','repos'].includes(l.s)))throw Error('La liste de l’appel est incomplète. Rouvrez la situation.');
+ const rate=total?Math.round(pr*100/total)+' %':'—',t=new Date(a.jour+'T08:00:00Z'),d=t.toLocaleDateString('fr-FR',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ const date=d.charAt(0).toUpperCase()+d.slice(1), hour=new Date(a.fait_le).toISOString().slice(11,16).replace(':',' h ');
+ const short=a.jour.split('-').reverse().join('/'), palette={p:['Présent',green,'#E0F4EC'],r:['Retard','#8B490B','#FFF0D6'],nj:['Abs. non justifiée',red,'#FCEBE7'],j:['Abs. justifiée','#815019','#FCF0DF'],c:['Congé',blue,tint],mp:['Mise à pied',red,'#FCEBE7'],repos:['Repos',muted,'#EDF1F6']};
+ function top(){
+  p.addImage(logo,'PNG',L-1,11,34,13.34);
+  txt('EPS OPS     /     NETTOYAGE',R,16.7,9.6,true,blue,'right');
+  txt(exemple?'MAQUETTE   ·   APPEL SIMULÉ':'APPEL DU MATIN',R,23,9.4,true,exemple?'#895210':muted,'right');
+  rule(L,29,R-L,blue,.6);
+  txt('Situation du staff',L,42,23,true);
+  txt('ASECNA',R,42,20,true,blue,'right');
+  txt(date,L,51,12,false,muted);
+  txt('08 h 00  –  16 h 00',R,51,12,true,ink,'right');
+ }
+ function table(y){
+  rect(L,y,184,11,blue,1.3);
+  for(const [lab,x] of [['N°',16],['Nom et prénom',28],['Affectation',105],['Situation',153]])txt(lab,x,y+7.1,10,true,'#FFFFFF');
+  return y+11
+ }
+ top();
+ [['Présents / attendus',pr+' / '+total,green,'#E5F5EE',13,54],['Absences',j+nj,j+nj?red:ink,j+nj?'#FDECE9':tint,70,41],['Retards',r,r?'#884C08':ink,r?'#FFF2D8':tint,114,40],['Présence',rate,blue,tint,157,40]].forEach(([k,v,col,bg,x,w])=>{
+  rect(x,59,w,23,bg,2);txt(k,x+4,66.4,10,true,col);txt(v,x+4,77,17.5,true,col);
+ });
+ txt('Répartition de l’équipe',L,95,13.4,true);txt('Effectif total   '+eff,R,95,11,true,blue,'right');
+ let y=table(100);
+ const step=rows.length<=8?13:Math.max(9,103/rows.length);
+ rows.forEach((l,i)=>{
+  if(y+step>268){p.addPage();top();y=table(60)}
+  if(i%2===1)rect(L,y,184,step,'#F5F8FC');
+  const [status,col,bg]=palette[l.s],cy=y+step/2;
+  txt(String(i+1).padStart(2,'0'),16,cy+1.45,10.4,false,muted);
+  txt(l.n,28,cy+1.45,11.2,false,ink,'left',74);
+  txt(l.z||'—',105,cy+1.45,10.8,false,muted,'left',43);
+  rect(151,cy-3.7,43,7.4,bg,1.6);
+  txt(status+(l.s==='r'&&l.h?' · '+l.h.slice(0,5):''),172.5,cy+1.25,9.8,true,col,'center',40);
+  rule(L,y+step,184);y+=step;
+ });
+ if(y>237){p.addPage();top();y=52}
+ y=Math.max(211,y+8);
+ rect(L,y,184,24,'#F1F5FA',2);
+ txt('Détail des absences',L+4,y+7.7,10.6,true);
+ txt('Justifiées   '+j+'      /      Non justifiées   '+nj+'      /      Congés   '+c+'      /      Mises à pied   '+mp+(repos?'      /      Repos   '+repos:''),L+4,y+16.8,10.6,false,ink,'left',176);
+ txt('Les agents en retard sont inclus dans les présents.',L,y+31,9.6,false,muted);
+ const v=Math.max(y+44,258);
+ rule(L,v-8,184);
+ txt(exemple?'Exemple de validation':'Appel validé par',L,v,9.6,false,muted);
+ txt(exemple?'Heure simulée':'Heure de validation',R,v,9.6,false,muted,'right');
+ txt(exemple?'Simulation sans enregistrement':(a.fait_nom||'—'),L,v+7.5,11.6,true,ink,'left',130);
+ txt(hour,R,v+7.5,11.6,true,blue,'right');
+ footer(exemple?'EPS Ops   ·   Maquette ASECNA   ·   Présences fictives':'EPS Ops   ·   ASECNA Nettoyage   ·   Situation du staff',short);
+ p.setProperties({title:(exemple?'Maquette - ':'')+'Situation du staff ASECNA - '+short,author:'EPS Ops'});return p;
+}
+
 function apTeams() {
   const s = shiftStart(), g = garde(s), wd = s.getUTCDay();
   let L = ["Équipe " + g, ...(wd >= 1 && wd <= 5 ? ["Équipe 4"] : []), "Manutention " + g];
@@ -6429,8 +6614,9 @@ async function apCard(jf) {
   const s = shiftStart(), T0 = apTeams(), late = Date.now() >= s.getTime() + 75 * 60000, ok = t => `<span class="bd ok">${t}</span>`, ko = t => `<span class="bd bad">${t}</span>`, wt = t => `<span class="bd warn">${t}</span>`;
   const row = (e, soir) => { const a = apGet(e, soir ? "soir" : "matin"), j = jf ? jf(e, soir) : "", tard = soir ? Date.now() >= s.getTime() + 9.5 * H : late;
     return `<div style="font-weight:800;${soir ? "padding-left:10px;font-weight:600;color:var(--m)" : ""}">${soir ? "↳ 17h" : E(apLab(e).replace(/^Nettoyage /, "").replace(/^Manutention /, ""))}</div><div>${a ? `<span data-a="apvoir" data-e="${E(e)}"${soir ? ' data-m="soir"' : ""} style="cursor:pointer">${ok("fait " + hm(a.fait_le))}</span>` : `<span data-a="apnew" data-e="${E(e)}"${soir ? ' data-m="soir"' : ""} style="cursor:pointer">${tard ? ko("non fait ›") : wt("à faire ›")}</span>`}</div><div>${j ? ok("faite " + j) : tard ? ko("non reçue") : wt("attendue")}</div>`; };
+  const asBox=asCan()&&asShift(apJour())?asCard(apJour(),apGet(AS_TEAM,"matin",apJour())):"";
   const eqs = new Set(T0), R = APR.map(x => ({ ...x, a: AG.find(g => g.matricule == x.matricule) })).filter(x => x.a && (eqs.has(x.a.equipe) || (!x.retard_a_confirmer && apVis(x.a.equipe))));
-  return { c: `<div class="card"><div class="row"><h2>📋 Appel & situation du staff</h2><span class="m">${dmy(s)} · 08h → 08h</span></div><div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:6px 10px;align-items:center;margin-top:6px;font-size:13px"><div class="m">Équipe</div><div class="m">Appel (appli)</div><div class="m">Situation (Jotform)</div>${T0.map(e => row(e) + (e == "Équipe 4" ? "" : row(e, 1))).join("")}</div><div class="m" style="margin-top:6px">Une situation Jotform faite suffit, mais un appel non fait reste signalé. Touchez un badge pour faire ou voir l’appel.</div></div>`, r: "" };
+  return { c: `<div class="card"><div class="row"><h2>📋 Appel & situation du staff</h2><span class="m">${dmy(s)} · 08h → 08h</span></div><div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:6px 10px;align-items:center;margin-top:6px;font-size:13px"><div class="m">Équipe</div><div class="m">Appel (appli)</div><div class="m">Situation (Jotform)</div>${T0.map(e => row(e) + (e == "Équipe 4" ? "" : row(e, 1))).join("")}</div><div class="m" style="margin-top:6px">Une situation Jotform faite suffit, mais un appel non fait reste signalé. Touchez un badge pour faire ou voir l’appel.</div></div>${asBox}`, r: "" };
 }
 const telB = a => a && a.tel ? `<a class="btn" href="tel:${E(String(a.tel).replace(/\s/g, ""))}" style="padding:5px 9px" title="Appeler">📞</a><a class="btn" href="https://wa.me/222${dg(a.tel)}" target="_blank" rel="noopener" style="padding:5px 9px;background:#25D366;border-color:#25D366;color:#fff" title="WhatsApp">💬</a>` : '<span class="m">pas de n°</span>';
 const RTI = { present: "Présent — erreur d’appel", retard: "Retard non justifié", absent: "Absence confirmée", justifie: "Retard autorisé (non compté)" }, RTS = { rh: "Information RH", de: "Demande d’explication", av: "Avertissement verbal", autre: "Autre mesure", conv: "Convocation au bureau", sans: "Sans suite" };
@@ -6536,6 +6722,7 @@ function apRenConf() {
   document.body.appendChild(o);
 }
 async function apOpen(e, mo) {
+  if(e===AS_TEAM)return mo==="soir"?toast("ASECNA · Un seul appel à 08h00"):asOpen(ymd(Date.now()));
   mo = mo == "soir" ? "soir" : "matin";
   if (!APW.includes(ME.role)) return toast("Réservé aux chefs d’équipe, superviseurs et responsables");
   await apLoad(1);
@@ -6637,6 +6824,7 @@ function apURL(a) {
 const apTxt = a => { const by = k => (a.lignes || []).filter(l => l.s == k); return [`Appel ${apMo(a.moment)} ${apLab(a.equipe)} — shift du ${dmy(a.jour + "T08:00:00Z")}`, `${a.presents}/${a.effectif} présents${(a.renforts || []).length ? ` · +${a.renforts.length} renfort(s) : ${a.renforts.map(r => r.m + " " + r.n).join(", ")}` : ""}`, ...["nj", "j", "c", "mp", "r"].filter(k => by(k).length).map(k => `${APSL[k]} : ${by(k).map(l => l.m + " " + l.n + (l.h ? " (" + l.h.replace(":", "h") + ")" : "") + (l.mo ? " — " + l.mo : "")).join(", ")}`), `Fait par ${a.fait_nom || ""} à ${hm(a.fait_le)}`].join("\n"); };
 const APID = {};
 function apVoir(e, mo, a0, back) {
+  if(e===AS_TEAM)return asView(a0||apGet(e,"matin",apJour()),back);
   const a = a0 || apGet(e, mo == "soir" ? "soir" : "matin"); if (!a) return toast("Appel introuvable");
   const by = k => (a.lignes || []).filter(l => l.s == k), sv = apSv(e), n = apNum(e), F = APF[sv];
   $("#mf").innerHTML = `<div class="row"><h2>Appel ${apMo(a.moment)} · ${apLab(e)}</h2><span class="bd ok">Enregistré ${hm(a.fait_le)}</span></div>
@@ -6751,6 +6939,10 @@ async function apPdfRendu(a,roster,logo){
 }
 
 async function apPDF(a) {
+  if(a.equipe===AS_TEAM){
+   if(!asCan())throw Error("Situation ASECNA indisponible pour ce compte.");
+   return pdfLivrer(await asGetFile(a),"EPS-Ops-ASECNA-Situation-"+a.jour+".pdf",false);
+  }
   const roster=AG.filter(g=>g.equipe==a.equipe&&!enc(g)).sort((x,y)=>String(x.matricule).localeCompare(String(y.matricule)));
   const pdf=await apPdfRendu(a,roster,LG_EPS);
   const nom = `Appel_${a.moment == "soir" ? "17h" : "08h"}_${apLab(a.equipe).replace(/\s+/g, "_")}_${a.jour}.pdf`;
@@ -6785,8 +6977,12 @@ async function apRevue(SJ, rp) {
     ["Équipe " + g, ...(wd >= 1 && wd <= 5 ? ["Équipe 4"] : []), "Manutention " + g].filter(e => !svcRole() || apSv(e) == svcRole()).forEach(e => {
       const a0 = L.find(x => x.jour == jour && x.equipe == e), a = a0 && a0.fait_nom ? a0 : null, r = jf(jour, e), ecart = a && r && r.present != null ? a.presents - r.present : null;
       R.push({ jour, e, a, r, ecart }); if (a) ec(a).forEach(t => NT.push(`<b>${sh(e)} du ${dmy(jour + "T08:00:00Z")}</b> : ${t}`)); }); }
+  if(asCan())for(const a of L.filter(l=>l.equipe===AS_TEAM&&l.fait_nom)){
+    R.push({jour:a.jour,e:a.equipe,a,r:null,ecart:null})
+  }
+  R.sort((x,y)=>y.jour.localeCompare(x.jour));
   return `<div class="card"><div class="row"><h2>Appels dans l’app <span class="bd warn">En essai</span></h2><div class="row" style="gap:6px"><input type="date" id="apx1" value="${ymd(Date.now() - 30 * 864e5)}" style="width:auto"><input type="date" id="apx2" value="${ymd(Date.now())}" style="width:auto"><button class="btn" data-a="apxls">⬇ Excel</button></div></div><div class="m">Pour revue uniquement. La situation officielle reste celle de Jotform. 7 derniers shifts ; l’export Excel couvre la période choisie (cumul par agent et détail par jour).</div>
-<div class="tsc"><table style="margin-top:8px"><tr><th>Shift</th><th>Équipe</th><th>Appel app</th><th>Jotform</th><th>Écart</th></tr>${R.map(x => `<tr><td>${dmy(x.jour + "T08:00:00Z")}</td><td>${x.a ? `<span class="lk" data-a="apvoirj" data-i="${x.a.id}">${sh(x.e)}</span>` : sh(x.e)}</td><td>${x.a ? `<b>${x.a.presents}/${x.a.effectif}</b> · ${hm(x.a.fait_le)}${(x.a.renforts || []).length ? ` <span class="m">+${x.a.renforts.length}</span>` : ""}` : "—"}</td><td>${x.r ? `${x.r.present ?? "?"}${x.r.effectif ? "/" + x.r.effectif : ""} · ${hm(T(x.r.cree_le))}` : '<span class="m">non reçue</span>'}</td><td>${!x.a ? '<span class="m">pas d’appel</span>' : x.ecart == null ? "—" : `<span class="bd ${x.ecart ? "warn" : "ok"}">${x.ecart > 0 ? "+" : x.ecart < 0 ? "−" : ""}${Math.abs(x.ecart)}</span>`}</td></tr>`).join("")}</table></div>
+<div class="tsc"><table style="margin-top:8px"><tr><th>Shift</th><th>Équipe</th><th>Appel app</th><th>Jotform</th><th>Écart</th></tr>${R.map(x => `<tr><td>${dmy(x.jour + "T08:00:00Z")}</td><td>${x.a ? `<span class="lk" data-a="apvoirj" data-i="${x.a.id}">${sh(x.e)}</span>` : sh(x.e)}</td><td>${x.a ? `<b>${x.a.presents}/${x.a.effectif}</b> · ${hm(x.a.fait_le)}${(x.a.renforts || []).length ? ` <span class="m">+${x.a.renforts.length}</span>` : ""}` : "—"}</td><td>${x.e===AS_TEAM?"—":x.r ? `${x.r.present ?? "?"}${x.r.effectif ? "/" + x.r.effectif : ""} · ${hm(T(x.r.cree_le))}` : '<span class="m">non reçue</span>'}</td><td>${!x.a ? '<span class="m">pas d’appel</span>' : x.ecart == null ? "—" : `<span class="bd ${x.ecart ? "warn" : "ok"}">${x.ecart > 0 ? "+" : x.ecart < 0 ? "−" : ""}${Math.abs(x.ecart)}</span>`}</td></tr>`).join("")}</table></div>
 ${NT.length ? `<div style="margin-top:8px;display:grid;gap:4px">${NT.map(t => `<div class="m">${t}</div>`).join("")}</div>` : ""}</div>`;
 }
 /* bouton « Faire l’appel » sur la tâche régulière (modèle appel) : la tâche se clôt à la validation de l’appel */
@@ -6811,7 +7007,7 @@ Object.assign(ACT, {
 Object.assign(ACT, {
   apnew(b) { apOpen(b.dataset.e, b.dataset.m).catch(e => toast("Erreur : " + e.message)); },
   apvoir(b) { apVoir(b.dataset.e, b.dataset.m); },
-  async apvoirj(b) { const { data } = await sb.from("appels").select("*").eq("id", b.dataset.i).maybeSingle(); if (!data) return; if (!APL.some(x => x.id == data.id)) APL.push(data); const e = data.equipe; APL = APL.filter(x => x.equipe != e || x.id == data.id); apVoir(e); },
+  async apvoirj(b) { const { data } = await sb.from("appels").select("*").eq("id", b.dataset.i).maybeSingle(); if (!data) return; if(data.equipe===AS_TEAM)return asView(data); if (!APL.some(x => x.id == data.id)) APL.push(data); const e = data.equipe; APL = APL.filter(x => x.equipe != e || x.id == data.id); apVoir(e); },
   aprep(b) { const m=b.dataset.m; APX.rq=null; APX.s[m]=APX.s[m]?.s==="p" ? {...APX.prevu[m]} : apPresencePrevue(APX,m); apRR(m); apSum(); },
   aprepoptions(b) { APX.rq=b.dataset.m; APX.rqv="p"; apRR(b.dataset.m); },
   async aprepok(b) { const m = b.dataset.m, k = b.dataset.k, a = AG.find(x => x.matricule == m); APX.rq = null;
@@ -8491,7 +8687,7 @@ function bdgChanger(m) { const a = AG.find(x => x.matricule == m); if (!a) retur
 Object.assign(ACT, { bdgchg(x) { bdgChanger(x.dataset.m); } });
 /* ===== Équipes : liste par service, page d'une équipe (chefs, shift, effectifs, badges, dernière présence) ===== */
 let EQS = [], EQPF = "tous";
-const EQORD = [["Nettoyage", ["Équipe 1", "Équipe 2", "Équipe 3", "Équipe 4"]], ["Manutention bagages", ["Manutention 1", "Manutention 2", "Manutention 3", "Manutention (rotatif)"]], ["Autres", ["Chauffeurs"]]];
+const EQORD = [["Nettoyage", ["Équipe 1", "Équipe 2", "Équipe 3", "Équipe 4", AS_TEAM]], ["Manutention bagages", ["Manutention 1", "Manutention 2", "Manutention 3", "Manutention (rotatif)"]], ["Autres", ["Chauffeurs"]]];
 const eqNom = e => e == "Équipe 4" ? "Nettoyage 4 · journée" : equipeNomLong(e);
 const eqBadge = a => aBadge(a);
 const eqJour = d => new Date(d).toLocaleDateString("fr-FR", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "UTC" });
@@ -8500,7 +8696,7 @@ function eqEtat(e) { const s = shiftStart(), n = +(String(e).match(/^(Équipe|Ma
   if (n) { const d = k => new Date(s.getTime() + k * 864e5), on = garde(s) == n; let nx = null, pv = null;
     for (let k = 1; k <= 3; k++) if (!nx && garde(d(k)) == n) nx = d(k); for (let k = on ? 0 : -1; k >= -3; k--) if (!pv && garde(d(k)) == n) pv = d(k);
     return { on, rot: 1, debut: on ? s : null, fin: on ? new Date(s.getTime() + 864e5) : null, nx, jour: ymd(pv) }; }
-  if (e == "Équipe 4" || e == "Chauffeurs") { const wd = now.getUTCDay(), h = now.getUTCHours(), ouv = x => x.getUTCDay() >= 1 && x.getUTCDay() <= 5, j0 = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 8));
+  if (e == "Équipe 4" || e == "Chauffeurs" || e === AS_TEAM) { const wd = now.getUTCDay(), h = now.getUTCHours(), ouv = x => x.getUTCDay() >= 1 && x.getUTCDay() <= 5, j0 = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 8));
     const on = wd >= 1 && wd <= 5 && h >= 8 && h < 16; let nx = new Date(j0.getTime() + (h >= 8 ? 864e5 : 0)); while (!ouv(nx)) nx = new Date(nx.getTime() + 864e5);
     let pv = new Date(j0.getTime() - (h >= 8 && ouv(j0) ? 0 : 864e5)); while (!ouv(pv)) pv = new Date(pv.getTime() - 864e5);
     return { on, rot: 0, debut: on ? j0 : null, fin: on ? new Date(j0.getTime() + 8 * H) : null, nx, jour: ymd(pv) }; }
@@ -8509,19 +8705,19 @@ function eqEtat(e) { const s = shiftStart(), n = +(String(e).match(/^(Équipe|Ma
 async function eqPresences(E0) { const J = [...new Set(E0.map(e => eqEtat(e).jour).filter(Boolean))]; if (!J.length) return {};
   const d0 = J.sort()[0], [{ data: Ap }, { data: Sit }] = await Promise.all([sb.from("appels").select("jour,equipe,presents,effectif,fait_le").in("jour", J), sb.from("situation_staff").select("service,groupe,present,effectif,cree_le").gte("cree_le", d0 + "T08:00:00Z").order("cree_le", { ascending: false }).limit(300)]), R = {};
   E0.forEach(e => { const t = eqEtat(e); if (!t.jour) return; const ap = (Ap || []).find(x => x.equipe == e && x.jour == t.jour && x.fait_le && x.effectif), a = Date.parse(t.jour + "T08:00:00Z"), b = a + (t.rot ? 24 : 8) * H, sv = /^Manut/.test(e) ? "bagages" : "nettoyage", num = String(e).replace(/\D/g, "");
-    const si = (Sit || []).find(x => x.service == sv && gnum(x.groupe) == num && Date.parse(T(x.cree_le)) >= a && Date.parse(T(x.cree_le)) < b && x.effectif);
+    const si = e!==AS_TEAM && (Sit || []).find(x => x.service == sv && gnum(x.groupe) == num && Date.parse(T(x.cree_le)) >= a && Date.parse(T(x.cree_le)) < b && x.effectif);
     const ta = ap ? Date.parse(ap.fait_le) : 0, ts = si ? Date.parse(T(si.cree_le)) : 0;
     R[e] = ts > ta && si ? { p: +si.present, n: +si.effectif, src: "situation de " + hm(T(si.cree_le)) } : ap ? { p: +ap.presents, n: +ap.effectif, src: "appel de " + hm(new Date(ap.fait_le)) } : null; });
   return R; }
 const eqLigne = (e, t, pr) => { const lab = t.on ? "Shift actuel" : t.rot ? `Dernier shift (${fd(t.jour).slice(0, 5)})` : `Dernière journée (${fd(t.jour).slice(0, 5)})`;
   return t.jour ? `↳ ${lab} : ${pr ? `<b>${pr.p}/${pr.n}</b> présents <span style="opacity:.8">(${E(pr.src)})</span>` : "présence non renseignée"}` : ""; };
 const eqPast = t => t.on === null ? `<span class="bd" style="background:#7a8aa6;color:#fff">—</span>` : t.on ? `<span class="bd ok">En service</span>` : t.nx && t.nx.getTime() - Date.now() < 864e5 ? `<span class="bd info">${ymd(t.nx) == today() ? "Aujourd’hui" : "Demain"} ${hm(t.nx).replace("h00", "h")}</span>` : `<span class="bd" style="background:#7a8aa6;color:#fff">Repos</span>`;
-const eqPv = e => /rotatif/i.test(e || "") ? 0 : effPrev(e) || 0;
+const eqPv = e => e===AS_TEAM?asPeople().length:/rotatif/i.test(e || "") ? 0 : effPrev(e) || 0;
 /* détail des badges, affiché seulement au toucher du nombre de badges */
 let EQBD = new Set(), EQV = "eff", ABP = { per: "30", du: "", au: "" };
 const bdDet = A => { const n = A.filter(eqBadge), dup = n.filter(a => a.badge_duplicata).length, ex = n.filter(bExp).length; return `${n.filter(bPerm).length} permanent${n.filter(bPerm).length > 1 ? "s" : ""} · ${n.filter(bProv).length} provisoire${n.filter(bProv).length > 1 ? "s" : ""}${dup ? ` · ${dup} duplicata${dup > 1 ? "s" : ""}` : ""}${ex ? ` · <span style="color:#dc2626">${ex} expiré${ex > 1 ? "s" : ""}</span>` : ""}`; };
 const bdLien = (k, A) => { const nb = A.filter(eqBadge).length; return `<span class="lk" data-a="eqbd" data-e="${E(k)}" role="button" title="Détail des badges">${nb} badge${nb > 1 ? "s" : ""} ${EQBD.has(k) ? "▴" : "▾"}</span>${EQBD.has(k) ? `<div class="m" style="font-size:11.5px">🪪 ${bdDet(A)}</div>` : ""}`; };
-const SVC = { "@N": ["Nettoyage", e => /^Équipe/.test(e)], "@M": ["Manutention bagages", e => /^Manutention/.test(e)] };
+const SVC = { "@N": ["Nettoyage", e => e===AS_TEAM||/^Équipe/.test(e)], "@M": ["Manutention bagages", e => /^Manutention/.test(e)] };
 async function eqListe() { const TE = [...new Set(AG.map(a => a.equipe).filter(Boolean))], ORD = EQORD.map(([s, L]) => [s, L.filter(e => TE.includes(e))]);
   const autres = TE.filter(e => !EQORD.some(([, L]) => L.includes(e))); if (autres.length) ORD[2][1].push(...autres);
   const PR = await eqPresences(ORD.flatMap(x => x[1])), cle = { Nettoyage: "@N", "Manutention bagages": "@M" };
@@ -8533,7 +8729,7 @@ const eqFiltre = (a, ab) => EQPF == "badge" ? eqBadge(a) : EQPF == "perm" ? bPer
 function eqChips(A, ab, on) { const nb = A.filter(eqBadge).length, c = (k, l, n) => `<button class="btn ${EQPF == k ? "p" : ""}" data-a="eqf" data-v="${k}" style="padding:5px 11px;border-radius:20px">${l} ${n}</button>`, bd = ["badge", "perm", "prov", "dup", "exp"].includes(EQPF);
   return `<div class="row" style="justify-content:flex-start;gap:6px;flex-wrap:wrap;margin:0 0 6px">${c("tous", "Tous", A.length)}${c("badge", "Avec badge", nb)}${c("sans", "Sans badge", A.length - nb)}${on ? c("abs", "Absents", ab.length) : ""}</div>`
     + (bd ? `<div class="row" style="justify-content:flex-start;gap:6px;flex-wrap:wrap;margin:0 0 8px;padding-left:10px;border-left:3px solid var(--b)">${c("perm", "Permanent", A.filter(bPerm).length)}${c("prov", "Provisoire", A.filter(bProv).length)}${A.filter(a => eqBadge(a) && a.badge_duplicata).length ? c("dup", "Duplicata", A.filter(a => eqBadge(a) && a.badge_duplicata).length) : ""}${A.filter(bExp).length ? c("exp", "Expiré", A.filter(bExp).length) : ""}</div>` : ""); }
-const eqAgents = (L, on) => `<div class="card" style="padding:4px 12px">${L.map(a => `<div style="display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--b)"><span class="m" style="font-weight:800">${E(a.matricule)}</span><div style="min-width:0"><span class="lk" data-a="fiche" data-m="${E(a.matricule)}"><b>${E(a.nom)}</b></span><div class="m">${E(a.fonction || "Agent")}${EQS[EQS.length - 1] && EQS[EQS.length - 1][0] == "@" ? " · " + E(eqNom(a.equipe || "")) : ""} · ${eqBadge(a) ? "badge " + E(a.badge) + (["perm", "prov", "dup", "exp"].includes(EQPF) ? " " + bTag(a, 1) : "") : "sans badge"}${on && ST[a.matricule] && ST[a.matricule].statut != "p" ? ` · <span style="color:#dc2626">${E(SL[ST[a.matricule].statut] || "")}</span>` : ""}</div></div><span>${a.tel ? `<a class="btn" href="tel:${E(String(a.tel).replace(/\s/g, ""))}" style="padding:5px 9px">📞</a>` : ""}</span></div>`).join("").replace("border-top:1px solid var(--b)", "border-top:0") || '<div class="m" style="padding:10px 0">Aucun agent.</div>'}</div>`;
+const eqAgents = (L, on) => `<div class="card" style="padding:4px 12px">${L.map(a => `<div style="display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--b)"><span class="m" style="font-weight:800">${E(a.matricule)}</span><div style="min-width:0"><span class="lk" data-a="fiche" data-m="${E(a.matricule)}"><b>${E(a.nom)}</b></span><div class="m">${E(a.equipe===AS_TEAM?(/^chef/i.test(a.fonction||"")?"Chef d’équipe · ":"")+asZone(a):a.fonction || "Agent")}${EQS[EQS.length - 1] && EQS[EQS.length - 1][0] == "@" ? " · " + E(eqNom(a.equipe || "")) : ""} · ${eqBadge(a) ? "badge " + E(a.badge) + (["perm", "prov", "dup", "exp"].includes(EQPF) ? " " + bTag(a, 1) : "") : "sans badge"}${on && ST[a.matricule] && ST[a.matricule].statut != "p" ? ` · <span style="color:#dc2626">${E(SL[ST[a.matricule].statut] || "")}</span>` : ""}</div></div><span>${a.tel ? `<a class="btn" href="tel:${E(String(a.tel).replace(/\s/g, ""))}" style="padding:5px 9px">📞</a>` : ""}</span></div>`).join("").replace("border-top:1px solid var(--b)", "border-top:0") || '<div class="m" style="padding:10px 0">Aucun agent.</div>'}</div>`;
 const eqOnglets = e => `<div class="row" style="justify-content:flex-start;gap:6px;margin:0 0 8px">${[["eff", "👥 Effectif"], ["abs", "📊 Absentéisme"]].map(([k, l]) => `<button class="btn ${EQV == k ? "p" : ""}" data-a="eqv" data-v="${k}">${l}</button>`).join("")}${clsPdfBtn(e)}</div>`;
 /* classement des absentéistes (plus grand nombre d'absences d'abord), période modifiable */
 async function absRang(A) { const d0 = ABP.per == "perso" ? ABP.du || ymd(Date.now() - 30 * 864e5) : ymd(Date.now() - +ABP.per * 864e5), d1 = ABP.per == "perso" ? ABP.au || today() : today(), M = A.map(a => a.matricule);
@@ -8544,19 +8740,19 @@ async function absRang(A) { const d0 = ABP.per == "perso" ? ABP.du || ymd(Date.n
   return `<div class="card"><div class="row" style="justify-content:flex-start;gap:6px;flex-wrap:wrap">${ch("7", "7 jours")}${ch("30", "30 jours")}${ch("60", "60 jours")}${ch("90", "90 jours")}${ch("perso", "Période…")}</div>${ABP.per == "perso" ? `<div class="fc" style="margin-top:6px"><div><label>Du</label><input type="date" id="abd" value="${E(d0)}" max="${today()}"></div><div><label>Au</label><input type="date" id="aba" value="${E(d1)}" max="${today()}"></div></div>` : ""}
 <div class="m" style="margin-top:6px">Du ${fd(d0)} au ${fd(d1)} · <b>${L.length}</b> agent(s) absent(s) au moins une fois · ${tot("nj")} absence(s) non justifiée(s) · ${tot("j")} justifiée(s) · ${tot("mp")} jour(s) de mise à pied</div></div>
 <div class="card sc" style="padding:4px 10px"><table><tr><th>#</th><th>Agent</th><th>NJ</th><th>Just.</th><th>MAP</th><th>Dernière</th></tr>${L.map((a, i) => { const x = C[a.matricule]; return `<tr><td class="m">${i + 1}</td><td><span class="lk" data-a="fiche" data-m="${E(a.matricule)}">${E(a.nom)}</span><div class="m">${E(a.matricule)}${EQS[EQS.length - 1] && EQS[EQS.length - 1][0] == "@" ? " · " + E(eqNom(a.equipe || "")) : ""}${x.tard ? ` · ${x.tard} fois présent plus tard` : ""}</div></td><td><span class="bd ${x.nj > 1 ? "bad" : x.nj ? "warn" : "info"}">${x.nj}</span></td><td>${x.j}</td><td>${x.mp}</td><td class="m">${fd(x.last).slice(0, 5)}</td></tr>`; }).join("") || `<tr><td colspan="6" class="m">Aucune absence sur la période.</td></tr>`}</table></div>`; }
-async function eqPage(e) { if (e[0] == "@") return eqService(e); const A = AG.filter(a => a.equipe == e).sort((x, y) => (/^(superviseur|chef)/i.test(y.fonction || "") - /^(superviseur|chef)/i.test(x.fonction || "")) || x.nom.localeCompare(y.nom)), t = eqEtat(e), pr = (await eqPresences([e]))[e];
+async function eqPage(e) { if (e[0] == "@") return eqService(e); const A = e===AS_TEAM?asPeople():AG.filter(a => a.equipe == e).sort((x, y) => (/^(superviseur|chef)/i.test(y.fonction || "") - /^(superviseur|chef)/i.test(x.fonction || "")) || x.nom.localeCompare(y.nom)), t = eqEtat(e), pr = (await eqPresences([e]))[e];
   const ch = A.filter(a => /^chef/i.test(a.fonction || "")).map(a => a.nom), sup = A.filter(a => /^superviseur/i.test(a.fonction || "")).map(a => a.nom), nb = A.filter(eqBadge).length, ab = A.filter(a => t.on && ["nj", "j", "mp"].includes(ST[a.matricule]?.statut));
-  const sv = /^Manut/.test(e) ? "Manutention bagages" : e == "Chauffeurs" ? "Chauffeurs" : "Nettoyage", rythme = t.rot ? "rotation 24 h (08h → 08h)" : e == "Équipe 4" || e == "Chauffeurs" ? "journée, lun.–ven. 08h–16h" : "affectation tournante", pv = eqPv(e);
+  const sv = /^Manut/.test(e) ? "Manutention bagages" : e == "Chauffeurs" ? "Chauffeurs" : "Nettoyage", rythme = t.rot ? "rotation 24 h (08h → 08h)" : e == "Équipe 4" || e == "Chauffeurs" || e === AS_TEAM ? "journée, lun.–ven. 08h–16h" : "affectation tournante", pv = eqPv(e);
   return `<div style="background:var(--n);color:#fff;border-radius:14px;padding:14px;margin-bottom:10px"><h2 style="margin:0;font-size:21px;color:#fff">${E(eqNom(e))}</h2><div style="color:#dbe6ff;font-size:13px">${sv} · ${rythme}</div>
 ${t.on === null ? "" : `<div style="margin-top:8px;background:#ffffff1f;border-radius:10px;padding:7px 10px;font-size:13px">${t.on ? `🟢 <b>En service</b> depuis ${eqJour(t.debut)} ${hm(t.debut)} → ${eqJour(t.fin)} ${hm(t.fin)}` : `⚪ <b>Repos</b>`}${t.nx ? `<br>Prochain shift : ${eqJour(t.nx)} ${hm(t.nx)}` : ""}</div>`}
 <div style="margin-top:8px;font-size:13px">${e == "Chauffeurs" && !ch.length ? "" : `<span style="color:#dbe6ff">Chef(s) d’équipe :</span> <b>${ch.length ? E(ch.join(", ")) : "à assigner"}</b>`}${sup.length ? `<br><span style="color:#dbe6ff">Superviseur(s) :</span> <b>${E(sup.join(", "))}</b>` : ""}</div>
 <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px">${eqTuile("Effectif total", A.length, "tous", pv ? (A.length < pv ? `prévu ${pv} · ${pv - A.length} à recruter` : `prévu ${pv}`) : "")}${eqTuile("Avec badge", nb, "badge")}${eqTuile("Sans badge", A.length - nb, "sans")}</div>
 ${t.jour ? `<div style="margin-top:8px;font-size:12.5px;color:#dbe6ff;border-top:1px solid #ffffff33;padding-top:6px">${eqLigne(e, t, pr).replace("<b>", '<b style="color:#fff">')}</div>` : ""}</div>
-${await CAB.history(e)}${eqOnglets(e)}${EQV == "abs" ? await absRang(A) : eqChips(A, ab, t.on) + eqAgents(A.filter(a => eqFiltre(a, ab)), t.on)}`; }
+${e===AS_TEAM&&asCan()?asCard(t.jour,pr?await asRead(t.jour):null):""}${await CAB.history(e)}${eqOnglets(e)}${EQV == "abs" ? await absRang(A) : eqChips(A, ab, t.on) + eqAgents(A.filter(a => eqFiltre(a, ab)), t.on)}`; }
 /* tout un service : effectif actuel / prévu / à recruter, badges, équipes, agents, absentéisme */
 async function eqService(k) { const [nom, f] = SVC[k], TE = [...new Set(AG.map(a => a.equipe).filter(Boolean))].filter(f).sort(), A = AG.filter(a => f(a.equipe || "")).sort((x, y) => x.nom.localeCompare(y.nom));
   const prevu = TE.reduce((n, e) => n + (eqPv(e) || 0), 0), manq = TE.reduce((n, e) => n + Math.max(0, (eqPv(e) || 0) - AG.filter(a => a.equipe == e).length), 0), nb = A.filter(eqBadge).length;
-  const head0 = `<div style="background:var(--n);color:#fff;border-radius:14px;padding:14px;margin-bottom:10px"><h2 style="margin:0;font-size:21px;color:#fff">${E(nom)}</h2><div style="color:#dbe6ff;font-size:13px">${TE.length} équipes · effectif prévu ${/^Manut/.test(nom) ? "28" : "31 (33 pour l’Équipe 4)"} par équipe</div>
+  const head0 = `<div style="background:var(--n);color:#fff;border-radius:14px;padding:14px;margin-bottom:10px"><h2 style="margin:0;font-size:21px;color:#fff">${E(nom)}</h2><div style="color:#dbe6ff;font-size:13px">${TE.length} équipes · ${TE.includes(AS_TEAM)?"effectif prévu "+prevu:"effectif prévu "+(/^Manut/.test(nom) ? "28" : "31 (33 pour l’Équipe 4)")+" par équipe"}</div>
 <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px">${eqTuile("Effectif actuel", A.length, "tous", `prévu ${prevu}`)}<div style="background:${manq ? "#dc262699" : "#ffffff1f"};border-radius:10px;padding:6px 8px;text-align:center"><small style="font-size:11px;color:#dbe6ff;font-weight:700">À recruter</small><b style="display:block;font-size:22px;line-height:1.1">${manq}</b></div>${eqTuile("Avec badge", nb, "badge", "sans badge : " + (A.length - nb))}</div></div>`;
   const PR = await eqPresences(TE);
   const equipes = `<div class="card" style="padding:4px 12px">${TE.map(e => { const B = AG.filter(a => a.equipe == e), pv = eqPv(e), t = eqEtat(e); return `<div data-a="eqopen" data-e="${E(e)}" role="button" style="cursor:pointer;padding:9px 0;border-top:1px solid var(--b)"><div class="row" style="gap:8px"><b>${E(eqNom(e))}</b><span style="display:flex;gap:6px;align-items:center">${eqPast(t)}<span class="m">›</span></span></div><div class="m">${B.length}${pv ? "/" + pv : ""} agents${pv && B.length < pv ? ` · <b style="color:#dc2626">${pv - B.length} à recruter</b>` : ""} · ${bdLien(e, B)}</div>${t.jour ? `<div class="m" style="font-size:11.5px">${eqLigne(e, t, PR[e])}</div>` : ""}</div>`; }).join("").replace("border-top:1px solid var(--b)", "border-top:0")}</div>`;
