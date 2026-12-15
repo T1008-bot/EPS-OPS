@@ -635,14 +635,6 @@ const ccSim = (a, b) => { const g = s => { const o = []; for (let i = 0; i < s.l
 /* compagnie : code IATA du vol, sinon nom le plus proche (fautes de frappe tolérées), sinon « Autre / Vol Special » */
 function ccCie(v) { const n = String(v.numero || "").replace(/\s/g, "").toUpperCase().slice(0, 2); if (n in CC_IATA) return CC_CIE[CC_IATA[n]]; const c = ccNorm(v.compagnie); if (!c) return "Autre / Vol Special";
   let best = "", sc = 0; CC_CIE.forEach(o => { const x = ccSim(c, ccNorm(o)); if (x > sc) { sc = x; best = o; } }); return sc >= 0.55 ? best : "Autre / Vol Special"; }
-function ccType(t) { t = String(t || "").toUpperCase(); return /^AT|ATR/.test(t) ? "ATRs" : /^E1|^E[0-9]{2}|ERJ|EMB/.test(t) ? "Embraer E45, E75…" : /^B7|737|^B3[89]M/.test(t) ? "Boeing 737 (700, 800, Max..)" : /^A3[12][0-9]|A2[01]N/.test(t) ? "Airbus A320" : /^A33/.test(t) ? "Airbus A330" : ""; }
-function ccURL(v) { const n = String(v.numero || "").replace(/\s/g, "").toUpperCase(), mai = /^L6/.test(n), d = new Date(v.heure_reelle || v.heure_estimee || v.heure_prevue), o = {};
-  o["datetime3[day]"] = p2(d.getUTCDate()); o["datetime3[month]"] = p2(d.getUTCMonth() + 1); o["datetime3[year]"] = d.getUTCFullYear();
-  o.textbox4 = n; o["time6[timeInput]"] = hm(d).replace("h", ":"); o["time6[hourSelect]"] = p2(d.getUTCHours()); o["time6[minuteSelect]"] = p2(d.getUTCMinutes());
-  const nm = String(ME.nom || "").trim().split(/\s+/); if (/chef|superviseur/.test(ME.role)) { o["fullname35[first]"] = nm[0] || ""; o["fullname35[last]"] = nm.slice(1).join(" "); }
-  if (mai) { o.compagnie = "MAI"; o.textbox5 = [v.type_appareil, v.immat].filter(Boolean).join(" / "); }
-  else { o.compagnie = ccCie(v); o.immatriculation = v.immat || ""; o.typeDappareil = ccType(v.type_appareil); }
-  return (mai ? "https://form.jotform.com/262745760918569" : "https://form.jotform.com/262742594813060") + "?" + Object.entries(o).filter(([, x]) => x !== "" && x != null).map(([k, x]) => k + "=" + encodeURIComponent(x)).join("&"); }
 function chkItems(v) {
   const t = new Date(v.heure_estimee || v.heure_prevue).getTime(), A = v.sens == "A", m = x => new Date(t - x * 60000), o = [];
   if (A) {
@@ -2262,14 +2254,16 @@ V.tach = async (tb) => { const TBL = !!tb; await BOOT; await apLoad().catch(() =
   const BUR = { responsable_comptabilite: "Comptabilité", approvisionnement: "Approvisionnement", responsable_technique: "Technique" };
   TK = TK.filter(domOk);
   const VL = BUR[ME.role] && ME.role != "responsable_technique" ? [] : (vl.data || []).filter(v => v.statut != "annule" && (v.source != "prevision" || v.confirme)), ids = VL.map(v => v.id); if (!TBL) await loadPMR(ids);
-  const [ck, rp] = ids.length && !TBL ? await Promise.all([sb.from("alerte_checks").select("*").in("vol_id", ids), sb.from("rapports_staff").select("vol_id,categorie,pdf_url,recu_le,envoye_le").in("vol_id", ids)]) : [{ data: [] }, { data: [] }];
+  const [ck, rp] = ids.length && !TBL ? await Promise.all([sb.from("alerte_checks").select("*").in("vol_id", ids), sb.from("rapports_staff").select("vol_id,categorie,pdf_url,recu_le,envoye_le,form_id").in("vol_id", ids)]) : [{ data: [] }, { data: [] }];
+  const cabById = TBL ? {} : await CAB.byVol(ids);
   const CK = {}; (ck.data || []).forEach(c => CK[c.vol_id + "|" + c.item] = c);
   const RP = {}; (rp.data || []).forEach(r => (RP[r.vol_id + "|" + r.categorie] = RP[r.vol_id + "|" + r.categorie] || r));
   /* rotations : un même rapport cite l'arrivée et le départ → compté pour les deux vols */
   const nv = x => String(x || "").replace(/\s/g, "").toUpperCase(), nums = [...new Set(VL.map(v => nv(v.numero)).filter(Boolean))];
-  if (nums.length && !TBL) { const { data: rx } = await sb.from("rapports_staff").select("vol_id,categorie,pdf_url,recu_le,envoye_le,numeros_vol,numero_vol").overlaps("numeros_vol", nums).gte("recu_le", new Date(s0.getTime() - 12 * H).toISOString()).lt("recu_le", new Date(s1.getTime() + 12 * H).toISOString());
+  if (nums.length && !TBL) { const { data: rx } = await sb.from("rapports_staff").select("vol_id,categorie,pdf_url,recu_le,envoye_le,numeros_vol,numero_vol,form_id,jour_vol").overlaps("numeros_vol", nums).gte("recu_le", new Date(s0.getTime() - 12 * H).toISOString()).lt("recu_le", new Date(s1.getTime() + 12 * H).toISOString());
     (rx || []).forEach(r => VL.forEach(v => { const k = v.id + "|" + r.categorie, t = new Date(r.envoye_le || r.recu_le).getTime(), ref = new Date(v.heure_reelle || v.heure_prevue).getTime(); if (!RP[k] && (r.numeros_vol || []).map(nv).includes(nv(v.numero)) && t > ref - 6 * H && t < ref + 24 * H) RP[k] = r; })); }
 
+  if(!TBL)await CAB.reconcile(VL,cabById,RP);
   const MGRV = ["direction", "responsable_ops", "coordinateur_ops"].includes(ME.role), ASGL = (ta.data || []).filter(domOk), nw = Date.now();
   const dueOf = t => t.echeance ? new Date(t.echeance).getTime() : (() => { const m = String(t.heure || "").match(/(\d{1,2})\s*[h:]\s*(\d{0,2})/); return new Date(t.jour + "T00:00:00Z").getTime() + (m ? (+m[1] * 60 + (+m[2] || 0)) * 60000 : 24 * 3600000 - 1); })();
   const DS = {}; (pr.data || []).forEach(x => DS[x.id] = x.debut_suivi ? new Date(x.debut_suivi).getTime() : null);
@@ -2311,12 +2305,12 @@ V.tach = async (tb) => { const TBL = !!tb; await BOOT; await apLoad().catch(() =
       it.push({ t: new Date(ref.getTime() + 15 * 60000), sv: "M", l: "Rapport de vol — au plus tard 15 min après le vol", rep: fo });
       it.push({ t: new Date(ref.getTime() + 10 * 60000), sv: "M", l: "Rapport Wheelchairs — 10 min après le vol (si assistance PMR)", rep: wc, opt: 1 });
     }
-    if (ouvert && (!mine || mine == "N")) it.push({ t: new Date(A ? ref.getTime() + 30 * 60000 : ref.getTime()), sv: "N", l: `Fiche de nettoyage cabine (Cabin cleaning ${/^L6/i.test(String(v.numero || "").replace(/\s/g, "")) ? "MAI" : "Afroport"})`, rep: RP[v.id + "|cabin"], cc: ccURL(v) });
+    if (ouvert && (!mine || mine == "N")) it.push({ t: new Date(A ? ref.getTime() + 30 * 60000 : ref.getTime()), sv: "N", l: `Fiche de nettoyage cabine (Cabin cleaning ${/^L6/i.test(String(v.numero || "").replace(/\s/g, "")) ? "MAI" : "Afroport"})`, rep: RP[v.id + "|cabin"], cc: true, done: cabById[v.id]?.statut==="fait" });
     if (!ouvert) it.push({ t: new Date(ouvre), sv: mine || "M", l: `Rapports${!mine || mine == "N" ? " et fiche de nettoyage cabine" : ""} : ouverts à ${hm(new Date(ouvre))} (${A ? "arrivée" : "30 min avant le départ"})`, info: 1, opt: 1 });
     it.sort((a, b) => a.t - b.t);
-    const nb = it.filter(x => !x.opt), ok = nb.filter(x => x.done || x.rep).length;
+    const nb = it.filter(x => !x.opt), ok = nb.filter(x => x.cc ? x.done && x.rep : x.done || x.rep).length;
     return `<div class="card"><div class="row"><div><b>${E(vNum(v))}</b> <span class="bd ${A ? "info" : "warn"}">${A ? "Arrivée" : "Départ"}</span> <span class="m">${A ? "ETA" : "ETD"} ${hm(new Date(v.heure_estimee || v.heure_prevue))}${v.heure_reelle ? " · réel " + hm(new Date(v.heure_reelle)) : ""}${v.immat ? " · " + E(v.immat) : ""}${v.provenance_destination ? " · " + (A ? "de " : "vers ") + E(v.provenance_destination) : ""}</span></div><span class="bd ${ok == nb.length && nb.length ? "ok" : "info"}">${ok}/${nb.length}</span></div>
-<div class="sc"><table class="ft"><tr><th>Heure</th><th>Équipe</th><th>Action / alerte</th><th>État</th></tr>${it.map(x => { const st = x.btn ? (x.done ? `<button class="btn" data-a="chk" data-v="${v.id}" data-k="${x.k}" data-u="1">${x.done.etat == "indisponible" ? "Indisponible (annuler)" : "✓ Fait " + hm(new Date(x.done.fait_le))}</button>` : `<button class="btn ${x.late ? "w" : "p"}" data-a="chk" data-v="${v.id}" data-k="${x.k}">${x.late ? "En retard — valider" : "Valider"}</button>${x.un ? ` <button class="btn" data-a="chk" data-v="${v.id}" data-k="${x.k}" data-e="indisponible">Indisponible</button>` : ""}`) : x.rep ? `<span class="bd ok">Reçu ${hm(new Date(x.rep.envoye_le || x.rep.recu_le))}</span> ${x.rep.pdf_url ? `<a class="lk" href="${E(x.rep.pdf_url)}" target="_blank" rel="noopener">PDF</a>` : ""}` : x.cc ? `<a class="btn ${x.t.getTime() < now ? "w" : "p"}" href="${E(x.cc)}" target="_blank" rel="noopener">${x.t.getTime() < now ? "En retard — remplir" : "Remplir la fiche"}</a>` : x.info ? `<span class="bd info">Pas encore</span>` : x.opt ? `<span class="m">non reçu (à vérifier si PMR)</span>` : x.t.getTime() < now ? `<span class="bd bad">Non reçu — en retard</span>` : `<span class="bd info">À venir</span>`; return `<tr><td><b>${hm(x.t)}</b></td><td><span class="bd ${x.sv == "N" ? "info" : "warn"}">${x.sv == "N" ? "Nettoyage" : "Manutention"}</span></td><td style="white-space:pre-line">${E(x.l)}</td><td>${st}</td></tr>`; }).join("")}</table></div></div>`;
+<div class="sc"><table class="ft"><tr><th>Heure</th><th>Équipe</th><th>Action / alerte</th><th>État</th></tr>${it.map(x => { const st = x.cc ? CAB.task(v.id,cabById[v.id],x.rep) : x.btn ? (x.done ? `<button class="btn" data-a="chk" data-v="${v.id}" data-k="${x.k}" data-u="1">${x.done.etat == "indisponible" ? "Indisponible (annuler)" : "✓ Fait " + hm(new Date(x.done.fait_le))}</button>` : `<button class="btn ${x.late ? "w" : "p"}" data-a="chk" data-v="${v.id}" data-k="${x.k}">${x.late ? "En retard — valider" : "Valider"}</button>${x.un ? ` <button class="btn" data-a="chk" data-v="${v.id}" data-k="${x.k}" data-e="indisponible">Indisponible</button>` : ""}`) : x.rep ? `<span class="bd ok">Reçu ${hm(new Date(x.rep.envoye_le || x.rep.recu_le))}</span> ${x.rep.pdf_url ? `<a class="lk" href="${E(x.rep.pdf_url)}" target="_blank" rel="noopener">PDF</a>` : ""}` : x.info ? `<span class="bd info">Pas encore</span>` : x.opt ? `<span class="m">non reçu (à vérifier si PMR)</span>` : x.t.getTime() < now ? `<span class="bd bad">Non reçu — en retard</span>` : `<span class="bd info">À venir</span>`; return `<tr><td><b>${hm(x.t)}</b></td><td><span class="bd ${x.sv == "N" ? "info" : "warn"}">${x.sv == "N" ? "Nettoyage" : "Manutention"}</span></td><td style="white-space:pre-line">${E(x.l)}</td><td>${st}</td></tr>`; }).join("")}</table></div></div>`;
   };
   const nShift = all.filter(t => t.statut != "fait").length, nLateS = all.filter(t => t.statut != "fait" && t.echeance && new Date(t.echeance).getTime() < now).length, nMiss = myOpen.length + (MGRV ? ASGL.filter(t => t.assigne_uid != UID && t.statut != "fait").length : 0), nLateM = myLate.length;
   const cardB = (k, ic, l, sub, n, late) => `<button type="button" class="card tcd ${TC == k && !TBL ? "on" : ""}" data-a="tcard" data-k="${k}"><div class="tci">${ic}</div><b>${l}</b><div class="m">${sub}</div><div class="tcn">${n}${late ? ` <span class="bd bad">${late} en retard</span>` : ""}</div></button>`;
@@ -2328,9 +2322,9 @@ V.tach = async (tb) => { const TBL = !!tb; await BOOT; await apLoad().catch(() =
   const nda = TC == "miss" && (ACC[ME.role] || []).includes("cmd") ? await cmNbAFaire() : -1, daC = nda >= 0 ? `<div class="card row"><div><b>🛒 Demandes d’achat</b><div class="m">Interne : manque, rupture ou pièce à acheter — décision, achat et réception</div></div><button class="btn ${nda ? "w" : ""}" data-p="cmd">${nda ? nda + " à traiter" : "Ouvrir"}</button></div>` : "";
   if (TC == "miss") return hd + sty + svbar + daC + (MGRV && TV == "col" ? vtabs + grp(t => t.assigne_nom || t.cible || "Non assignée") : MGRV && TV == "cat" ? vtabs + grp(t => t.categorie || "Non catégorisée") : mesTaches + vtabs);
   /* statistiques du service : en bas de la page, après les tâches et les vols */
-  if (TC == "vol") return hd + sty + `<div class="dys">${dys}</div>` + svbar + (() => { const P = TK.filter(t => t.jour == sel && /^psm:/.test(t.modele || "") && vis(t) && t.statut != "annule" && (fsv != "N")); return P.length ? `<div class="card"><h2>PSM · LDM à transmettre (${P.filter(t => t.statut != "fait").length} en attente)</h2>${P.sort((a, b) => String(a.heure || "").localeCompare(String(b.heure || ""))).map(row).join("")}</div>` : ""; })() + (() => { const sel2 = fsv, win = v => { const r = new Date(v.heure_reelle || v.heure_estimee || v.heure_prevue).getTime(), A = v.sens == "A"; return [r - (A ? 90 : 215) * 60000, r + 75 * 60000]; }, pend = v => chkItems(v).filter(i => (!sel2 || i.sv == sel2) && !CK[v.id + "|" + i.k] && i.d.getTime() < now).length + ((!sel2 || sel2 == "M") && !RP[v.id + "|flight_ops"] && now > win(v)[0] + 90 * 6e4 ? 1 : 0) + ((!sel2 || sel2 == "N") && !RP[v.id + "|cabin"] && now > new Date(v.heure_reelle || v.heure_estimee || v.heure_prevue).getTime() + (v.sens == "A" ? 60 : 30) * 6e4 ? 1 : 0);
+  if (TC == "vol") return hd + sty + `<div class="dys">${dys}</div>` + svbar + (() => { const P = TK.filter(t => t.jour == sel && /^psm:/.test(t.modele || "") && vis(t) && t.statut != "annule" && (fsv != "N")); return P.length ? `<div class="card"><h2>PSM · LDM à transmettre (${P.filter(t => t.statut != "fait").length} en attente)</h2>${P.sort((a, b) => String(a.heure || "").localeCompare(String(b.heure || ""))).map(row).join("")}</div>` : ""; })() + (() => { const sel2 = fsv, win = v => { const r = new Date(v.heure_reelle || v.heure_estimee || v.heure_prevue).getTime(), A = v.sens == "A"; return [r - (A ? 90 : 215) * 60000, r + 75 * 60000]; }, pend = v => chkItems(v).filter(i => (!sel2 || i.sv == sel2) && !CK[v.id + "|" + i.k] && i.d.getTime() < now).length + ((!sel2 || sel2 == "M") && !RP[v.id + "|flight_ops"] && now > win(v)[0] + 90 * 6e4 ? 1 : 0) + ((!sel2 || sel2 == "N") && (!RP[v.id + "|cabin"] || (cabById[v.id] && cabById[v.id].statut!=="fait")) && now > new Date(v.heure_reelle || v.heure_estimee || v.heure_prevue).getTime() + (v.sens == "A" ? 60 : 30) * 6e4 ? 1 : 0);
     const cur = VL.filter(v => { const [a, b] = win(v); return now >= a && now <= b; }), past = VL.filter(v => win(v)[1] < now), fut = VL.filter(v => win(v)[0] > now), reg = past.filter(v => pend(v) > 0), done = past.filter(v => !reg.includes(v));
-    const mini = (v, tx) => `<div class="li"><div><b>${E(vNum(v))}</b> <span class="bd ${v.sens == "A" ? "info" : "warn"}">${v.sens == "A" ? "Arrivée" : "Départ"}</span> <span class="m">${hm(new Date(v.heure_estimee || v.heure_prevue))}</span></div><div class="m">${tx}</div></div>`;
+    const mini = (v, tx) => `<div class="li"><div><b>${E(vNum(v))}</b> <span class="bd ${v.sens == "A" ? "info" : "warn"}">${v.sens == "A" ? "Arrivée" : "Départ"}</span> <span class="m">${hm(new Date(v.heure_estimee || v.heure_prevue))}</span></div><div class="m">${tx}${cabById[v.id]&&sel2!=="M"?CAB.action(v.id,cabById[v.id].statut==="fait"?"Consulter la cabine":"Reprendre la cabine"):""}</div></div>`;
     return `<h2 style="margin:10px 2px 6px">Maintenant (${cur.length})</h2>${cur.map(flight).join("") || `<div class="card m">Aucun vol dans son créneau. Les tâches d’un vol apparaissent ~1h30 avant l’arrivée et ~3h35 avant le départ.</div>`}`
       + (reg.length ? `<h2 style="margin:10px 2px 6px;color:#e11d48">À régulariser (${reg.length})</h2>${reg.map(flight).join("")}` : "")
       + (fut.length ? `<details class="card"><summary><b>À venir (${fut.length})</b> <span class="m">— apparaissent à leur créneau, avec notification</span></summary>${fut.map(v => mini(v, "apparaît à " + hm(new Date(win(v)[0])))).join("")}</details>` : "")
@@ -2893,7 +2887,8 @@ async function fiche(mat, k) {
   const [eaR, paR, doR, reR] = vis ? await Promise.all([sb.from("evaluations_agents").select("*").eq("matricule", mat).order("periode", { ascending: false }).limit(12), sb.from("parcours_agent").select("*").eq("matricule", mat).order("date_effet", { ascending: false }), sb.from("documents_agent").select("*").eq("matricule", mat).eq("actif", true).order("created_at", { ascending: false }), sb.rpc("renforts_agent", { p_mat: mat, p_debut: PER.d0, p_fin: PER.d1 })]) : [{}, {}, {}, {}];
   const docs = doR.data || [], ph = docs.find(x => x.categorie == "photo"); let photo = null; if (ph) { const { data: u } = await DST2().createSignedUrl(ph.chemin, 3600); photo = u?.signedUrl || null; }
   const dm = DMR.includes(ME.role) ? dmR.data || [] : null;
-  FC = { a, dd, ab, c, sv: su.data || null, rt, dm, per: PER, vis, ren: (reR && reR.data) || [], ea: eaR.data || [], pa: paR.data || [], docs, photo, cg: cgR.data || [], fin: fOk ? { sb: (sbR.data || [])[0] || null, pr: prR.data || [], pm: pmR.data || [] } : null, ev: eOk ? evR.data || [] : null }; ficheDraw(k);
+  const cabine=/^chef/i.test(a.fonction||"") ? await CAB.history(null,mat,PER.d0,PER.d1) : "";
+  FC = { cabine, a, dd, ab, c, sv: su.data || null, rt, dm, per: PER, vis, ren: (reR && reR.data) || [], ea: eaR.data || [], pa: paR.data || [], docs, photo, cg: cgR.data || [], fin: fOk ? { sb: (sbR.data || [])[0] || null, pr: prR.data || [], pm: pmR.data || [] } : null, ev: eOk ? evR.data || [] : null }; ficheDraw(k);
 }
 function ficheDraw(k) {
   const { a, dd, c, sv } = FC, g = grpOf(a), st = stt(a), tl = a.tel ? a.tel.replace(/\s/g, "") : "";
@@ -2902,7 +2897,7 @@ function ficheDraw(k) {
   const ndd = dd ? dd.length : null, sve = sv ? SE[sv.etat] : null;
   $("#mf").innerHTML = `<div class="row" style="align-items:flex-start"><div style="display:flex;gap:10px;align-items:center">${FC.photo || FC.vis || DOCW.includes(ME.role) ? `<button type="button" data-a="fphoto" title="${DOCW.includes(ME.role) ? "Ajouter, changer ou retirer la photo" : "Voir la photo"}" style="position:relative;border:0;background:none;padding:0;flex:none;cursor:pointer">${FC.photo ? `<img src="${FC.photo}" alt="Photo de ${E(a.nom)}" style="width:58px;height:58px;border-radius:50%;object-fit:cover;border:2px solid var(--p);display:block">` : `<div style="width:58px;height:58px;border-radius:50%;background:var(--s);display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--m);border:2px dashed var(--p)">👤</div>`}${DOCW.includes(ME.role) ? `<span style="position:absolute;right:-3px;bottom:-3px;width:24px;height:24px;border-radius:50%;background:var(--p);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;border:2px solid var(--s)">📷</span>` : ""}</button>` : ""}<div><h2>${E(a.nom)}</h2><div class="m">${a.fonction ? `<span class="bd info">${E(a.fonction)}</span> ` : ""}${g.c} · ${E(a.service)}</div>${a.interdit_service ? `<div class="bd bad" style="margin-top:4px">⛔ Ne pas laisser prendre service (${E(a.interdit_ref || "convocation")})</div>` : ""}</div></div><button type="button" class="btn" id="no" aria-label="Fermer">✕</button></div>
 <div class="fa">${AGW.includes(ME.role) ? `<button type="button" class="btn" data-a="agedit" data-m="${E(a.matricule)}">✏️ Modifier la fiche</button>` : ""}${tl ? `<a class="btn p" href="tel:${E(tl)}">📞 Appeler</a><a class="btn wa" href="https://wa.me/222${dg(a.tel)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : `<span class="m">Aucun numéro de téléphone enregistré.</span>`}</div>
-${ficheCoord(a)}
+${ficheCoord(a)}${FC.cabine||""}
 <div class="fc">${ch("id", "Matricule · badge", `${E(a.matricule)} · ${E(a.badge) || "sans badge"} ${bTag(a)}`)}${ch("emb", "Date d’embauche", (a.date_embauche ? `${fd(a.date_embauche)}<small>${anc(a.date_embauche)}</small>` : '<span style="color:var(--m)">À renseigner</span>') + drPaires(FC.pa).map(([d, r]) => `<small style="color:#b45309">↩ départ ${d ? fd(d) : "?"} → reprise ${fd(r)}</small>`).join(""))}
 ${go("Équipe", `${E(equipeNomLong(a.equipe || "À préciser"))}${g.dp == "Nettoyage" && !/^Équipe 4$/.test(a.equipe) ? " · Nettoyage" : a.equipe == "Équipe 4" ? " · journée (N4)" : ""}`, `data-eq="${E(a.equipe)}"`)}${go("Service", E(a.service), `data-sv="${E(a.service)}"`)}
 ${ch("auj", "Aujourd’hui", `<span class="bd ${st == "p" ? "ok" : st == "h" ? "info" : "bad"}">${SL[st]}</span>`)}${ch("suivi", "Suivi RH", sve ? `<span class="bd ${sve[1]}">${sve[0]}</span>` : '<span style="color:var(--m)">Aucun</span>')}
@@ -3313,7 +3308,7 @@ ${TEE(t) ? "" : hdBloc(t, HD, t.statut != "annule" && (t.statut != "fait" || TMG
     return `<h2>Vol ${E(vNum(v))} · ${A ? "Arrivée" : "Départ"}</h2>
 <div class="m">${E(v.compagnie) || ""} ${E(v.provenance_destination) ? "· " + E(v.provenance_destination) : ""} ${E(v.type_appareil) ? "· " + E(v.type_appareil) : ""} ${E(v.immat) ? "· " + E(v.immat) : ""}<br>${dmy(v.heure_prevue)}${ETA ? ` · <b>${A ? "ETA" : "ETD"} ${ETA}</b>` : ""}${SCH ? ` · <b>${A ? "STA" : "STD"} ${SCH}</b>` : ""} <span class="bd ${SV[1]}">${E(SV[0])}</span>${v.verif_le ? ` <span class="m">(vérifié ${hm(v.verif_le)})</span>` : ""}</div>
 ${fcard}${acard}${mcard}
-<div class="card"><b>Remplir un rapport (formulaire prérempli)</b><div class="row" style="justify-content:flex-start;gap:6px;margin-top:8px"><button type="button" class="btn p" data-a="wchopen" data-i="${E(v.id)}">♿ Rapport Wheelchairs</button><a class="btn" href="${uw}" target="_blank" rel="noopener">Ancien formulaire Wheelchairs</a><button type="button" class="btn p" data-a="foopen" data-i="${E(v.id)}">✈️ Rapport de vol</button><a class="btn" href="${uo}" target="_blank" rel="noopener">Ancien formulaire Flight Ops</a><a class="btn p" href="${E(ccURL(v))}" target="_blank" rel="noopener">Fiche nettoyage cabine (${/^L6/i.test(String(v.numero || "").replace(/\s/g, "")) ? "MAI" : "Afroport"})</a></div><div class="m">Préremplis : compagnie, vol, appareil, date, sens${isup ? ", superviseur" : ""}. Un menu déroulant ne se pré-remplit que si la valeur existe dans la liste du formulaire ; les autres champs restent à compléter.</div></div>
+<div class="card"><b>Remplir un rapport (formulaire prérempli)</b><div class="row" style="justify-content:flex-start;gap:6px;margin-top:8px"><button type="button" class="btn p" data-a="wchopen" data-i="${E(v.id)}">♿ Rapport Wheelchairs</button><a class="btn" href="${uw}" target="_blank" rel="noopener">Ancien formulaire Wheelchairs</a><button type="button" class="btn p" data-a="foopen" data-i="${E(v.id)}">✈️ Rapport de vol</button><a class="btn" href="${uo}" target="_blank" rel="noopener">Ancien formulaire Flight Ops</a>${CAB.writable()||((await CAB.byVol([v.id]))[v.id]?.statut==="fait")?CAB.action(v.id,"Nettoyage cabine · "+CAB.models[CAB.keyOf(v.numero)].org,"p"):""}</div><div class="m">Préremplis : compagnie, vol, appareil, date, sens${isup ? ", superviseur" : ""}. Un menu déroulant ne se pré-remplit que si la valeur existe dans la liste du formulaire ; les autres champs restent à compléter.</div></div>
 <div class="card sc"><b>Rapports liés (${all.length})</b><table><tr><th>Type</th><th>Date</th><th>PDF</th></tr>${all.map(r => `<tr><td>${E(CL[r.categorie] || r.categorie)}</td><td>${dmy(r.jour_vol)}</td><td><a class="lk" href="${E(r.pdf_url)}" target="_blank" rel="noopener">Ouvrir le PDF</a></td></tr>`).join("") || `<tr><td colspan="3" class="m">Aucun rapport reçu pour ce vol.</td></tr>`}</table></div>`;
   },
   async volmaj(b) { b.disabled = true; b.textContent = "🔄 Rechargement…"; const { error } = await sb.rpc("vols_actualiser", { p_id: b.dataset.i || null }); if (error) { b.disabled = false; b.textContent = "🔄 Recharger"; return toast("Refusé : " + error.message); }
@@ -4471,8 +4466,9 @@ V.rap = async () => { const SV = rapSvcs(); if (!SV.includes(RPS)) RPS = SV[0]; 
     jt.ir ? sb.from("ir_archives").select("id,numero,titre,date_rapport,created_at").eq("retire", false).gte("created_at", since).order("created_at", { ascending: false }) : { data: [] },
     jt.int ? sb.from("interventions").select("id,type,statut,date_realisee,created_at,compte_rendu,auteur_nom,equipements(designation,code)").gte("created_at", since).order("created_at", { ascending: false }) : { data: [] },
     CR_ROLES.includes(ME.role) ? sb.from("comptes_rendus").select("id,type,titre,debut,cree_le").gte("cree_le", since).order("cree_le", { ascending: false }) : { data: [] }]);
+  const cabIT=RPS==="N"?await CAB.archive(since):[];
   const IT = [...(r1.data || []), ...(r2.data || [])].map(r => { const k = r.categorie || r.service; return { k, t: (jt[k] || k) + (r.numero_vol ? " — " + r.numero_vol : ""), d: r.envoye_le || r.recu_le, a: `data-a="rapo" data-s="${E(r.submission_id)}"`, b: "PDF" }; })
-    .concat((fa.data || []).map(f => ({ k: "fau", t: "Situation des fauteuils", d: f.saisi_le, x: `${f.en_service ?? "?"} en service / ${f.total ?? "?"}${f.observation ? " · NB : " + f.observation : ""} · ${f.saisi_nom || ""}`, a: `data-p="fau"`, b: "Voir" })),
+    .concat(cabIT,(fa.data || []).map(f => ({ k: "fau", t: "Situation des fauteuils", d: f.saisi_le, x: `${f.en_service ?? "?"} en service / ${f.total ?? "?"}${f.observation ? " · NB : " + f.observation : ""} · ${f.saisi_nom || ""}`, a: `data-p="fau"`, b: "Voir" })),
       (sg.data || []).map(g => ({ k: RPS == "M" ? "sigM" : "sigN", t: g.objet, d: g.created_at, x: `${g.ref || ""} · ${g.categorie || ""} · ${g.cree_nom || ""}`, a: `data-a="sigo" data-i="${g.id}"`, b: "Ouvrir" })),
       (ir.data || []).map(r => ({ k: "ir", t: "IR " + (r.numero || "") + " — " + (r.titre || ""), d: r.date_rapport || r.created_at, a: `data-p="ir"`, b: "Ouvrir" })),
       (cr.data || []).map(c => ({ k: "cr", t: c.titre, d: c.cree_le, x: CRT[c.type]?.[0] || c.type, a: `data-a="cropen" data-i="${c.id}"`, b: "Ouvrir" })),
@@ -4488,6 +4484,7 @@ V.rap = async () => { const SV = rapSvcs(); if (!SV.includes(RPS)) RPS = SV[0]; 
   const c = C.find(x => x[0] == RPC) || C[0], L = IT.filter(x => c[3].some(y => y[0] == x.k) && (!RPT || x.k == RPT));
   return head(c[1] + " " + c[2], `${RPS == "M" ? "Manutention bagages" : "Nettoyage"} · ${RPJ} derniers jours`, `<button class="btn" data-a="rapc" data-k="">← Catégories</button>`) + svT
     + (c[3].length > 1 ? `<div class="card row" style="justify-content:flex-start;gap:6px;flex-wrap:wrap"><button class="btn ${!RPT ? "p" : ""}" data-a="rapt" data-k="">Tous ${IT.filter(x => c[3].some(y => y[0] == x.k)).length}</button>${c[3].map(([k, l]) => `<button class="btn ${RPT == k ? "p" : ""}" data-a="rapt" data-k="${k}">${l} ${IT.filter(x => x.k == k).length}</button>`).join("")}</div>` : "")
+    + (c[0]==="vol" && RPS==="N" ? `<button type="button" class="btn" data-a="cabarchive">Archives internes · Toutes les dates</button>` : "")
     + (c[0] == "vol" && RPS == "M" && (ACC[ME.role] || []).includes("fau") ? `<button class="btn w" data-p="fau" style="margin-bottom:6px">♿ Situation des fauteuils (saisie)</button>` : "")
     + `<div class="card">${jours(L) || '<div class="m">Aucun rapport sur la période.</div>'}</div>` + (RPJ < 90 ? plus : "");
 };
@@ -4577,13 +4574,13 @@ async function statsVolsCarte(sel, sv, s0) {
       + kp("Déchargement moyen", moy("dechargement") != null ? moy("dechargement") + " min" : "—", "ouverture soute → fin")
       + kp("Taux de conformité", c1.length ? Math.round(ok / c1.length * 100) + " %" : "—", `${ok} vol(s) / ${c1.length} sous 15 min`)
       + kp("FOD check", fd2.length ? Math.round(fd2.filter(x => x.fod).length / fd2.length * 100) + " %" : "—", "photos parking / pushback"); }
-  else K = kp("Début des travaux (moy.)", moy("delai_debut") != null ? moy("delai_debut") + " min" : "—", "après le block") + kp("Durée de nettoyage (moy.)", moy("duree") != null ? moy("duree") + " min" : "—", "début → fin des travaux") + kp("Cabines nettoyées", STV.length, "fiches reçues") + kp("Retards", R.length, "signalés sur les fiches");
-  return `<div class="card"><div class="row"><h2 style="margin:0">📊 Statistiques du jour · ${STV.length} ${sv == "M" ? "vol(s) traité(s)" : "cabine(s)"}</h2><button class="btn" data-a="stvdet" data-s="${sv}">Détail par vol</button></div>
+  else K = kp("Début des travaux (moy.)", moy("delai_debut") != null ? moy("delai_debut") + " min" : "—", "après le block") + kp("Durée de nettoyage (moy.)", moy("duree") != null ? moy("duree") + " min" : "—", "début → fin des travaux") + kp("Cabines nettoyées", STV.length, "fiches reçues");
+  return (sv==="N"?await CAB.stats(a,b):"")+`<div class="card"><div class="row"><h2 style="margin:0">📊 Statistiques du jour · ${STV.length} ${sv == "M" ? "vol(s) traité(s)" : "cabine(s)"}</h2><button class="btn" data-a="stvdet" data-s="${sv}">Détail par vol</button></div>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px">${K}${sv == "M" ? kp("Retards au départ", R.length, `heure de départ prévue · ${nj ? `<span class="bd bad">${nj} sans cause</span>` : "causes renseignées"}`) : ""}</div></div>`;
 }
 function stvDetail(sv) {
-  const h = d => d ? hm(new Date(d)) : "—", rc = x => x.retard > 5 ? `<b style="color:var(--red)">+${x.retard} min</b><div class="m">${x.cause ? "Cause (rapport) : " + E(x.cause) : x.justif ? "Justifié : " + E(x.justif) + (x.justif_nom ? " · " + E(x.justif_nom) : "") : `<button type="button" class="btn w" data-a="vjust" data-s="${E(x.submission_id)}">Justifier</button>`}</div>` : x.retard != null ? `<span class="m">à l’heure</span>` : `<span class="m">—</span>`;
-  mdOpen(`<div class="row"><h2>${sv == "M" ? "Manutention" : "Nettoyage cabine"} — détail par vol</h2><button type="button" class="btn" id="no">✕</button></div><div class="m">Retard = départ réel (off block) − heure de départ prévue (allocation / programme) ; au-delà de 5 min, la cause est reprise du rapport de vol ou doit être justifiée.</div>
+  const h = d => d ? hm(new Date(d)) : "—", rc = x => sv==="N" ? "" : x.retard > 5 ? `<b style="color:var(--red)">+${x.retard} min</b><div class="m">${x.cause ? "Cause (rapport) : " + E(x.cause) : x.justif ? "Justifié : " + E(x.justif) + (x.justif_nom ? " · " + E(x.justif_nom) : "") : `<button type="button" class="btn w" data-a="vjust" data-s="${E(x.submission_id)}">Justifier</button>`}</div>` : x.retard != null ? `<span class="m">à l’heure</span>` : `<span class="m">—</span>`;
+  mdOpen(`<div class="row"><h2>${sv == "M" ? "Manutention" : "Nettoyage cabine"} — détail par vol</h2><button type="button" class="btn" id="no">✕</button></div><div class="m">${sv==="N"?"Durées issues des bons Jotform. Les dépassements sont calculés dans les rapports internes.":"Retard au départ au-delà de 5 min. Indiquez une cause si nécessaire."}</div>
 ${STV.map(x => `<div style="border-bottom:1px solid var(--b);padding:8px 0"><div class="row"><div><b>${E(x.vol || "—")}</b> <span class="m">${E(x.sens || "")}</span></div><div style="text-align:right">${rc(x)}</div></div>
 <div class="m" style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:2px">${sv == "M" ? `<span>On block <b>${h(x.t_block)}</b></span><span>1er chariot ${x.delai_c1 != null ? `<b style="color:${x.delai_c1 > 15 ? "var(--red)" : "inherit"}">${x.delai_c1} min</b>` : "—"}</span><span>Déchargement <b>${x.dechargement != null ? x.dechargement + " min" : "—"}</b></span><span>FOD ${x.fod == null ? "—" : `<span class="bd ${x.fod ? "ok" : "warn"}">${x.fod ? "Validé" : "Manquant"}</span>`}</span>${x.std || x.t_offb ? `<span>Départ prévu <b>${h(x.std)}</b> · off block <b>${h(x.t_offb)}</b></span>` : ""}` : `<span>Block <b>${h(x.t_block)}</b></span><span>Début <b>${h(x.t_debut)}</b></span><span>Durée <b>${x.duree != null ? x.duree + " min" : "—"}</b></span>`}</div></div>`).join("") || `<div class="m">Aucun rapport de vol reçu pour ce shift.</div>`}`);
   $("#no").onclick = mdClose;
@@ -6620,28 +6617,111 @@ ${(a.lignes || []).filter(l=>l.s==="p" && l.presence_confirmee).map(l=>`<div cla
 <div class="row" style="justify-content:flex-start;gap:6px"><button type="button" class="btn" data-a="appdf" data-e="${E(e)}" data-m="${a.moment}" data-i="${a.id}">📄 PDF</button><button type="button" class="btn" data-a="apshare" data-e="${E(e)}" data-m="${a.moment}" data-i="${a.id}">📤 Partager</button>${a.jour == apJour() && !back ? `<button type="button" class="btn" data-a="apnew" data-e="${E(e)}" data-m="${a.moment}">Modifier l’appel</button>` : ""}<span class="sp"></span><button type="button" class="btn" id="no">${back ? "← Retour" : "Fermer"}</button></div>`;
   APID[a.id] = a; $("#md").classList.add("on"); $("#no").onclick = () => back ? back() : $("#md").classList.remove("on"); $("#mf").onsubmit = ev => ev.preventDefault();
 }
+function apPdfOutils(p){
+ const ink="#122C50",blue="#1955A3",muted="#445D79",line="#CEDBE9",tint="#EEF4FC",green="#086647",red="#AC3127";
+ const W=210,L=13,R=197;
+ function font(size,bold){p.setFont("helvetica",bold?"bold":"normal");p.setFontSize(size)}
+ const clean=s=>String(s??"").replace(/\u202f|\u00a0/g," ").replace(/[\u2010-\u2012]/g,"-").replace(/→/g,">");
+ function txt(s,x,y,size=10,b=false,c=ink,align="left",width=0){
+   const t=clean(s);font(size,b);
+   if(width>0&&p.getTextWidth(t)>width)font(size*width/p.getTextWidth(t)*.98,b);
+   p.setTextColor(c);p.text(t,x,y,{align});
+ }
+ function wrap(s,w,size=10,b=false){font(size,b);return p.splitTextToSize(clean(s),w-.7)}
+ function rect(x,y,w,h,c,round=0){p.setFillColor(c);if(round)p.roundedRect(x,y,w,h,round,round,"F");else p.rect(x,y,w,h,"F")}
+ function rule(x,y,w,c=line,weight=.24){p.setLineWidth(weight);p.setDrawColor(c);p.line(x,y,x+w,y)}
+ function vertical(x,y,h){p.setLineWidth(.25);p.setDrawColor(line);p.line(x,y,x,y+h)}
+ function footer(title,sub){
+  const count=p.getNumberOfPages();
+  for(let i=1;i<=count;i++){p.setPage(i);rule(L,281,R-L);txt(title,L,286,8.25,false,muted,"left",111);txt(sub,170,286,8.25,false,muted,"right",45);txt(i+" / "+count,R,286,8.25,true,blue,"right");}
+ }
+ function section(title,suffix,y){
+  txt(title,L,y,12.2,true);if(suffix)txt(suffix,R,y,9,true,blue,"right");
+  rule(L,y+2.1,R-L,blue,.46);return y+3;
+ }
+ return {ink,blue,muted,line,tint,green,red,W,L,R,txt,wrap,rect,rule,vertical,footer,section};
+}
+async function apPdfRendu(a,roster,logo){
+ const p=await pdfDocumentA4(),{ink,blue,muted,line,tint,green,red,L,R,txt,wrap,rect,rule,vertical,footer,section}=apPdfOutils(p);
+ const rows=a.lignes||[],by=k=>rows.filter(l=>l.s===k),status=new Map(rows.map(l=>[String(l.m),l]));
+ const name=apLab(a.equipe);
+ const rf=a.renforts||[],here=roster.filter(g=>["p","r"].includes(status.get(String(g.matricule))?.s||"p"));
+ const expected=Math.max((+a.effectif||roster.length)-by("c").length-by("mp").length,+a.presents||0);
+ const pct=expected?Math.round(+a.presents/expected*100)+" %":"—";
+ const time=v=>!v||isNaN(Date.parse(v))?"—":new Date(v).toISOString().slice(11,16).replace(":"," h ");
+ const day=a.jour.split("-").reverse().join("/"),moment=a.moment==="soir"?"17 h":"08 h";
+ const made=`Édité le ${new Date().toISOString().slice(0,10).split("-").reverse().join("/")}`;
+ const title="Appel de "+moment;
+ function header(repeat){
+  p.addImage(logo,"PNG",L-2,10,34,13.34);
+  txt(title,51,16.2,18,true);txt("Vacation du "+day+" à 08 h 00",51,22,10,false,muted);
+  txt(name,R,16,15,true,blue,"right",69);txt("EPS OPS   /   PRÉSENCE",R,22,8.5,true,muted,"right");
+  rule(L,26,184,blue,.7);
+  if(repeat)return 34;
+  const aInfo="Appel enregistré par "+(a.fait_nom||"—")+" à "+time(a.fait_le);
+  txt(aInfo,L,32.4,9.5,false,muted,"left",142);txt(a.lat!=null||a.position_relevee?"Position relevée":"Sans position",R,32.4,9.5,false,muted,"right");
+  let x=13;
+  const metrics=[["Présents / attendus",a.presents+" / "+expected+"   ·   "+pct,51,green,"#E5F5EE"],["Abs. non just.",by("nj").length,32,by("nj").length?red:ink,by("nj").length?"#FCEDEB":tint],["Abs. just.",by("j").length,27],["Congés / MAP",by("c").length+" / "+by("mp").length,33],["Retards / renforts",by("r").length+" / "+rf.length,41]];
+  metrics.forEach(([label,val,w,c,bg],i)=>{rect(x,37,w-(i===4?0:1.5),17.8,bg||tint,1.35);txt(label,x+2.6,43,8.6,false,muted,"left",w-6);txt(val,x+2.6,51,14.2,true,c||ink,"left",w-6);x+=w});
+  let y=62;
+  for(const [l,list] of [["Superviseurs",a.superviseurs],["Chefs d’équipe",a.chefs]]){
+   txt(l,L,y,9.7,true,blue);const names=wrap((list||[]).join(", ")||"—",147,10.2);
+   for(const n of names){txt(n,49,y,10.2);y+=5}
+   y+=1;
+  }
+  return y+4;
+ }
+ let y=header(false);
+ const ensure=(h,repeat)=>{if(y+h>277){p.addPage();y=header(true);if(repeat)y=repeat(y)}};
+ const records=[];
+ for(const [k,label] of [["nj","Absence non justifiée"],["j","Absence justifiée"],["mp","Mise à pied"],["c","Congé"],["r","Retard"],["renfort","Renfort"],["p","Présence confirmée"]]){
+  for(const l of k==="renfort"?rf:by(k)){
+   if(k==="p"&&!l.presence_confirmee)continue;
+   const reason=k==="j"?[l.jt,l.jp?"Justifiée par "+l.jp:"",l.pr].filter(Boolean).join(" · ")||l.mo:
+    k==="r"||k==="renfort"?[l.de?"De "+apLab(l.de):null,l.h?"Arrivée à "+l.h:null,l.mo].filter(Boolean).join(" · "):
+    k==="p"?l.presence_confirmee:l.mo;
+   records.push({m:l.m,n:l.n||roster.find(p=>p.matricule==l.m)?.nom||"—",label,reason:reason||(k==="nj"?"Aucune justification":"—"),k});
+  }
+ }
+ const sub=y=>{const pos=section("Absences, congés et retards",rf.length?"Renforts inclus":"",y);
+  rect(L,pos,184,7.7,tint);["Matricule","Nom et prénom","Situation","Précision"].forEach((t,i)=>txt(t,[15,36,99,146][i],pos+5.3,8.7,true,muted));return pos+7.7};
+ ensure(18);y=sub(y);
+ if(!records.length){txt("Aucune absence ni aucun retard signalé.",15,y+5.2,10);y+=8}
+ for(const row of records){
+  const cells=[wrap(row.m,18,9.6),wrap(row.n,60,9.7),wrap(row.label,44,9.3,true),wrap(row.reason,49,9.4)];
+  let left=Math.max(...cells.map(k=>k.length));
+  while(left>0){
+   ensure(8,sub);const len=Math.min(left,Math.max(1,Math.floor((277-y-3.4)/4.25)));
+   const h=Math.max(8,len*4.25+3.4);ensure(h,sub);
+   cells.forEach((cell,j)=>{cell.splice(0,len).forEach((s,i)=>txt(s,[15,36,99,146][j],y+5.2+4.25*i,[9.6,9.7,9.3,9.4][j],j===2,j===2&&row.k==="nj"?red:j===3?muted:ink))});
+   y+=h;rule(L,y,184);left-=len;
+  }
+ }
+ const head=y=>{let yy=section("Agents présents",here.length+" agent"+(here.length>1?"s":""),y);for(const x of [13,108]){rect(x,yy,89,7.5,tint);txt("Matricule",x+2,yy+5,8.6,true,muted);txt("Nom et prénom",x+21,yy+5,8.6,true,muted)}return yy+7.5};
+ y+=8;ensure(26);y=head(y);
+ const mid=Math.ceil(here.length/2),rl=[];
+ for(let j=0;j<mid;j++){
+  const pair=[here[j],here[j+mid]].map(g=>g&&{m:g.matricule,lines:wrap(g.nom+(status.get(String(g.matricule))?.s==="r"?" (retard)":""),66,10.15)});
+  rl.push([pair,Math.max(1,...pair.map(g=>g?.lines.length||1))]);
+ }
+ const step=Math.max(6,Math.min(9.6,(247-y-rl.reduce((n,r)=>n+(r[1]-1)*4.2,0))/Math.max(mid,1)));
+ for(const [pair,num] of rl){
+  const h=step+(num-1)*4.2;ensure(h,head);
+  pair.forEach((g,i)=>{if(!g)return;const x=i===0?13:108,yy=y+step/2+1.2;txt(g.m,x+2,yy,9.8,false,muted);
+   g.lines.forEach((s,j)=>txt(s,x+21,yy+j*4.2,10.15));rule(x,y+h,89)});
+  y+=h;
+ }
+ ensure(25);const sign=Math.max(254,y+8);
+ for(const [x,t] of [[13,"Chef d’équipe"],[108,"Superviseur"]]){txt(t,x,sign,10.4,true);txt("Nom et signature",x+89,sign,8.7,false,muted,"right");rule(x,sign+13.5,89,muted,.3)}
+ footer("Document de revue   ·   Référence officielle : Situation du staff (Jotform)",made);
+ p.setProperties({title:title+" - "+name+" - "+day,author:"EPS Ops"});return p;
+}
+
 async function apPDF(a) {
-  /* variante A validée : bandeau EPS, 5 chiffres clés, absences détaillées, présents sur 3 colonnes, signatures */
-  await h2pLoad(); const by = k => (a.lignes || []).filter(l => l.s == k), L = AG.filter(g => g.equipe == a.equipe && !enc(g)).sort((x, y) => String(x.matricule).localeCompare(String(y.matricule))), st = Object.fromEntries((a.lignes || []).map(l => [l.m, l]));
-  const RF = a.renforts || [], pres = L.filter(g => !st[g.matricule] || ["p","r"].includes(st[g.matricule].s)), att = Math.max((+a.effectif || L.length) - by("c").length - by("mp").length, +a.presents || 0), pct = att ? Math.round((+a.presents || 0) / att * 100) : 0;
-  const jr = new Date(a.jour + "T12:00:00Z").toLocaleDateString("fr-FR", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
-  const det = l => l.s == "j" ? [l.jt, l.jp ? "justifiée par " + l.jp : "", l.pr].filter(Boolean).join(" · ") || l.mo || "" : l.s == "r" ? (l.h ? "arrivé à " + l.h.replace(":", "h") : "") + (l.mo ? " · " + l.mo : "") : l.s == "nj" ? l.mo || "aucune justification" : l.mo || "";
-  const kpi = (lb, v, c, bg) => `<div style="background:${bg || "#F2F6FC"};border-radius:6px;padding:8px 10px"><div style="font-size:9.5px;color:#5B6D8C">${lb}</div><div style="font-size:18px;font-weight:700;color:${c || "#13294F"}">${v}</div></div>`;
-  const td = "padding:3px 6px;border-bottom:1px solid #E3EAF4;vertical-align:top";
-  const grp = (k, c) => by(k).length ? `<tr><td colspan="3" style="padding:7px 0 3px;font-weight:700;color:${c || "#13294F"}">${APSL[k]} (${by(k).length})</td></tr>` + by(k).map(l => `<tr><td style="${td};width:52px">${E(l.m)}</td><td style="${td};width:210px">${E(l.n || (AG.find(g => g.matricule == l.m) || {}).nom || "")}</td><td style="${td};color:#5B6D8C">${E(det(l))}</td></tr>`).join("") : "";
-  const el = document.createElement("div"); el.style.cssText = "position:fixed;left:-10000px;top:0;width:760px;background:#fff;color:#13294F;font:11px/1.4 Arial,sans-serif";
-  el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;background:#2358A8;color:#fff;padding:14px 24px"><div><div style="font-size:18px;font-weight:700">Appel ${apMo(a.moment)} · ${E(apLab(a.equipe))}</div><div style="opacity:.92;margin-top:2px">Shift du ${jr}, 08h00 · fait par ${E(a.fait_nom || "")} à ${hm(a.fait_le)} · ${a.lat != null ? "position relevée" : "sans position"}</div></div><div style="background:#fff;border-radius:8px;padding:5px 9px"><img src="${LG_EPS}" style="height:36px;display:block"></div></div>
-<div style="padding:12px 24px 10px">
-<div style="display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr 1fr;gap:8px">${kpi("Présents / attendus", `${a.presents} / ${att} · ${pct} %`, "#16794A", "#E7F5EE")}${kpi("Abs. non just.", by("nj").length, by("nj").length ? "#B42318" : "", by("nj").length ? "#FDECEC" : "")}${kpi("Abs. just.", by("j").length)}${kpi("Congés · MAP", by("c").length + " · " + by("mp").length)}${kpi("Retards · renforts", by("r").length + " · " + RF.length)}</div>
-<div style="margin:8px 0 0;color:#5B6D8C">Superviseur(s) : ${E((a.superviseurs || []).join(", ")) || "—"} · Chef(s) d’équipe : ${E((a.chefs || []).join(", ")) || "—"}</div>
-<div style="font-size:12.5px;font-weight:700;margin-top:12px;border-bottom:2px solid #2358A8;padding-bottom:3px">Absences, congés et retards</div>
-<table style="width:100%;border-collapse:collapse;font-size:11px">${grp("nj", "#B42318") + grp("j") + grp("mp", "#B42318") + grp("c") + grp("r", "#B26A00") || '<tr><td style="padding:6px 0;color:#5B6D8C">Aucun absent.</td></tr>'}${RF.length ? `<tr><td colspan="3" style="padding:7px 0 3px;font-weight:700">Renforts (${RF.length})</td></tr>` + RF.map(r => `<tr><td style="${td}">${E(r.m)}</td><td style="${td}">${E(r.n || "")}</td><td style="${td};color:#5B6D8C">${r.de ? "vient de " + E(apLab(r.de)) : ""}${r.h ? " · arrivé à " + E(r.h.replace(":", "h")) : ""}</td></tr>`).join("") : ""}</table>
-<div style="font-size:12.5px;font-weight:700;margin-top:14px;border-bottom:2px solid #2358A8;padding-bottom:3px">Présents (${pres.length})</div>
-<div style="columns:3;column-gap:18px;margin-top:6px;font-size:10.5px">${pres.map(g => `<div style="break-inside:avoid;padding:1.5px 0"><span style="color:#5B6D8C;display:inline-block;width:36px">${E(g.matricule)}</span>${E(g.nom)}${st[g.matricule]?.s === "r" ? ' <b style="color:#B26A00">(retard)</b>' : ""}</div>`).join("") || '<div style="color:#5B6D8C">Aucun.</div>'}</div>
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:30px"><div style="border-top:1px solid #13294F;padding-top:4px">Chef d’équipe — nom et signature</div><div style="border-top:1px solid #13294F;padding-top:4px">Superviseur — nom et signature</div></div>
-<div style="margin-top:22px;border-top:1px solid #CBDAF0;padding-top:6px;display:flex;justify-content:space-between;font-size:9px;color:#5B6D8C"><span>Document de revue — la situation officielle reste la Situation du staff (Jotform)</span><span>Édité le ${new Date().toLocaleDateString("fr-FR")} à ${hm(new Date())} · EPS OPS</span></div></div>`;
+  const roster=AG.filter(g=>g.equipe==a.equipe&&!enc(g)).sort((x,y)=>String(x.matricule).localeCompare(String(y.matricule)));
+  const pdf=await apPdfRendu(a,roster,LG_EPS);
   const nom = `Appel_${a.moment == "soir" ? "17h" : "08h"}_${apLab(a.equipe).replace(/\s+/g, "_")}_${a.jour}.pdf`;
-  await pdfLivrer(await h2pBlob(el), nom);
+  await pdfLivrer(pdf.output("blob"),nom);
 }
 /* --- export Excel des appels sur une période : cumul par agent + détail --- */
 async function apXLS(d1, d2) {
@@ -8188,7 +8268,7 @@ ${t.on === null ? "" : `<div style="margin-top:8px;background:#ffffff1f;border-r
 <div style="margin-top:8px;font-size:13px">${e == "Chauffeurs" && !ch.length ? "" : `<span style="color:#dbe6ff">Chef(s) d’équipe :</span> <b>${ch.length ? E(ch.join(", ")) : "à assigner"}</b>`}${sup.length ? `<br><span style="color:#dbe6ff">Superviseur(s) :</span> <b>${E(sup.join(", "))}</b>` : ""}</div>
 <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px">${eqTuile("Effectif total", A.length, "tous", pv ? (A.length < pv ? `prévu ${pv} · ${pv - A.length} à recruter` : `prévu ${pv}`) : "")}${eqTuile("Avec badge", nb, "badge")}${eqTuile("Sans badge", A.length - nb, "sans")}</div>
 ${t.jour ? `<div style="margin-top:8px;font-size:12.5px;color:#dbe6ff;border-top:1px solid #ffffff33;padding-top:6px">${eqLigne(e, t, pr).replace("<b>", '<b style="color:#fff">')}</div>` : ""}</div>
-${eqOnglets(e)}${EQV == "abs" ? await absRang(A) : eqChips(A, ab, t.on) + eqAgents(A.filter(a => eqFiltre(a, ab)), t.on)}`; }
+${await CAB.history(e)}${eqOnglets(e)}${EQV == "abs" ? await absRang(A) : eqChips(A, ab, t.on) + eqAgents(A.filter(a => eqFiltre(a, ab)), t.on)}`; }
 /* tout un service : effectif actuel / prévu / à recruter, badges, équipes, agents, absentéisme */
 async function eqService(k) { const [nom, f] = SVC[k], TE = [...new Set(AG.map(a => a.equipe).filter(Boolean))].filter(f).sort(), A = AG.filter(a => f(a.equipe || "")).sort((x, y) => x.nom.localeCompare(y.nom));
   const prevu = TE.reduce((n, e) => n + (eqPv(e) || 0), 0), manq = TE.reduce((n, e) => n + Math.max(0, (eqPv(e) || 0) - AG.filter(a => a.equipe == e).length), 0), nb = A.filter(eqBadge).length;
@@ -8755,9 +8835,495 @@ document.addEventListener("click", async e => {
   $("#md").classList.add("on"); $("#no").onclick = () => $("#md").classList.remove("on");
 });
 new MutationObserver(insBtn).observe(document.body, { childList: true, subtree: true });
+const CAB=(()=>{
+const brand={eps:LG_EPS,afro:LG_AFRO,mai:"data:image/png;base64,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"};
+const areaNames=["Cabine","Galleys","Toilettes"];
+const serviceList=["Pré-Vol / Post Vol","Transit","Deep Cleaning"];
+const labels=[
+ ["Vidage des poubelles et retrait des détritus dans les racks","Propreté extérieure des racks","Propreté des sièges (structure, assise, dossier, pochette arrière, accoudoirs)","Propreté des tablettes","Propreté de la moquette et du plancher","Remise en place des ceintures et dossiers"],
+ ["Nettoyage des éviers","Nettoyage des plans de travail","Nettoyage des fours","Retrait des sacs poubelles et nettoyage des contenants"],
+ ["Nettoyage des lavabos","Vidage et lavage des réceptacles à serviettes","Nettoyage des sièges, cuvettes et alentours","Essuyage des miroirs","Nettoyage des tables à langer"]
+];
+const dateFR=s=>s.split("-").reverse().join("/");
+const minutes=h=>{let [hh,mm]=h.split(":").map(Number);return hh*60+mm};
+function duration(d){
+ if(!d.end||!d.start)return "—";
+ return ((minutes(d.end)-minutes(d.start)+1440)%1440)+" min";
+}
+
+const styles="*{box-sizing:border-box}:host{font-family:system-ui,sans-serif;background:#e3ebf8;color:#13294f;--text:#13294f;--ink:#173960;--blue:#205cba;--soft:#e8f1ff;--line:#d4dfef;--muted:#526984;--green:#066746;font-size:15px;font-variant-numeric:tabular-nums;line-height:1.4}:host{margin:0}button,select,input,textarea,a{font:inherit;color:inherit}button,a,select{cursor:pointer}button{appearance:none;border:none;background:none;padding:0}button:hover,a:hover{filter:brightness(.94)}:focus-visible{outline:3px solid #73a9ff;outline-offset:2px}button:disabled{opacity:.5;cursor:default}svg{vertical-align:middle;width:19px;height:19px;flex-shrink:0}h1,h2,h3,p{margin:0}h1{font-size:23px;line-height:1.2;letter-spacing:-.65px}h2{font-size:17px;letter-spacing:-.36px}h3{font-size:14px}small,.sub{color:var(--muted);font-size:12.5px;line-height:1.45}em{font-style:normal}a{color:var(--blue);font-weight:700;text-decoration:none}\n#shell{max-width:535px;margin:auto;background:#f3f7fd;min-height:100dvh;box-shadow:0 3px 22px #20437517;display:flex;flex-direction:column}\n#shell>header{background:#174b99;color:white;display:flex;align-items:center;justify-content:space-between;padding:12px 17px 13px;min-height:54px}header .word{font-size:18px;font-weight:800;letter-spacing:-.4px;display:flex;align-items:center;gap:6px}.word svg{width:25px;height:25px}header button{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:650}header small{color:#e9f1ff}header small:before{content:\"\";display:inline-block;width:6px;height:6px;background:#f6cd6b;border-radius:50%;vertical-align:middle;margin-right:6px}\n.switch{display:flex;align-items:center;gap:8px;padding:9px 16px;background:#fff;border-bottom:1px solid var(--line)}.switch strong{font-size:12px;color:#506685;margin-right:auto}.switch button{font-size:12px;line-height:1.2;font-weight:700;color:#3e5576;border-radius:8px;padding:8px 11px;background:#f1f5fa}.switch .chosen{background:#e3eeff;color:#144eac;box-shadow:inset 0 0 0 1px #a2c1f4}\nmain{padding:17px 16px 12px;flex:1}main>h1{margin:0 0 13px}.top{display:flex;align-items:center;justify-content:space-between;gap:9px}.top>div{min-width:0}.flight{background:#fff;border:1px solid var(--line);border-radius:15px;box-shadow:0 3px 8px #142e5407;overflow:hidden;margin-bottom:14px}.flight .top{padding:13px 15px}.num{display:flex;align-items:center;gap:7px;font-size:21px;line-height:1.18;letter-spacing:-.55px;font-weight:800;color:#122d56}.num svg{color:#2262bd;width:23px;height:23px}.orgimg{max-width:117px;max-height:39px;object-fit:contain}.orgimg.afro{margin-right:5px}.flight small{display:block;margin-top:5px}.flight .bottom{background:#eaf2ff;color:#164b94;display:flex;align-items:center;justify-content:space-between;font-size:12.5px;gap:5px;padding:9px 14px}.bottom span{display:flex;align-items:center;gap:6px}.bottom svg{width:16px;height:16px}\n.stage{display:flex;gap:0;margin:14px 1px}.stage button{flex:auto;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;font-weight:700;color:#58708e}.stage button:first-child{justify-content:start}.stage button:last-child{justify-content:end}.stage button:disabled{opacity:1}.stage i{height:1px;align-self:center;background:#c2d1e7;min-width:10px;flex:1}.stage b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;color:#435f83;background:#e0e9f6;font-size:12px}.stage b svg{width:14px}.stage .on{color:#164f9f}.stage .on b{background:#205cba;color:white}.stage .done b{background:#d8eee7;color:var(--green)}\n.sheet{border:1px solid var(--line);border-radius:15px;box-shadow:0 3px 8px #142e5407;background:white;margin-top:12px;overflow:hidden}.pad{padding:15px}.sheet h2,.band h2{display:flex;align-items:center;gap:7px}.sheet h2 svg{color:#205cba}.sheet p,.note{font-size:13px;color:#485f7e;line-height:1.5}.form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:13px 12px}.form .span{grid-column:1/-1}.form label,.field{display:block;font-weight:650;font-size:12.8px;min-width:0}.form label>span{font-weight:400;color:var(--muted)}input,select,textarea{display:block;min-height:43px;min-width:0;width:100%;margin:5px 0 0;border:1px solid #bfcee2;border-radius:9px;padding:9px 10px;font-size:16px;background:#fff;line-height:1.35;font-weight:500;max-width:100%}input[type=time]{text-align:left;height:43px}textarea{resize:vertical}input:focus,textarea:focus,select:focus{background:#f9fbff;border-color:#205cba;outline:2px solid #d6e6ff}input::-webkit-datetime-edit{padding:0}.duration{display:flex;align-items:center;gap:6px;font-weight:650;background:#e8f4ef;color:#096348;border-radius:8px;padding:9px 12px;font-size:12.5px}.duration svg{width:16px}.duration span{margin-left:auto;font-size:14px}.auto{display:flex;align-items:center;gap:5px;font-size:12px;color:#486380}.auto svg{width:16px}\nfooter{position:sticky;bottom:0;background:white;border-top:1px solid var(--line);padding:11px 16px calc(12px + env(safe-area-inset-bottom));z-index:5;box-shadow:0 -5px 15px #19375c06}footer:empty{display:none}.buttons{display:flex;gap:9px}.btn{padding:12px 13px;display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid #c2d2ea;color:#174b99;font-weight:700;font-size:14px;background:#fff;border-radius:10px;min-height:46px;line-height:1.3;text-align:center}button.btn:active{background:#eff4ff}.btn svg{width:17px}.btn.full{width:100%}.btn.go{flex:1;background:#215ebd;color:#fff;border-color:#215ebd}.btn.back{min-width:46px;padding:10px}.link{font-weight:700;color:#1e59ad;font-size:13px;display:flex;align-items:center;gap:6px;min-height:35px}.link svg{width:16px}.muted{color:var(--muted);font-weight:500}.block{margin-top:14px}.center{justify-content:center;text-align:center}.subtitle{font-size:13px;color:#4b607b;margin:5px 0 9px}.spread{display:flex;align-items:center;justify-content:space-between;gap:9px}.spread+.progress{margin-top:9px;height:5px;border-radius:99px;overflow:hidden;background:#dfebf9}.progress i{background:#167c60;height:100%;display:block;transition:width .22s ease-out}.zone{display:flex;gap:8px;align-items:center;padding:14px;width:100%;font-weight:700;text-align:left}.zone span{margin-left:auto;font-size:13px;color:var(--muted)}.zone svg:first-child{color:#1f60bb}.zone .ok,.ok{color:var(--green)}.zone .ok svg{width:16px;color:#086546}.acc:not(:first-child){border-top:1px solid var(--line)}\n.check{display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:6px;align-items:center;padding:10px 12px;border-top:1px solid #e5ebf4;font-size:13.2px;line-height:1.35}.answers{display:grid;grid-template-columns:1fr 1fr;gap:4px}.answers button{border-radius:8px;min-height:39px;border:1px solid #c3d2e6;font-weight:700;color:#4d6482;font-size:12.5px}.answers .y{background:#dff3eb;border-color:#80c7ac;color:#00633e}.answers .n{background:#fbe6e4;border-color:#eaaca6;color:#a32a24}.err{color:#a03021;font-weight:650}.reviewRow{display:flex;align-items:baseline;justify-content:space-between;gap:14px;font-size:13.3px;padding:9px 0;border-top:1px solid #e6ebf4}.reviewRow span{color:#506484}.reviewRow b{text-align:right;overflow-wrap:anywhere}.reviewRow:first-child{border:0}.reviewRow:last-child{padding-bottom:0}.reviewRow svg{width:15px;height:15px}.noteBox{background:#eef4fe;color:#264e80;line-height:1.45;padding:11px 13px;border-radius:11px;font-size:12.5px;margin-top:13px}.noteBox strong{display:block;margin-bottom:4px}.noteBox.warn{background:#fff3dc;color:#76450e}.flag{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;background:#e4f5ed;color:#026343;font-size:12.5px;font-weight:700;border-radius:7px;white-space:nowrap}.flag.wait{color:#794305;background:#fff0d4}.flag svg{width:15px;height:15px}.result{display:flex;gap:11px;align-items:center;padding:16px}.result+.result{border-top:1px solid var(--line)}.result>div{flex:1}.result b{display:block;font-size:14px}.result small{display:block;margin-top:3px}.result>svg{color:#164f9f;width:22px;height:22px}.result .btn{margin-top:13px}.doneBanner{padding:12px 2px 14px;display:flex;align-items:center;gap:12px}.doneBanner>svg{width:42px;height:42px;stroke:#08724e;background:#daf3e9;padding:10px;border-radius:50%}.doneBanner p{font-size:13px;color:var(--muted);margin:4px 0 0}\n.demoNav{margin:15px 0 1px;font-size:12px;text-align:center;color:#4a627e}.demoNav button{text-decoration:underline;text-underline-offset:3px;margin:4px 6px;min-height:27px}\n#box{border:none;border-radius:19px;padding:21px;width:calc(100% - 32px);max-width:424px;box-shadow:0 16px 60px #10294e40;color:var(--text)}#box::backdrop{background:#0c254b85}#box h2{font-size:20px}#box p{font-size:14px;line-height:1.55;color:var(--muted);margin:10px 0 15px}#box .buttons{margin-top:19px}#box .big{display:grid;place-items:center;width:46px;height:46px;background:#e7f1ff;border-radius:50%;color:#205cba;margin-bottom:12px}.big svg{width:24px;height:24px}#snack{background:#113461;color:white;position:fixed;bottom:90px;z-index:20;padding:11px 15px;border-radius:10px;left:50%;transform:translateX(-50%);font-size:13px;max-width:88vw;width:max-content;box-shadow:0 5px 12px #10294e1a}#snack:empty{display:none}\n.jf{background:#f6f8ff;border:1px solid #dfe5f6;border-radius:10px;overflow:hidden;color:#1c3272;margin-top:12px}.jf h2{background:#2b448b;color:white;padding:15px;font-size:17px}.jf h3{padding:9px 12px;background:#304b98;color:white;font-size:14px}.jf .reviewRow span{color:#25437d}.jf .reviewRow{border-color:#dce5f5}.jf .signature{font-size:13px;font-weight:700;padding:12px 0 0}.signature div{border:1px solid #bbcbed;border-radius:6px;margin-top:6px;background:#fff;color:#647591;font-size:12px;height:56px;display:flex;justify-content:center;align-items:center}.pdfsheet{width:100%;border:0;background:#eef4fc;height:61vh}.pdfsheet[hidden]{display:none}\n@media(min-width:660px){#shell{margin:18px auto;min-height:calc(100dvh - 36px);border-radius:18px}#shell>header{border-radius:18px 18px 0 0}main{padding:21px 22px}.check{font-size:14px}.switch{padding:10px 20px}.sheet.pad{padding:17px}footer{border-radius:0 0 18px 18px}}\n@media(max-width:370px){main{padding:14px 11px}.pad{padding:12px}.switch{padding:8px 11px}.switch button{font-size:11px;padding:8px}.stage button{font-size:11px}.stage b{width:19px;height:19px}.stage i{min-width:4px}.btn{font-size:13px;padding:10px}.check{font-size:12.5px;padding:9px}.num{font-size:20px}.orgimg{max-width:93px}.result{gap:6px;padding:13px}.result>svg{display:none}footer{padding:10px 11px}.form label{font-size:12px}.form{gap:11px 9px}}\n@media(prefers-reduced-motion:reduce){*{transition:none!important}}\n.jf .reviewRow b:is(.err,.ok){flex-shrink:0;min-width:35px;white-space:nowrap}.reviewRow span{min-width:0}.reviewRow b{min-width:0}button:focus-visible{outline:3px solid #DE9000;outline-offset:2px} \n\n:host{display:block;background:#f3f7fd;text-align:left}[hidden]{display:none!important}\n#shell{margin:auto;min-height:100dvh;max-width:560px;border-radius:0}\n#shell header{border-radius:0}#bar{position:sticky;top:0;z-index:4}\n#bar .btn{padding:6px 12px;border-color:#ffffff70;color:white;background:#235bb5}\n.sr{position:absolute;clip:rect(0,0,0,0);height:1px;width:1px;overflow:hidden}\n.over{background:#fff0dc;color:#903d0c}.lead{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line);font-size:13px}\ninput[type=checkbox]{width:18px;height:18px;accent-color:var(--blue);vertical-align:middle}\n#timer .duration{flex-wrap:wrap}.lead small{margin-left:auto}\n#cat{margin:5px 0}summary{font-weight:650;font-size:14px;cursor:pointer}\n#shell input[type=time],#shell input[type=date]{min-width:0;max-width:100%;width:100%;height:44px}\n.flight .num,.flight small,.reviewRow b{overflow-wrap:anywhere}.flight .top>div{min-width:0}\n#box:has(.pdfsheet){max-width:800px}#box{max-height:94dvh;overflow:auto}\n.btn{cursor:pointer}.zone{scroll-margin-top:70px}footer:empty{display:none}\n\n.bulkbar{display:flex;align-items:center;gap:7px;padding:7px 10px 7px 12px}\n.bulkbar .zone{height:46px;flex:1;gap:7px;padding:0;min-width:0;width:auto}\n.bulkbar .zone b{font-size:14.5px;letter-spacing:-.17px}\n.bulkbar .zone span{margin:0;font-size:12.5px;white-space:nowrap;font-weight:650}\n.bulkbar .zone svg:last-child{width:15px}\n.bulkbar .zone[aria-expanded=true]{color:#174e9e}\n.bulkbar .zone span.ok{color:#066746}\n.bulkbar .zone span.err{color:#ac3227}\n.bulk{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;font-size:12.5px;font-weight:700;letter-spacing:-.12px;border:1px solid #bcd3f6;border-radius:10px;color:#164e9d;background:#ecf4ff;white-space:nowrap;padding:0 10px}\n.bulk svg{width:17px;height:17px}\n.bulk.undo{color:#3b546e;border-color:#cfdbeb;background:white}\n.bulk:active{background:#dbeaff}.bulk.filled{background:#ebf7f2;border-color:#b5dfcd;color:#176344;opacity:1}\n.bulkNote{padding:0 13px 11px;font-size:12.5px;line-height:1.4;color:#92400e}\n.acc{scroll-margin:72px 0 80px}\n@media(max-width:390px){.bulkbar{padding:6px 8px;gap:4px}.bulkbar .zone{gap:4px}.bulk{padding:0 7px;gap:4px;font-size:12px}.bulkbar .zone b{font-size:14px}}\n@media(max-width:360px){.bulkbar .zone svg:first-child,.bulk svg{display:none}.bulkbar .zone{gap:5px}.bulkbar .zone b{font-size:13px}.bulkbar .zone span{font-size:11.5px}}\n@media(max-width:305px){.bulkbar{flex-wrap:wrap}.bulkbar .zone{flex-basis:100%}.bulkbar .bulk{width:100%}}\n";
+
+const models={mai:{org:"MAI",uuid:"262745760918569"},afro:{org:"Afroport",uuid:"262742594813060"}};
+const writable=()=>["direction","responsable_ops","coordinateur_ops","superviseur_principal","superviseur_nettoyage","chef_nettoyage","responsable_technique"].includes(ME.role);
+const table="cabine_rapports",rowInfo="vol_id,numero,jour,equipe,statut,maj_le,valide_le,duree,limite,depassement,chefs";
+const norm=x=>String(x||"").replace(/\s+/g,"").toUpperCase();
+const keyOf=num=>/^L6/.test(norm(num))?"mai":"afro", checks=()=>labels;
+const typeCode=t=>norm(t).replace(/[^A-Z0-9]/g,"");
+function standard(t){
+ const code=typeCode(t);
+ if(/^(AIRBUS|BOEING)?(A3(3|4|5|8)|B7(4|6|7|8)|7(4|6|7|8)7|A30[06]|A310|IL96|MD11)/.test(code))return 30;
+ if(/^(AIRBUS|BOEING)?(B73|B3[789]|B39|737|B75|757|B71|A3(18|19|2)|A2[012]|A19N|A20N|A21N|BCS|E[1279]|EMB|ERJ|ATR|AT[47]|CRJ|DH8|B190|B350|BR23|GLF|FA8X|C680|CL60|EC55|GLEX|F900|S92|GL5T|C208)/.test(code))return 15;
+ return 0;
+}
+const limit=d=>d.limit||standard(d.type)||Number(d.category)||0;
+const delta=d=>limit(d)&&d.start&&d.end?Math.max(0,parseInt(duration(d))-limit(d)):0;
+function performanceNote(d){
+ const n=delta(d);
+ return n?`Dépassement de ${n} min pour le nettoyage cabine (${duration(d)} pour ${limit(d)} min prévues).`:"";
+}
+const most=t=>String(t||"").trim();
+const aircraftCodes="B38M B737 B738 B735 B739 B190 E75L AT75 E295 A359 A332 A320 B350 BR23 A333 GLF4 E190 FA8X C680 A20N CL60 EC55 GLEX F900 S92 GL5T C208 A350 A380 A388 A35K B777 B787 B77W B788 B789".split(" ");
+function jfType(t){
+ const n=typeCode(t).replace(/^AIRBUS/,"").replace(/^BOEING(\d)/,"B$1");
+ return aircraftCodes.includes(n)?n:/^(B73|B3[789]|737)/.test(n)?"Boeing 737 (700, 800, Max..)":/^(AT[47]|ATR)/.test(n)?"ATRs":/^(E[1279]|EMB|ERJ)/.test(n)?"Embraer E45, E75…":/^A33/.test(n)?"Airbus A330":/^A(31|32|2[01]N)/.test(n)?"Airbus A320":"Autre";
+}
+function formURL(d){
+ const key=keyOf(d.num),u=new URL("https://form.jotform.com/"+models[key].uuid);
+ const put=(k,v)=>{if(v!==""&&v!=null)u.searchParams.set(k,v)};
+ const [y,m,day]=d.jour.split("-");
+ put("q4_radio2",d.service);
+ for(const [k,v] of Object.entries({day,month:m,year:y}))put("q5_datetime3["+k+"]",v);
+ const mai=key==="mai",co=mai?"MAI":ccCie({numero:d.num,compagnie:d.company}),ty=mai?d.type:jfType(d.type);
+ put("compagnie",co);put("q6_textbox4",norm(d.num));put(mai?"q7_textbox5":"typeDappareil",ty);put("immatriculation",d.immat);
+ for(const [i,t] of [d.block,d.start,d.end].entries()){
+  if(!t)continue;
+  const k="q"+(8+i)+"_time"+(6+i);
+  put(k+"[timeInput]",t);put(k+"[hourSelect]",t.slice(0,2));put(k+"[minuteSelect]",t.slice(-2));
+ }
+ put("q12_textarea10",[d.obs,performanceNote(d),co==="Autre / Vol Special"?"Compagnie "+d.company:"",!mai&&typeCode(ty)!==typeCode(d.type)?"Appareil "+d.type:""].filter(Boolean).join("\n"));
+ d.answers.forEach((rows,i)=>rows.forEach((v,r)=>{
+  if(v)put(["q15_matrix13","q25_matrix23","q31_matrix29"][i]+`[${r}][${v==="OUI"?0:1}]`,v)
+ }));
+ put("q37_fullname35[first]",d.agent);put("q37_fullname35[last]",d.badge);
+ return u.href.replace(/\+/g,"%20");
+}
+function make(v,ldm={},pair=null){
+ const num=norm(v.numero),isMai=keyOf(num)==="mai";
+ const me=AG.find(x=>x.matricule===ME.matricule),byStaff=/^chef_|^superviseur/.test(ME.role);
+ const same=pair&&(!v.immat||!pair.immat||norm(pair.immat)===norm(v.immat))?pair:{};
+ const sched=new Date(v.heure_reelle||v.heure_prevue),company=vCie(v);
+ return {num,company:isMai?"Mauritania Airlines":company==="—"?"":company,jour:ymd(sched),org:models[keyOf(num)].org,
+   type:most(v.type_appareil||same.type_appareil),immat:most(v.immat||ldm.immat||same.immat),sens:v.sens,route:v.provenance_destination||"",
+   other:same.numero||"",scheduled:v.heure_prevue,block:"",start:"",end:"",service:"",obs:"",category:"",overnight:false,
+   team:"Équipe "+garde(shiftStart(sched)),leads:byStaff&&me&&/^chef/i.test(me.fonction)&&/^Équipe /.test(me.equipe)?[me.matricule]:[],
+   agent:byStaff?ME.nom||"":"",badge:byStaff?me?.badge||"":"",answers:labels.map(g=>g.map(()=>"")),ref:"Brouillon",heure:"",schema:1};
+}
+async function receipt(d,vid){
+ const r=await sb.from("rapports_staff").select("submission_id,vol_id,jour_vol,numero_vol,numeros_vol,form_id,envoye_le,recu_le")
+ .eq("categorie","cabin").eq("form_id",models[keyOf(d.num)].uuid).or(`vol_id.eq.${vid},jour_vol.eq.${d.jour}`).order("recu_le",{ascending:false}).limit(100);
+ if(r.error)return {unknown:true};
+ return (r.data||[]).find(x=>x.vol_id===vid||(!x.vol_id&&x.jour_vol===d.jour&&[x.numero_vol,...(x.numeros_vol||[])].some(t=>nvol(t)===nvol(d.num))))||null;
+}
+const stamp=x=>x?new Date(x).toISOString().slice(11,16):"";
+async function load(vid){
+ const [rec,flight,lds]=await Promise.all([sb.from(table).select("*").eq("vol_id",vid).maybeSingle(),sb.from("vols").select("*").eq("id",vid).maybeSingle(),sb.from("messages_vol").select("parse").eq("type","LDM").eq("vol_id",vid).order("recu_le",{ascending:false}).limit(5)]);
+ if(rec.error)throw rec.error;
+ const r=rec.data,v=flight.data;
+ if(!v&&!r)throw Error("Le vol n’est plus disponible.");
+ let diff="";
+ let d=r?.donnees&&{...r.donnees,limit:r.statut==="fait"?r.limite:null};
+ if(!d||r.statut!=="fait"){
+  if(!writable())throw Error("La saisie est réservée au nettoyage et à l’encadrement habilité.");
+  if(!AG.length)await loadAG();
+  if(v){
+   let other=null;
+   if(v.rotation){
+    const {data}=await sb.from("vols").select("*").eq("rotation",v.rotation).neq("sens",v.sens).neq("statut","annule").gte("heure_prevue",new Date(Date.parse(v.heure_prevue)-6*36e5).toISOString()).lte("heure_prevue",new Date(Date.parse(v.heure_prevue)+6*36e5).toISOString());
+    if(data?.length===1&&vCie(data[0])===vCie(v))other=data[0];
+   }
+   const reported=(lds.data||[]).find(l=>l.parse?.immat)?.parse?.immat;
+   if(v.immat&&reported&&typeCode(v.immat)!==typeCode(reported))diff="Le LDM indique "+reported+". Vérifiez l’immatriculation avant validation.";
+   const a=make(v,(lds.data||[]).find(l=>l.parse?.immat)?.parse,other);
+   if(!d)d=a;
+   else{
+    if(d.num!==a.num)throw Error("Le numéro de vol a changé depuis le brouillon. Vérifiez le programme.");
+    for(const k of ["type","immat","company","route","other"])if(!d[k])d[k]=a[k];
+   }
+  }
+ }
+ d.org=models[keyOf(d.num)].org;
+ const proof=await receipt(d,vid);
+ return {vid,d,diff,proof,real:v?.sens==="A"&&v?.heure_reelle?stamp(v.heure_reelle):"",version:r?.version,done:r?.statut==="fait",step:0};
+}
+async function persist(s,final){
+ const d=s.d;
+ const row={vol_id:s.vid,statut:final?"fait":"brouillon",donnees:{...d,limit:null}};
+ const q=s.version?sb.from(table).update(row).eq("vol_id",s.vid).eq("version",s.version).eq("statut","brouillon"):sb.from(table).insert(row);
+ const {data,error}=await q.select("*").maybeSingle();
+ if(error?.code==="23505"||(!error&&!data))throw Error("Cette fiche a été enregistrée ailleurs. Fermez et rouvrez le rapport pour lire la dernière version.");
+ if(error)throw error;
+ s.d={...data.donnees,limit:final?data.limite:null};s.done=final;s.version=data.version;
+}
+
+
+async function reconcile(vs,byId,rp){
+ if(!vs.length)return;
+ const day=v=>byId[v.id]?.jour||ymd(v.heure_reelle||v.heure_prevue);
+ const {data}=await sb.from("rapports_staff").select("submission_id,vol_id,jour_vol,numero_vol,numeros_vol,form_id,recu_le,envoye_le,pdf_url").eq("categorie","cabin").in("jour_vol",[...new Set(vs.map(day))]).order("recu_le",{ascending:false});
+ for(const v of vs){
+  const k=v.id+"|cabin",fid=models[keyOf(v.numero)].uuid;
+  if(rp[k]&&(rp[k].form_id!==fid||rp[k].vol_id!==v.id))delete rp[k];
+  if(rp[k])continue;
+  const match=(data||[]).find(r=>r.form_id===fid&&(r.vol_id===v.id||(!r.vol_id&&r.jour_vol===day(v)&&[r.numero_vol,...(r.numeros_vol||[])].some(n=>nvol(n)===nvol(v.numero)))));
+  if(match)rp[k]=match;
+ }
+}
+
+function toolbox(p){
+ const ink="#122C50",blue="#1955A3",muted="#445D79",line="#CEDBE9",tint="#EEF4FC",green="#086647",red="#AC3127";
+ const W=210,L=13,R=197;
+ function font(size,bold){p.setFont("helvetica",bold?"bold":"normal");p.setFontSize(size)}
+ const clean=s=>String(s??"").replace(/\u202f|\u00a0/g," ").replace(/[\u2010-\u2012]/g,"-").replace(/→/g,">");
+ function txt(s,x,y,size=10,b=false,c=ink,align="left",width=0){
+   const t=clean(s);font(size,b);
+   if(width>0&&p.getTextWidth(t)>width)font(size*width/p.getTextWidth(t)*.98,b);
+   p.setTextColor(c);p.text(t,x,y,{align});
+ }
+ function wrap(s,w,size=10,b=false){font(size,b);return p.splitTextToSize(clean(s),w-.7)}
+ function rect(x,y,w,h,c,round=0){p.setFillColor(c);if(round)p.roundedRect(x,y,w,h,round,round,"F");else p.rect(x,y,w,h,"F")}
+ function rule(x,y,w,c=line,weight=.24){p.setLineWidth(weight);p.setDrawColor(c);p.line(x,y,x+w,y)}
+ function vertical(x,y,h){p.setLineWidth(.25);p.setDrawColor(line);p.line(x,y,x,y+h)}
+ function footer(title,sub){
+  const count=p.getNumberOfPages();
+  for(let i=1;i<=count;i++){p.setPage(i);rule(L,281,R-L);txt(title,L,286,8.25,false,muted,"left",111);txt(sub,170,286,8.25,false,muted,"right",45);txt(i+" / "+count,R,286,8.25,true,blue,"right");}
+ }
+ function section(title,suffix,y){
+  txt(title,L,y,12.2,true);if(suffix)txt(suffix,R,y,9,true,blue,"right");
+  rule(L,y+2.1,R-L,blue,.46);return y+3;
+ }
+ return {ink,blue,muted,line,tint,green,red,W,L,R,txt,wrap,rect,rule,vertical,footer,section};
+}
+async function cabinPDF(d,final=true){
+ const p=await pdfDocumentA4(),{ink,blue,muted,line,tint,green,red,L,R,txt,wrap,rect,rule,vertical,footer,section}=toolbox(p);
+ const mai=d.org==="MAI",zones=checks(d),items=d.answers.flat(),n=items.filter(Boolean).length;
+ const ref=d.ref,stamp=final?"Fait · "+d.heure.replace(":"," h "):"Brouillon";
+ p.setProperties({title:"Nettoyage cabine - "+d.num+" - "+d.org,author:"EPS Ops"});
+ p.addImage(brand.eps,"PNG",10,9,37.2,14.6);
+ if(mai)p.addImage(brand.mai,"PNG",153,11,44,11.05);else p.addImage(brand.afro,"PNG",175,8,21.2,16);
+ txt("Nettoyage cabine",105,16.2,17,true,ink,"center");txt("Cabin Cleaning   /   "+d.org,105,22,10,false,muted,"center");
+ rect(L,28,184,16,ink,1.5);
+ txt(d.num,17,38.8,17,true,"#FFFFFF","left",32);txt(dateFR(d.jour)+"    /    "+d.service,52,38.2,10.6,true,"#FFFFFF","left",86);
+ txt(ref,R-4,34.9,9.6,true,"#FFFFFF","right",51);txt(stamp,R-4,40,9,false,"#DCEAFF","right");
+ const field=(label,v,x,y,w)=>{txt(label,x,y,8.6,false,muted);txt(v||"—",x,y+6,11,true,ink,"left",w-3)};
+ field("Compagnie",mai?"Mauritania Airlines":d.company,13,51,73);field("Type d’appareil",d.type,87,51,64);field("Immatriculation",d.immat,152,51,45);
+ rule(L,60,184);
+ const times=[["Arrivée réelle",d.block],["Début des travaux",d.start],["Fin des travaux",d.end],["Durée",duration(d)]];
+ times.push(["Délai maximal",limit(d)+" min"]);
+ times.forEach(([l,v],i)=>field(l,v,13+i*184/times.length,66,184/times.length));
+ rule(L,75,184);
+ const obs=wrap(([performanceNote(d),d.obs].filter(Boolean).join(" ")||"—").replace(/\s+/g," "),150,9.9);
+ txt("Observations",13,81,9.8,true);
+ obs.forEach((line,i)=>txt(line,45,81+i*4.6,9.9));
+ let y=81+4.6*(obs.length-1)+9;
+ const col=(name,group,x,top,w)=>{
+   const rows=zones[group],data=d.answers[group],count=data.filter(Boolean).length;
+   rect(x,top,w,9,blue,1);txt(name,x+2.8,top+6.1,10.5,true,"#FFFFFF");txt(count+" / "+rows.length+" contrôles",x+w-2.8,top+6,8.6,true,"#FFFFFF","right");
+   let Y=top+9;
+   rows.forEach((l,i)=>{
+     const t=wrap(l,w-23,9.6),h=(8.6)+4.1*(t.length-1),v=data[i];
+     if(i%2===0)rect(x,Y,w,h,"#F1F6FC");
+     t.forEach((s,k)=>txt(s,x+2.8,Y+(5.45)+k*4.1,9.6));
+     vertical(x+w-17,Y,h);
+     txt(v||"—",x+w-8.5,Y+h/2+1.2,9.3,true,v==="NON"?red:v?green:muted,"center");rule(x,Y+h,w);Y+=h;
+   });return Y;
+ };
+ 
+ y=col("Cabine",0,13,y,184)+5;
+ const g=1,t=2;
+ y=Math.max(col(areaNames[g],g,13,y,89.5),col(areaNames[t],t,107.5,y,89.5))+10;
+ if(y>242){p.addPage();txt(d.num+"   /   "+d.org,L,17,14,true);txt(ref,R,17,10,false,muted,"right");y=31}
+ y=Math.max(229,y);
+ const neg=items.filter(v=>v==="NON").length;
+ y=section("Validation EPS Ops",n+" / "+items.length+" contrôles renseignés"+(neg?"    ·    Non ("+neg+")":""),y);
+ txt("Chef d’équipe / Superviseur",L,y+6,9.6,false,muted);
+ txt((d.agent+" · Badge "+d.badge).trim()||"—",R,y+6,10.5,true,ink,"right",115);
+ txt(teamName(d.team)+"   ·   "+(mai?"Deux":"Trois")+" signatures sur le bon Jotform",L,y+13,9.3,false,muted);
+ for(const [i,s] of ["Responsable EPS","Chef d’escale","Chef avion"].slice(0,mai?2:3).entries()){
+  const x=L+i*(mai?94:62.65);rect(x,y+17,mai?90:58.7,12.8,tint,1.2);txt(s,x+2.8,y+22.5,9.5,true);txt("Signature sur Jotform",x+2.8,y+27.1,8.5,false,muted);
+ }
+ footer((final?"Rapport interne EPS Ops":"Brouillon EPS Ops")+"   /   Nettoyage cabine","Vol "+d.num+"   ·   "+d.org);
+ return p;
+}
+
+const ico={
+  plane:"M22 3c-1-1-3-.6-4 .4l-5.2 5L4 6.6 2.2 8.4l7.1 3.8-4 4.5-2.9-.4L1 17.7 5.8 20l2 3 1.4-1.4-.4-3 4.7-4.1 3.7 7.3 1.9-1.9-1.8-9 4.3-4.7c.9-1 .9-2.5.4-3.2Z",
+  check:"m5 12 4.5 4.5L19 7",right:"m5 12 14 0m-6-6 6 6-6 6",left:"M19 12H5m6-6-6 6 6 6",down:"m6 9 6 6 6-6",up:"m6 15 6-6 6 6",step:"M3 5h18v15H3zM8 3v4m8-4v4M3 10h18m-13 5 3 2 5-4",time:"M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 7v5l3 2",
+  fly:"M2 17h20M3 5l2-1 3 4 5 1-2-7 2 1 5 8c4 1 4 4 1 4L5 11Z",doc:"M6 2h8l5 5v15H6ZM14 2v6h5M9 12h7M9 16h5",safe:"m12 2 8 3v6q0 7-8 11-8-4-8-11V5Zm-4 9 3 3 5-5",edit:"m4 15 12-12 5 5L9 20l-6 1ZM13 6l5 5",person:"M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 7 0 0 1 16 0",
+  download:"M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5",leave:"M14 3h7v7m-11 4 11-11M9 5H4v15h15v-5",seat:"M5 4h3l2 10h8a2 2 0 0 1 0 4H7L4 6q0-2 1-2ZM9 18l-2 3m8-3 2 3",sink:"M3 12h18a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6Zm4-1V6a3 3 0 0 1 6 0v1M9 18v3m6-3v3",drop:"M12 2c3 5 7 8 7 12a7 7 0 0 1-14 0c0-4 4-8 7-12Zm-3 12 2 2 4-4",book:"M4 4h16v16H4zM8 4v6h8V4m-8 16v-6h8v6",
+  eye:"M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",list:"M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"
+};
+const I=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${ico[k]}"/></svg>`;
+const $=id=>root.getElementById(id),safe=x=>String(x??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+function say(s){clearTimeout(delayId);$("snack").textContent=s;delayId=setTimeout(()=>$("snack").textContent="",3000)}
+const btn=(action,label,cl="btn",i,end)=>`<button type="button" data-op="${action}" class="${cl}">${i?I(i):""}${label}${end?I(end):""}</button>`;
+const back=()=>btn("prev",'<span class="sr">Retour</span>',"btn back","left");
+const summaryRow=(lab,v,cl="")=>`<div class="reviewRow"><span>${lab}</span><b class="${cl}">${safe(v)||"—"}</b></div>`;
+const field=(label,k,t="text",extra="")=>`<label>${label}<input data-key="${k}" type="${t}" value="${safe(D()[k])}" ${extra}></label>`;
+const dropdown=(label,k,opts)=>`<label>${label}<select data-key="${k}">${opts.map(s=>`<option ${D()[k]===s?"selected":""}>${s}</option>`).join("")}</select></label>`;
+const flag=(wait=false)=>`<span class="flag ${wait?"wait":""}">${I(wait?"time":"check")}${wait?"En attente":"Fait"}</span>`;
+function stages(step){
+ return `<div class="stage">${["Vol","Contrôles","Vérification"].map((s,i)=>`<button data-op="step${i}" ${i>step?"disabled":""} class="${i===step?"on":i<step?"done":""}"><b>${i<step?I("check"):i+1}</b>${s}</button>`).join("<i></i>")}</div>`;
+}
+function count(d){
+ const all=d.answers.flat();return [all.filter(Boolean).length,all.length];
+}
+
+function zoneView(d){
+ const [n,k]=count(d);
+ return `<div class="spread"><h2>Contrôles réalisés</h2><b id="count" aria-live="polite">${n} / ${k}</b></div><div class="progress"><i style="width:${100*n/k}%"></i></div>
+ <div class="sheet">${checks(d).map((arr,g)=>{
+ const group=d.answers[g],c=group.filter(Boolean).length,no=group.filter(x=>x==="NON").length,prior=S().undo?.[g],oldNo=prior?.filter(x=>x==="NON").length||0;
+ const full=group.every(x=>x==="OUI"),name=areaNames[g];
+ const active=g===zone;
+ const icon=prior?`<path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12" transform="translate(0 -1)"/>`:`<path d="m2 12 4 4L16 6M10 14l3 3L23 7"/>`;
+ const text=prior?"Annuler":full?"Tout coché":"Tout cocher « Oui »";
+ const warning=no?`${no} « Non » ${no>1?"seront remplacés":"sera remplacé"} par « Oui ».`:oldNo?`${oldNo} « Non » ${oldNo>1?"remplacés":"remplacé"} par « Oui ».`:"";
+ return `<section class="acc" id="zone${g}"><div class="bulkbar">
+ <button class="zone" type="button" data-op="zone${g}" aria-expanded="${active}" aria-controls="checks${g}">${I(["seat","sink","drop"][g])}<b>${name}</b><span class="${no?"err":c===arr.length?"ok":""}">${c}/${arr.length}</span>${I(active?"up":"down")}</button>
+ <button type="button" data-op="${prior?"undo":"allYes"}" data-group="${g}" class="bulk${prior?" undo":full?" filled":""}" aria-label="${prior?"Annuler la sélection groupée":text} · ${name}" ${warning?`aria-describedby="notice${g}"`:""} ${full&&!prior?"disabled":""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${icon}</svg>${text}</button>
+ </div>${warning?`<div class="bulkNote" id="notice${g}" role="status">${warning}</div>`:""}
+ <div id="checks${g}" ${active?"":"hidden"}>${active?arr.map((l,r)=>`<div class="check"><span>${safe(l)}</span><div role="group" aria-label="${safe(l)}" class="answers">${["OUI","NON"].map((v,i)=>`<button type="button" data-op="answer" data-group="${g}" data-row="${r}" data-val="${v}" class="${group[r]===v?(i?"n":"y"):""}" aria-pressed="${group[r]===v}">${i?"Non":"Oui"}</button>`).join("")}</div></div>`).join(""):""}</div></section>`
+ }).join("")}</div>
+ <div class="sheet pad"><label class="field">Observations<textarea data-key="obs" maxlength="240" placeholder="Préciser une anomalie ou une intervention…" rows="3">${safe(d.obs)}</textarea></label></div>`;
+}
+function review(d){
+ return `<div class="sheet pad"><div class="top"><h2>Données du vol</h2>${btn("step0","Modifier","link","edit")}</div>${details(d)}</div>
+ <div class="sheet pad"><div class="top"><h2>Contrôles et observations</h2>${btn("step1","Modifier","link","edit")}</div>
+ ${d.answers.map((arr,i)=>summaryRow(areaNames[i],arr.every(x=>x==="OUI")?arr.length+" / "+arr.length+" conformes":arr.filter(x=>x==="NON").length+" non conforme(s)",arr.includes("NON")?"err":"ok")).join("")}<p class="block">${safe(d.obs)||"Aucune observation."}</p></div>
+ ${btn("pdf","Aperçu du PDF","btn full block","eye")}`;
+}
+function modal(title,content,action,label){
+ const dialog=$("box");dialog.innerHTML=`<div class="big">${I("safe")}</div><h2>${title}</h2>${content}<div class="buttons">${btn("cancel","Annuler")}${btn(action,label,"btn go")}</div>`;
+ dialog.showModal();
+}
+function issue(message){say(message);return false}
+async function showPDF(saveToDisk){
+ const s=S(),p=await cabinPDF(s.d,s.done),name="Cabine-"+s.d.org+"-"+norm(s.d.num).replace(/[^A-Z0-9]/g,"")+"-"+s.d.jour+".pdf";
+ if(saveToDisk){await pdfLivrer(p.output("blob"),name);return}
+ const url=URL.createObjectURL(p.output("blob")),$box=$("box");
+ $box.innerHTML=`<div class="top"><h2>PDF interne · ${safe(s.d.num)}</h2>${btn("cancel","Fermer","link")}</div><iframe class="pdfsheet" title="Aperçu du PDF" src="${url}#toolbar=0&view=FitH"></iframe><a class="btn go full" href="${url}" download="${name}">${I("download")}Télécharger le PDF</a>`;
+ $box.onclose=()=>{setTimeout(()=>URL.revokeObjectURL(url),1000);$box.onclose=null};$box.showModal();
+}
+
+
+const teamName=t=>String(t).replace(/^Équipe /,"Nettoyage ");
+const teamChoices=["Équipe 1","Équipe 2","Équipe 3","Équipe 4"];
+const chiefs=()=>AG.filter(x=>teamChoices.includes(x.equipe)&&/^chef/i.test(x.fonction||""));
+const codes=t=>Array.isArray(t)?t.map(m=>AG.find(a=>a.matricule===m)?.nom||m).join(", "):"";
+const flight=d=>`<div class="flight"><div class="top"><div><div class="num">${I("plane")}${safe(d.num)}</div><small>${safe(d.company)} · ${safe(dateFR(d.jour))}</small>
+<div><small>${d.sens==="A"?"Arrivée":"Départ"}${d.route?" · "+safe(d.route):""}${d.other?" · Rotation "+safe(d.other):""}</small></div></div><img alt="${safe(d.org)}" class="orgimg ${key}" src="${brand[key]}"></div><div class="bottom"><span>${I("safe")}Formulaire Jotform</span><strong>${safe(d.org)}</strong></div></div>`;
+const panel=document.createElement("dialog");
+panel.setAttribute("aria-label","Rapport de nettoyage cabine");
+panel.style.cssText="padding:0;border:none;width:min(100%,560px);max-width:100vw;height:100dvh;max-height:100dvh;margin:auto;overflow-y:auto;overscroll-behavior:contain;background:#f3f7fd";
+const host=document.createElement("div");
+panel.append(host); const root=host.attachShadow({mode:"open"});
+root.innerHTML=`<style>${styles}</style><div id="shell"><header id="bar"></header><main id="body"></main><footer id="actions"></footer></div><dialog id="box"></dialog><div id="snack" role="status"></div>`;
+document.body.append(panel);
+let state=null,key,zone=0,dirty=false,busy=false,delayId,opening=0;
+const S=()=>state,D=()=>state.d;
+function timeSummary(d){
+ const max=limit(d),late=delta(d);
+ return `<div class="duration${late?" over":""}">${I("time")}${late?"Dépassement de "+late+" min":"Durée des travaux"}<span>${duration(d)}${max?" / "+max+" min":""}</span></div>`;
+}
+function form(d){
+ const team=teamChoices.map(t=>`<option value="${t}" ${d.team===t?"selected":""}>${teamName(t)}</option>`).join("");
+ return `<section class="sheet pad form"><div class="span top"><h2>Informations du vol</h2><span class="auto">${I("check")} Depuis Vols</span></div>
+ ${field("Date des travaux","jour","date")}<label>Type de service<select data-key="service"><option value="">Sélectionner</option>${serviceList.map(t=>`<option ${d.service===t?"selected":""}>${t}</option>`).join("")}</select></label>
+ ${field("Type d’appareil","type","text",'maxlength="35" placeholder="Ex. B738"')}${field("Immatriculation","immat","text",'maxlength="20" placeholder="À renseigner"')}
+ ${!d.company||!S().initialCompany?`<div class="span">${field("Compagnie","company","text",'maxlength="60"')}</div>`:""}
+ <label class="span" id="cat" ${standard(d.type)?"hidden":""}>Gabarit à confirmer<select data-key="category"><option value="">Choisir la catégorie</option>${["15","30"].map((v,i)=>`<option value="${v}" ${d.category===v?"selected":""}>${i?"Gros porteur":"Petit ou moyen porteur"} · ${v} min</option>`).join("")}</select></label>
+ ${S().diff?`<small class="span err">${safe(S().diff)}</small>`:""}</section>
+ <section class="sheet pad form"><h2 class="span">${I("time")}Horaires à Nouakchott</h2>
+ <div class="span">${field("Heure d’arrivée réelle","block","time")}${S().real?btn("real","Reprendre l’arrivée réelle enregistrée à "+S().real,"link block"):'<small>À saisir après l’arrivée de l’avion.</small>'}</div>
+ ${field("Début des travaux","start","time")}${field("Fin des travaux","end","time")}
+ <div id="overnight" class="span" ${d.end&&d.start&&d.end<d.start?"":"hidden"}><label><input type="checkbox" data-key="overnight" ${d.overnight?"checked":""}> Fin le lendemain</label></div>
+ <div id="timer" class="span" aria-live="polite">${timeSummary(d)}</div></section>
+ <div class="sheet pad"><h2>${I("person")}Responsable EPS</h2><div class="form block" style="grid-template-columns:minmax(0,2fr) minmax(68px,1fr)">${field("Nom complet","agent","text",'maxlength="60"')}${field("Badge","badge","text",'maxlength="15"')}</div>
+ <div class="form block"><label class="span">Équipe d’intervention<select data-key="team">${team}</select></label></div>
+ <details class="block"><summary>Chefs intervenants · ${d.leads.length}</summary><small>Cocher uniquement les personnes ayant participé aux travaux.</small>
+ ${chiefs().map(a=>`<label class="lead"><input type="checkbox" data-lead="${safe(a.matricule)}" ${d.leads.includes(a.matricule)?"checked":""}>${safe(a.nom)} <small>N${safe(a.equipe.slice(-1))}</small></label>`).join("")}</details></div>`;
+}
+function details(d){
+ return summaryRow("Service",d.service)+summaryRow("Appareil",d.type+" / "+d.immat)+summaryRow("Arrivée réelle",d.block)+summaryRow("Début et fin",d.start+" – "+d.end+(d.overnight?" (+1 j)":""))+timeSummary(d)+summaryRow("Responsable EPS",d.agent+" · "+d.badge)+summaryRow("Équipe",teamName(d.team))+summaryRow("Chefs intervenants",codes(d.leads)||"Aucun sélectionné");
+}
+function done(d){
+ const {proof}=S(),received=proof?.submission_id,unknown=proof?.unknown;
+ return `<div class="doneBanner">${I("check")}<div><h1>Rapport validé</h1><p>${safe(d.ref)} · ${safe(d.heure)} · Lecture seule</p></div></div>${flight(d)}
+ <div class="sheet"><div class="result">${I("doc")}<div><b>Rapport interne</b><small>Archivé dans Rapports</small></div>${flag()}</div>
+ <div class="buttons" style="padding:0 13px 14px">${btn("pdf","Voir le PDF","btn","eye")}${btn("savepdf","Télécharger","btn go","download")}</div>
+ <div class="result">${I(received?"safe":"time")}<div><b>Jotform · ${safe(d.org)}</b><small>${received?"Soumission reçue à "+stamp(proof.envoye_le||proof.recu_le):unknown?"Réception non vérifiée":"En attente de soumission"}</small></div>${received?'<span class="flag">Reçu</span>':unknown?"":flag(true)}</div></div>
+ <div class="sheet pad">${timeSummary(d)}${delta(d)?'<p class="block">Dépassement enregistré pour '+safe(teamName(d.team))+(d.leads.length?" et les chefs intervenants":"")+'.</p>':""}
+ ${received?btn("receipt","Voir le bon Jotform","btn full block","doc"):`<p class="block">Le vol et les 15 contrôles sont repris. Recueillez les ${key==="mai"?"deux":"trois"} signatures dans Jotform.</p><a href="${safe(formURL(d))}" class="btn go full block" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Continuer vers Jotform ${I("leave")}</a>
+ ${btn("refresh","Vérifier la réception","link block")}`}</div>
+ <div class="noteBox">Retrouver le PDF dans Rapports › Nettoyage › Vols</div>`;
+}
+function repaint(scroll=true){
+ clearTimeout(delayId);$("snack").textContent="";
+ const s=S(),d=D(),j=s.step;
+ $("bar").innerHTML=`<span class="word">${I("plane")}EPS Ops</span>${btn("exit","Fermer ×")}`;
+ $("body").innerHTML=s.done?done(d):`<h1>Nettoyage cabine</h1>${flight(d)}${s.proof?.submission_id?'<div class="noteBox warn">Un bon Jotform existe déjà pour ce vol. Vérifiez la concordance avant de valider.</div>':""}${stages(j)}${j===0?form(d):j===1?zoneView(d):review(d)}`;
+ $("actions").innerHTML=s.done?"":`<div class="buttons">${j?back():""}${j!==2?btn("draft","Brouillon","btn","book"):""}${btn("next",["Contrôles","Vérifier","Valider le rapport"][j],"btn go",null,j===2?"check":"right")}</div>`;
+ if(scroll)panel.scrollTop=0;
+}
+function validate(){
+ const s=S(),d=D();
+ if(!d.jour||!d.service||![d.company,d.type,d.immat,d.agent,d.badge].every(x=>most(x)))return issue("Complétez le vol, la prestation, le nom et le badge.");
+ if(!limit(d))return issue("Précisez le gabarit de l’appareil.");
+ if(!d.block||!d.start||!d.end)return issue("Saisissez l’arrivée réelle, le début et la fin des travaux.");
+ if(d.start===d.end)return issue("Vérifiez la durée des travaux.");
+ if(d.end<d.start&&!d.overnight)return issue("Confirmez la fin le lendemain ou corrigez les heures.");
+ if(s.step>0){
+  const first=d.answers.findIndex(a=>a.includes(""));
+  if(first>=0){zone=first;s.step=1;repaint();$("zone"+first).scrollIntoView({block:"center"});return issue("Complétez les contrôles de la zone "+areaNames[first]+".")}
+ }
+ return true;
+}
+function exit(){panel.close();state=null;dirty=false;draw()}
+function requestExit(){if(!busy){if(!dirty)exit();else modal("Fermer sans enregistrer ?","<p>Les dernières modifications seront perdues. Pour les garder, annulez et enregistrez le brouillon.</p>","discard","Quitter")}}
+async function refreshProof(){
+ const s=S();if(!s?.done)return;
+ const proof=await receipt(s.d,s.vid);
+ if(s!==S()||$("box").open)return;
+ s.proof=proof;repaint(false);
+}
+async function open(vid){
+ if(!vid||busy||panel.open)return;
+ const token=++opening;
+ try{
+  const r=await load(vid);
+  if(token!==opening)return;
+  state=r;state.initialCompany=r.d.company;
+  key=keyOf(D().num);zone=0;dirty=false;
+  repaint();panel.showModal();panel.scrollTop=0;
+ }catch(e){toast(e.message||"Fiche inaccessible. Réessayez.")}
+}
+panel.addEventListener("cancel",e=>{e.preventDefault();requestExit()});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&panel.open&&S()?.done)refreshProof().catch(()=>{})});
+window.addEventListener("focus",()=>{if(panel.open&&S()?.done)refreshProof().catch(()=>{})});
+root.addEventListener("input",e=>{
+ const a=e.target,d=S()?.d;if(!d||S().done||busy)return;
+ if(a.dataset.lead){
+  d.leads=Array.from(root.querySelectorAll("[data-lead]:checked"),x=>x.dataset.lead);
+  root.querySelector("summary").textContent="Chefs intervenants · "+d.leads.length;dirty=true;return
+ }
+ const k=a.dataset.key;if(!k)return;
+ d[k]=a.type==="checkbox"?a.checked:a.value;dirty=true;
+ if(k==="type"){d.category="";root.querySelector('[data-key=category]').value="";$("cat").hidden=!!standard(d.type)}
+ if(k==="start"||k==="end"){d.overnight=false;$("overnight").hidden=!(d.start&&d.end&&d.end<d.start);root.querySelector("[data-key=overnight]").checked=false}
+ if($("timer"))$("timer").innerHTML=timeSummary(d);
+});
+root.addEventListener("click",async e=>{
+ const b=e.target.closest("[data-op]");if(!b||busy||!state)return;
+ const s=S(),d=D(),op=b.dataset.op;
+ if($("box").open)$("box").close();
+ if(op==="cancel")return;
+ if(op==="exit")return requestExit();
+ if(op==="discard")return exit();
+ try{
+  if(op==="pdf"||op==="savepdf"){await showPDF(op==="savepdf");return}
+  if(op==="receipt"&&s.proof?.submission_id){const id=s.proof.submission_id;exit();await rpdf(id);return}
+  if(op==="refresh"){await refreshProof();if(!s.proof)say("Aucun bon reçu pour le moment.");return}
+  if(s.done)return;
+  if(op==="draft"||op==="confirm"){
+   if(op==="confirm"&&!validate())return;
+   busy=true;$("shell").inert=true;
+   try{
+    if(!d.jour)return issue("Précisez la date des travaux.");
+    if(op==="confirm"){s.proof=await receipt(d,s.vid)}
+    await persist(s,op==="confirm");dirty=false;
+    if(s.done)repaint();else say("Brouillon enregistré dans EPS Ops.");
+   }finally{busy=false;$("shell").inert=false}
+   return;
+  }
+  if(op==="real"&&s.real){d.block=s.real;dirty=true;repaint(false);return}
+  if(op==="prev")s.step=Math.max(0,s.step-1);
+  if(op.startsWith("step"))s.step=Number(op.slice(-1));
+
+  if(op.startsWith("zone")){
+   const g=Number(op.slice(-1));zone=g===zone?-1:g;
+   repaint(false);const section=$("zone"+g);
+   section.querySelector(".zone").focus({preventScroll:true});
+   section.scrollIntoView({block:"nearest"});return
+  }
+  if(op==="allYes"||op==="undo"||op==="answer"){
+   if(s.step!==1||s.done)return;
+   const g=Number(b.dataset.group),group=d.answers[g];
+   if(!group)return;
+   s.undo??={};
+   if(op==="allYes"){
+    if(group.every(x=>x==="OUI"))return;
+    s.undo[g]=[...group];group.fill("OUI");
+   }else if(op==="undo"){
+    if(!s.undo[g])return;
+    d.answers[g]=s.undo[g];delete s.undo[g];
+   }else{
+    const {row,val}=b.dataset;
+    if(group[row]===val)return;
+    group[row]=val;delete s.undo[g];
+   }
+   dirty=true;repaint(false);
+   const target=op==="answer"?`[data-row="${b.dataset.row}"][data-val="${b.dataset.val}"]`:".bulk";
+   $("zone"+g).querySelector(target)?.focus({preventScroll:true});return
+  }
+  if(op==="next"){
+   if(!validate())return;
+   if(s.step===2){
+    modal("Valider le rapport interne ?",`<p>${safe(d.num)} · ${safe(dateFR(d.jour))} · ${safe(d.org)}</p>${summaryRow("Contrôles renseignés","15 / 15")}${summaryRow("Responsable",d.agent)}${summaryRow("Équipe",teamName(d.team))}${summaryRow("Chefs",codes(d.leads)||"Aucun sélectionné")}${timeSummary(d)}
+    <p>Le rapport sera clôturé et son PDF archivé. La saisie interne ne pourra plus être modifiée.</p><div class="noteBox">${s.proof?.submission_id?"Le bon Jotform a déjà été reçu.":"Jotform restera en attente jusqu’à réception du bon signé."}</div>`,"confirm","Confirmer");return
+   }
+   s.step++;zone=0;
+  }
+  repaint();
+ }catch(e){say(e.message||"Échec de l’opération. Réessayez.")}
+});
+
+
+const action=(id,txt,cl="")=>`<button type="button" class="btn ${cl}" data-a="cabopen" data-i="${E(id)}">${E(txt)}</button>`;
+const label=r=>r.statut==="fait"?"Fait":"Brouillon";
+const summary=r=>`${r.duree} min / ${r.limite} min · ${r.depassement?"+"+r.depassement+" min":"Conforme"}`;
+function task(vid,r,jf){
+ const done=r?.statut==="fait";
+ return `<div class="m" style="white-space:nowrap">Interne <b class="bd ${done?"ok":"info"}">${r?label(r):"À faire"}</b></div><div class="m">Jotform <b class="bd ${jf?"ok":"warn"}">${jf?"Reçu":"En attente"}</b></div>${done||writable()?action(vid,done?"Consulter":r?"Reprendre":"Remplir la fiche",done?"":"p"):""}`;
+}
+async function byVol(ids){
+ if(!ids.length)return {};
+ const {data}=await sb.from(table).select(rowInfo).in("vol_id",ids);
+ return Object.fromEntries((data||[]).map(r=>[r.vol_id,r]));
+}
+async function history(team,mat,from,to){
+ if(team&&!teamChoices.includes(team))return "";
+ let q=sb.from(table).select(rowInfo).eq("statut","fait").gt("depassement",0).gte("jour",from||ymd(Date.now()-29*864e5)).lte("jour",to||today());
+ q=team?q.eq("equipe",team):q.contains("chefs",[String(mat)]);
+ const {data:L,error}=await q.order("jour",{ascending:false});
+ if(error||!L?.length)return "";
+ return `<details class="card" style="margin:8px 0"><summary style="cursor:pointer"><b>Nettoyage cabine · ${L.length} dépassement${L.length>1?"s":""}</b><div class="m">${team?"30 derniers jours":fd(from)+" – "+fd(to)} · ${L.reduce((t,r)=>t+r.depassement,0)} min au total</div></summary>${L.map(r=>`<div class="li"><div><b>${E(r.numero)} · ${fd(r.jour)}</b><div class="m">${E(teamName(r.equipe))} · ${summary(r)}</div></div>${action(r.vol_id,"Voir")}</div>`).join("")}</details>`;
+}
+async function archive(since){
+ const {data,error}=await sb.from(table).select(rowInfo).gte("maj_le",since).order("maj_le",{ascending:false}).limit(1000);
+ if(error)return [];
+ return data.map(r=>({k:"cabin",t:"Cabine · "+r.numero+" · "+label(r),d:r.maj_le,x:teamName(r.equipe)+(r.statut==="fait"?" · "+summary(r):""),b:r.statut==="fait"?"Consulter":"Reprendre",a:`data-a="cabopen" data-i="${E(r.vol_id)}"`}));
+}
+async function stats(start,end){
+ const {data,error}=await sb.from(table).select(rowInfo).eq("statut","fait").gte("debut_le",new Date(start).toISOString()).lt("debut_le",new Date(end).toISOString());
+ if(error||!data?.length)return "";
+ const late=data.filter(r=>r.depassement>0);
+ return `<details class="card"><summary style="cursor:pointer"><b>Cabine · ${data.length} intervention${data.length>1?"s":""} en interne</b><div class="m">${late.length} hors délai · ${late.reduce((t,x)=>t+x.depassement,0)} min de dépassement</div></summary>
+ ${data.map(r=>`<div class="li"><div><b>${E(r.numero)} · ${E(teamName(r.equipe))}</b><div class="m">${summary(r)}</div></div>${action(r.vol_id,"Voir")}</div>`).join("")}</details>`;
+}
+async function allArchive(offset=0){
+ const {data:L,error}=await sb.from(table).select(rowInfo).order("maj_le",{ascending:false}).range(offset,offset+39);
+ if(error)return toast("Impossible de charger les archives.");
+ const pg=(x,t)=>`<button class="btn" type="button" data-a="cabarchive" data-i="${x}">${t}</button>`;
+ mdOpen(`<div class="row"><h2>Nettoyage cabine · Archives internes</h2><button type="button" class="btn" id="no">Fermer</button></div>`+L.map(r=>`<div class="li"><div><b>${E(r.numero)} · ${fd(r.jour)}</b><div class="m">${E(teamName(r.equipe))} · ${label(r)}${r.statut==="fait"?" · "+summary(r):""}</div></div>${action(r.vol_id,r.statut==="fait"?"Voir":"Reprendre")}</div>`).join("")+(!L.length?"Aucun rapport à afficher.":"")+`<div class="row">${offset?pg(offset-40,"Précédents"):""}${L.length===40?pg(offset+40,"Suivants"):""}</div>`);
+ document.getElementById("no").onclick=mdClose;
+}
+return {reconcile,open,byVol,task,archive,history,stats,allArchive,action,writable,models,keyOf};
+
+})();
+Object.assign(ACT,{cabopen:b=>CAB.open(b.dataset.i),cabarchive:b=>CAB.allArchive(Number(b.dataset.i)||0)});
 /* mise à jour : vérifiée au démarrage, au retour dans l'app et toutes les 10 min ; rechargement immédiat sauf si une fenêtre de saisie est ouverte */
 if ("serviceWorker" in navigator) { const hadSW = !!navigator.serviceWorker.controller; let rl = false, REG = null;
-  const maj = () => { if (rl || NTP || NTA || new URLSearchParams(location.search).has("n")) return; if ($("#md") && $("#md").classList.contains("on")) { if (!$("#majbar")) { const d = document.createElement("div"); d.id = "majbar"; d.style.cssText = "position:fixed;left:12px;right:12px;bottom:14px;z-index:9999;background:#2358A8;color:#fff;border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;justify-content:space-between;box-shadow:0 6px 20px #0005"; d.innerHTML = '<span>Nouvelle version disponible</span><button type="button" class="btn" style="background:#fff;color:#2358A8">Mettre à jour</button>'; d.querySelector("button").onclick = () => { rl = true; location.reload(); }; document.body.appendChild(d); } return; } rl = true; location.reload(); };
+  const maj = () => { if (document.querySelector("dialog[open]") || rl || NTP || NTA || new URLSearchParams(location.search).has("n")) return; if ($("#md") && $("#md").classList.contains("on")) { if (!$("#majbar")) { const d = document.createElement("div"); d.id = "majbar"; d.style.cssText = "position:fixed;left:12px;right:12px;bottom:14px;z-index:9999;background:#2358A8;color:#fff;border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;justify-content:space-between;box-shadow:0 6px 20px #0005"; d.innerHTML = '<span>Nouvelle version disponible</span><button type="button" class="btn" style="background:#fff;color:#2358A8">Mettre à jour</button>'; d.querySelector("button").onclick = () => { rl = true; location.reload(); }; document.body.appendChild(d); } return; } rl = true; location.reload(); };
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadSW) maj(); });
   navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).then(r => { REG = r; r.update(); }).catch(() => { });
   const chk = () => { if (REG) REG.update().catch(() => { }); };
