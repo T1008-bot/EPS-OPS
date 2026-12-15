@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#2358A8">
 <style>
-/* Page publique « Programme de vol » : vols réguliers NKC, mise à jour quotidienne (vols-data.json) */
+/* Page publique « Programme de vol » : vols réguliers NKC, Flight Allocation EPS Ops et copie de secours */
 :root{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:light;--bg:#E6EEFA;--s:#fff;--t:#13294F;--m:#5B6D8C;--b:#CBDAF0;--p:#2F6FD0;--pl:#E1ECFB;--n:#2358A8;--n2:#1B4890;--red:#C0392B;--sh:0 1px 2px #1b489214,0 6px 18px #1b48921a;--sp:cubic-bezier(.34,1.32,.64,1)}
 .vrs{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;position:sticky;top:0;z-index:4;background:var(--bg);padding:4px 0}
 .vmain{display:flex;flex-direction:column;gap:12px}.vmain[hidden]{display:none}@media(max-width:700px){.vmain{gap:12px}}.vqs{position:relative}.vqs input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:11px 12px 11px 38px;border:1px solid var(--b);border-radius:12px;background:var(--s);color:var(--t)}.vqs:before{content:"🔍";position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:15px;opacity:.6}
@@ -71,6 +71,51 @@ select{font:inherit;padding:6px 8px;border:1px solid var(--b);border-radius:8px;
 .vrr.past{opacity:.45}
 .btn:focus-visible,.vrd:focus-visible{outline:2px solid var(--p);outline-offset:2px}
 footer{font-size:11.5px;color:var(--m);padding:6px 2px}
+.headline{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.headline h1{font-size:clamp(16px,4.5vw,19px);margin:0}.headline .btn{color:var(--n);padding:6px 9px}
+.sync{color:#166247;font-weight:650}.sync.off{color:#964408}
+.vtabs,.filters,.vmleg{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.vtabs .btn,.filters .btn{min-height:34px}.vtabs .p{background:var(--n);border-color:var(--n)}
+.vmcal{padding:12px}.vmcal strong{font-size:14px}
+.vmgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:10px;text-align:center}
+.vmgrid>span{color:var(--m);font-size:11px;font-weight:700;text-transform:uppercase}
+.vmdate,.vmleg span{--mark:#8295b2}
+.recu{--mark:#138460!important}.partiel{--mark:#c47b0d!important}
+.vmdate{background:#f2f6fd;position:relative;border:1px solid var(--b);border-top:3px solid var(--mark);color:var(--t);border-radius:8px;padding:5px 0;display:grid;gap:2px;cursor:pointer;font:inherit;font-variant-numeric:tabular-nums}
+.vmdate b{font-size:14px}.vmdate small{color:var(--m);font-size:11px}
+.vmdate i{position:absolute;top:-6px;right:-2px;background:var(--red);color:white;border-radius:10px;font:700 10px/14px system-ui;width:14px}
+.vmdate:hover{background:var(--pl)}.vmdate[aria-pressed=true]{background:var(--n);color:white}.vmdate[aria-pressed=true] small{color:white}
+.vmleg{margin-top:10px;gap:12px;color:var(--m);font-size:12px}.vmleg span:before{content:"";display:inline-block;width:9px;height:9px;background:var(--mark);margin-right:4px;border-radius:3px}
+.src{font-size:12px;color:var(--m);margin-top:3px}.cancel{margin-top:6px;font-size:12px;color:#a4211b;background:#ffefef;padding:4px;border-radius:5px;font-weight:700;overflow-wrap:anywhere}
+.vwj .cancel{font-size:10px}.vwj h4 small{font-size:11px}.vwj h4 span{display:block;font-size:10px;text-transform:none}
+.vwj>div{grid-template-columns:repeat(7,minmax(92px,1fr))}.vwj{padding:7px}.vwi b{font-size:11.5px}.vwi{padding:4px}
+.vrr.past{opacity:.72}.vrr[data-vx]{cursor:pointer}.vrr[data-vx]:hover{background:#f5f8ff}
+.vrr{grid-template-columns:4px 66px 1fr auto}.vrr .bd{padding:2px 5px}
+.vwk.mois{grid-template-columns:repeat(auto-fill,minmax(66px,1fr))}.vwk.mois .on{font-size:12px}.vwk .on span{color:var(--n2)}
+@media(max-width:520px){
+  main{padding:10px 9px 28px}.btn{font-size:12px;padding:6px 8px}
+  .filters .btn{padding:6px}.vrs{gap:3px}.vrd b{font-size:clamp(11px,3.3vw,15px)!important}.vrd small{font-size:9px}
+  .vmgrid{gap:3px}.vmcal{padding:9px 6px}.vmdate b{font-size:clamp(10px,2.9vw,14px)}.vmdate small{font-size:clamp(8px,2.45vw,11px)}
+  .vmdate{min-height:44px}.vmleg{font-size:11px;gap:7px}.vmcal strong{font-size:12px}
+  .vrr{gap:0 6px;padding-right:6px}.vrr .m{font-size:12px}.vrv>b{font-size:14px}
+  .vwk div{font-size:10px}.vwk span{font-size:9px}.vwk{gap:2px}
+}
+#vqr:empty{display:none}
+.headline{flex-wrap:nowrap}.headline h1{font-size:20px;color:var(--n2);display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;line-height:1.3}
+.headline h1 span{color:var(--t);font-size:16px;font-weight:600}.headline button{flex:none}
+header [role=status]{display:flex;flex-wrap:wrap;gap:2px 16px;margin:7px 0 2px;font-size:12px}
+.vwi u{white-space:normal}.vmdate i{font-style:normal}
+.sorting{display:flex;gap:6px;align-items:center;max-width:100%}.sorting>*{white-space:nowrap}.sorting select{min-width:0}
+.vnx i{flex:none}.vnx{flex-wrap:nowrap}.vwi b{overflow-wrap:anywhere;white-space:normal}
+@media(max-width:670px){
+ .headline h1{display:block}.headline h1 span{display:block;font-size:14px}
+ .vtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.vtabs .btn{font-size:clamp(10px,2.95vw,13px);padding:6px 0}
+ .filters{width:100%}.filters>button{flex:auto}.sorting{width:100%}.sorting select{flex:auto;font-size:13px}
+ .vqs input{font-size:16px}.vqs input::placeholder{font-size:14px}
+}
+@media(max-width:370px){.filters{gap:3px}.filters .btn{font-size:11px;padding:6px 4px}}
+.nuit{display:block;width:100%;border:1px dashed #c99640;border-radius:6px;background:#fffbef;cursor:pointer;margin:5px 0 1px;text-align:left;font:600 12px system-ui;color:#865003;padding:5px}
+.nuit small{display:block;font-size:10px;font-weight:500}.vwj .nuit{font-size:10.5px;padding:3px}.afinfo{background:var(--pl);box-shadow:none;font-size:13px;line-height:1.65}
 </style>
 </head>
 <body>
@@ -98,63 +143,93 @@ const vMAI = v => /^L6/.test(vAlias(v.numero)) || v.compagnie == "MAI";
 const vCat = v => { const n = vAlias(v.numero); if (v.compagnie == "MSS" || /^MSS/.test(n)) return "nav"; if (vIata(n)) return "com"; if (/^[A-Z]{3}\d/.test(n)) return "aut"; return "prv"; };
 const JSEM = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"], JSEML = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
 /* recherche dans le programme de la semaine : numéro de vol, compagnie, destination (code ou ville) */
-const VILLE = { CMN: "Casablanca", DSS: "Dakar", TUN: "Tunis", BKO: "Bamako", BJL: "Banjul", IST: "Istanbul", NDB: "Nouadhibou", LPA: "Las Palmas Gran Canaria Canaries", CKY: "Conakry", ALG: "Alger Algiers", CDG: "Paris", EMN: "Nema", TER: "Terceira Lajes Acores", FEZ: "Fes Fez", OUZ: "Zouerate", ABJ: "Abidjan" };
+const VILLE = { LFW: "Lomé Lome", MED: "Médine Medine", CMN: "Casablanca", DSS: "Dakar", TUN: "Tunis", BKO: "Bamako", BJL: "Banjul", IST: "Istanbul", NDB: "Nouadhibou", LPA: "Las Palmas Gran Canaria Canaries", CKY: "Conakry", ALG: "Alger Algiers", CDG: "Paris", EMN: "Nema", TER: "Terceira Lajes Acores", FEZ: "Fes Fez", OUZ: "Zouerate", ABJ: "Abidjan" };
 const vNorm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 let VQ = "", VQF = "T", VQDAYS = null;
 function vSearchHTML() {
   const q = vNorm(VQ).trim(); if (!q || !VQDAYS) return "";
-  const toks = q.split(/\s+/), G = {};
-  /* 7 jours à partir d'aujourd'hui : chaque jour de la semaine une fois */
-  VQDAYS.slice(1, 8).forEach(D => D.it.forEach(x => {
-    const codes = x.route.match(/[A-Z]{3}/g) || [];
-    const hay = vNorm([x.num, vLab(x), x.cie, x.route, codes.map(c => VILLE[c] || "").join(" "), { R: "rotation", A: "arrivee", D: "depart" }[x.typ], x.cargo ? "cargo" : ""].join(" ")), hz = hay.replace(/[\s/]+/g, "");
-    if (!toks.every(t => hay.includes(t) || hz.includes(t))) return;
-    const g = G[x.typ + "|" + x.num] = G[x.typ + "|" + x.num] || { x, d: {} }; g.d[D.w] = x;
-  }));
-  const all = Object.values(G).sort((a, b) => vLab(a.x).localeCompare(vLab(b.x), "fr", { numeric: true }));
-  const n = k => all.filter(g => k == "T" || g.x.typ == k).length, L = all.filter(g => VQF == "T" || g.x.typ == VQF);
-  const chip = (k, l) => `<button type="button" class="btn${VQF == k ? " p" : ""}" data-a="vqf" data-k="${k}" data-qf="${k}" style="padding:6px 10px;min-height:0">${l} (${n(k)})</button>`;
-  const ord = [1, 2, 3, 4, 5, 6, 0], h = (m, e) => `${e ? "≈" : ""}${hhm(m % 1440)}${m >= 1440 ? "<sup>+1</sup>" : ""}`;
-  const card = ({ x, d }) => { const js = ord.filter(w => d[w]);
-    return `<div class="card vqc"><div class="row" style="align-items:baseline;gap:8px"><div><b>${E(vLab(x))}</b>${x.cargo ? ` <span class="bd warn">Cargo</span>` : ""}<div class="m">${x.pfx ? "" : E(x.cie) + " · "}${E(x.route)}</div></div><span class="vrb" style="${{ R: "background:#6d5bd01f;color:#6d5bd0", A: "background:var(--pl);color:var(--p)", D: "background:#c27c0e1f;color:#b8740a" }[x.typ]}">${{ R: "Rotation", A: "Arrivée", D: "Départ" }[x.typ]}</span></div>
-<div class="m"><b>${js.length} jour${js.length > 1 ? "s" : ""} / semaine</b> : ${js.map(w => JSEML[w]).join(", ")}</div>
-<div class="vwk">${ord.map(w => { const y = d[w]; return `<div class="${y ? "on" : "off"}"><span>${JSEM[w]}</span>${y ? (y.t1 != null ? `<i class="a" style="font-style:normal;display:block">${h(y.t1, y.e1)}</i>` : "") + (y.t2 != null ? `<i class="d" style="font-style:normal;display:block">${h(y.t2, y.e2)}</i>` : "") : "—"}</div>`; }).join("")}</div></div>`; };
-  return `<div class="vqh"><b>${all.length} vol${all.length > 1 ? "s" : ""} régulier${all.length > 1 ? "s" : ""} pour « ${E(VQ.trim())} »</b><span class="m">heures prévues : <span style="color:var(--p);font-weight:700">arrivée</span> · <span style="color:#b8740a;font-weight:700">départ</span></span></div>
-<div style="display:flex;gap:4px;flex-wrap:wrap;margin:6px 0 8px">${chip("T", "Tout")}${chip("A", "Arrivées")}${chip("D", "Départs")}${chip("R", "Rotations")}</div>
-${L.map(card).join("") || `<div class="card m">Aucun vol régulier ne correspond. Essayez un numéro (AT511), une compagnie (Air France) ou une ville (Casablanca, CMN).</div>`}`;
+  const tokens = q.split(/\s+/), periode = VQDAYS.slice(1, VRW === "mois" ? 31 : 8), groupes = new Map(), retraits = [];
+  const correspond = t => tokens.every(mot => t.includes(mot) || t.replace(/[\s/]+/g, "").includes(mot));
+  for (const D of periode) {
+    for (const x of D.it) {
+      const villes = x.route.split(" → ").map(c => VILLE[c] || "");
+      if (!correspond(vNorm([x.num, vLab(x), x.cie, x.route, ...villes, {R:"rotation",A:"arrivee",D:"depart"}[x.typ],x.cargo ? "cargo" : ""].join(" ")))) continue;
+      const cle = x.typ + "|" + x.num + "|" + x.route;
+      if (!groupes.has(cle)) groupes.set(cle, {x, dates:new Map()});
+      groupes.get(cle).dates.set(D.j,x);
+    }
+    for (const v of D.annules) if (correspond(vNorm(v.num + " " + vCie({numero:v.num}))) && (VQF === "T" || VQF === v.sens))
+      retraits.push(`<div class="cancel">${dmy(D.d)} · ${E(v.num)} · ${v.sens === "A" ? "Arrivée annulée" : "Départ annulé"}</div>`);
+  }
+  const all = [...groupes.values()].sort((a,b) => a.x.num.localeCompare(b.x.num, "fr", {numeric:true}));
+  const filtre = k => all.filter(g => k === "T" || g.x.typ === k);
+  const chip = (k,l) => `<button type="button" class="btn${VQF === k ? " p" : ""}" data-qf="${k}">${l} (${filtre(k).length})</button>`;
+  const h = (m,e) => (e ? "≈" : "") + hhm(m % 1440) + (m >= 1440 ? "<sup>+1</sup>" : "");
+  const cards = filtre(VQF).map(({x, dates}) => {
+    const mois = VRW === "mois";
+    const cells = periode.map(D => {
+      const y = dates.get(D.j);
+      if (mois && !y) return "";
+      return `<div class="${y ? "on" : "off"}"><span>${JSEM[D.w]}<br>${dmy(D.d)}</span>${y ? (y.t1 != null ? '<div style="border:0;padding:0" class="a">'+h(y.t1,y.e1)+'</div>' : "") + (y.t2 != null ? '<div style="border:0;padding:0" class="d">'+h(y.t2,y.e2)+'</div>' : "") : "—"}</div>`;
+    }).join("");
+    return `<div class="card vqc"><div class="row"><div><b>${E(vLab(x))}</b> · ${dates.size} j / ${periode.length}<div class="m">${E(x.cie)} · ${E(x.route)}</div></div><span class="vrb">${{R:"Rotation",A:"Arrivée",D:"Départ"}[x.typ]}</span></div><div class="vwk${mois ? " mois" : ""}">${cells}</div></div>`;
+  }).join("");
+  return `<div class="vqh"><b>Du ${dmy(periode[0].d)} au ${dmy(periode.at(-1).d)} · ${periode.length} jours</b><span class="m">≈ prévision · <b style="color:var(--p)">arrivée</b> · <b style="color:#965c08">départ</b></span></div>
+    <div class="filters" style="margin:6px 0 8px">${chip("T","Tout")}${chip("A","Arrivées")}${chip("D","Départs")}${chip("R","Rotations")}</div>
+    ${retraits.join("")}${cards || (!retraits.length ? '<div class="card m">Aucun vol régulier pour cette recherche.</div>' : "")}`;
 }
 document.addEventListener("input", e => { if (e.target.id != "vq") return; VQ = e.target.value; const r = document.getElementById("vqr"), m = document.getElementById("vmain"); if (r) r.innerHTML = vSearchHTML(); if (m) m.hidden = !!VQ.trim(); });
 /* aéroports desservis : ville et nom de l'aéroport (fiche détaillée d'un vol) */
-const AIRP = { NKC: ["Nouakchott", "Aéroport international de Nouakchott-Oumtounsy"], CMN: ["Casablanca", "Aéroport Mohammed V"], DSS: ["Dakar", "Aéroport international Blaise-Diagne"], TUN: ["Tunis", "Aéroport international de Tunis-Carthage"], BKO: ["Bamako", "Aéroport international Modibo-Keïta (Sénou)"], BJL: ["Banjul", "Aéroport international de Banjul (Yundum)"], IST: ["Istanbul", "Aéroport d'Istanbul"], NDB: ["Nouadhibou", "Aéroport international de Nouadhibou"], LPA: ["Las Palmas de Gran Canaria", "Aéroport de Gran Canaria"], CKY: ["Conakry", "Aéroport international Ahmed-Sékou-Touré (Gbessia)"], ALG: ["Alger", "Aéroport international Houari-Boumédiène"], CDG: ["Paris", "Aéroport Paris-Charles-de-Gaulle"], EMN: ["Néma", "Aéroport de Néma"], TER: ["Terceira (Açores)", "Aéroport de Lajes"], FEZ: ["Fès", "Aéroport Fès-Saïss"], OUZ: ["Zouérate", "Aéroport de Zouérate-Tazadit"], ABJ: ["Abidjan", "Aéroport international Félix-Houphouët-Boigny"], OUA: ["Ouagadougou", "Aéroport international de Ouagadougou"] };
+const AIRP = { LFW: ["Lomé", "Aéroport international Gnassingbé-Eyadéma"], MED: ["Médine", "Aéroport international Prince Mohammad Bin Abdulaziz"], NKC: ["Nouakchott", "Aéroport international de Nouakchott-Oumtounsy"], CMN: ["Casablanca", "Aéroport Mohammed V"], DSS: ["Dakar", "Aéroport international Blaise-Diagne"], TUN: ["Tunis", "Aéroport international de Tunis-Carthage"], BKO: ["Bamako", "Aéroport international Modibo-Keïta (Sénou)"], BJL: ["Banjul", "Aéroport international de Banjul (Yundum)"], IST: ["Istanbul", "Aéroport d'Istanbul"], NDB: ["Nouadhibou", "Aéroport international de Nouadhibou"], LPA: ["Las Palmas de Gran Canaria", "Aéroport de Gran Canaria"], CKY: ["Conakry", "Aéroport international Ahmed-Sékou-Touré (Gbessia)"], ALG: ["Alger", "Aéroport international Houari-Boumédiène"], CDG: ["Paris", "Aéroport Paris-Charles-de-Gaulle"], EMN: ["Néma", "Aéroport de Néma"], TER: ["Terceira (Açores)", "Aéroport de Lajes"], FEZ: ["Fès", "Aéroport Fès-Saïss"], OUZ: ["Zouérate", "Aéroport de Zouérate-Tazadit"], ABJ: ["Abidjan", "Aéroport international Félix-Houphouët-Boigny"], OUA: ["Ouagadougou", "Aéroport international de Ouagadougou"] };
 let VWX = {};
 /* suivi en direct (Flightradar24 via la base EPS OPS, mise à jour toutes les 20 min) : en vol, atterri, décollé, en retard */
 const SBU = "https://gkvavxjwcdyicvqgqzut.supabase.co", SBK = "sb_publishable_zrClb2fGhN8rmOp4w3a9kw_LN9t2eqU";
 let LVN = {}, LVT = null, VAIRO = false;
 document.addEventListener("toggle", e => { if (e.target.id == "vair") VAIRO = e.target.open; }, true);
+async function vRPC(nom) {
+  const r = await fetch(SBU + "/rest/v1/rpc/" + nom, { method:"POST", cache:"no-store",
+    headers:{apikey:SBK,"Content-Type":"application/json"}, body:"{}", signal:AbortSignal.timeout?.(12000) });
+  if (!r.ok) throw new Error("EPS Ops indisponible");
+  return r.json();
+}
 async function vLoadLive() {
-  try { const r = await fetch(SBU + "/rest/v1/rpc/vols_live_public", { method: "POST", cache: "no-store", headers: { apikey: SBK, Authorization: "Bearer " + SBK, "Content-Type": "application/json" }, body: "{}" });
-    if (!r.ok) return; const N = {}; (await r.json()).forEach(v => { v.sc = (v.phase ? 2 : 0) + (v.heure_reelle ? 2 : 0) + (v.heure_estimee ? 1 : 0); const k = vAlias(v.numero) + "|" + v.sens; (N[k] = N[k] || []).push(v); }); LVN = N; LVT = new Date(); } catch (e) { }
+  try {
+    const N = {};
+    for (const v of await vRPC("vols_live_public")) {
+      v.sc = (v.phase ? 2 : 0) + (v.heure_reelle ? 2 : 0) + (v.heure_estimee ? 1 : 0);
+      const k = vAlias(v.numero) + "|" + v.sens;
+      (N[k] = N[k] || []).push(v);
+    }
+    LVN = N; LVT = new Date();
+  } catch { LVN = {}; LVT = null; }
 }
 const hhT = t => { const d = new Date(t); return p2(d.getUTCHours()) + ":" + p2(d.getUTCMinutes()); };
 /* état d'un vol : t0 = arrivée prévue, t1 = départ prévu (ms) ; renvoie [[classe, texte]…] */
 function vLive(x, t0, t1) {
+
   const now = Date.now(), out = [], [na, nd] = x.typ == "R" && x.num.includes(" / ") ? x.num.split(" / ") : [x.num, x.num];
   const pick = (n, s, T) => (LVN[vAlias(n) + "|" + s] || []).filter(v => Math.abs(new Date(v.heure_reelle || v.heure_estimee || v.heure_prevue) - T) < 8 * H).sort((p, q) => q.sc - p.sc)[0];
   let arr = null;
   if (t0 != null && t0 - now < 14 * H && now - t0 < 14 * H) { const v = pick(na, "A", t0);
-    if (v && v.statut == "annule") out.push(["bad", "Arrivée annulée"]);
+    if (v && v.statut == "annule" && ymd(v.heure_prevue) === ymd(t0)) out.push(["bad", "Arrivée annulée"]);
     else if (v && (v.phase == "atterri" || (v.heure_reelle && v.phase != "live"))) { out.push(["ok", "Atterri" + (v.heure_reelle ? " " + hhT(v.heure_reelle) : "")]); if (v.heure_reelle) arr = new Date(v.heure_reelle).getTime(); }
     else if (v && v.phase == "live") { const eta = v.heure_estimee ? new Date(v.heure_estimee).getTime() : null; out.push(["air", "✈ En vol" + (eta ? " · ETA " + hhT(eta) : "")]); if (eta && eta - t0 > 15 * 6e4) out.push(["warn", "Retard +" + Math.round((eta - t0) / 6e4) + " min"]); if (eta) arr = eta; }
-    else if (now > t0 + 2 * H) out.push(["mute", "Heure dépassée"]);
-    else if (now > t0 + 15 * 6e4) out.push(["warn", "En retard"]);
-    else if (t0 - now < 6 * H) out.push(["info", "À venir"]); }
+    else if (!x.prev && !x.reelA) {
+      if (now > t0 + 2 * H) out.push(["mute", "Arrivée non suivie"]);
+      else if (now > t0 + 15 * 6e4) out.push(["mute", "Arrivée à vérifier"]);
+      else if (t0 - now < 6 * H) out.push(["info", "À venir"]);
+    }
+  }
   if (t1 != null && t1 - now < 14 * H && now - t1 < 14 * H) { const v = pick(nd, "D", t1);
-    if (v && v.statut == "annule") out.push(["bad", "Départ annulé"]);
+    if (v && v.statut == "annule" && ymd(v.heure_prevue) === ymd(t1)) out.push(["bad", "Départ annulé"]);
     else if (v && (v.phase == "parti" || v.phase == "live" || v.heure_reelle || v.decolle_le)) out.push(["ok", "Décollé " + hhT(v.heure_reelle || v.decolle_le || v.heure_prevue)]);
     else if (x.typ == "R" && arr && arr + 45 * 6e4 > t1 + 5 * 6e4) out.push(["warn", "ETD ≈ " + hhT(arr + 45 * 6e4)]);
-    else if (now > t1 + 2 * H) out.push(["mute", "Heure dépassée"]);
-    else if (now > t1 + 15 * 6e4) out.push(["warn", "Départ en retard"]);
-    else if (x.t1 == null && t1 - now < 6 * H) out.push(["info", "À venir"]); }
+    else if (!x.prev && !x.reelD) {
+      if (now > t1 + 2 * H) out.push(["mute", "Départ non suivi"]);
+      else if (now > t1 + 15 * 6e4) out.push(["mute", "Départ à vérifier"]);
+      else if (x.t1 == null && t1 - now < 6 * H) out.push(["info", "À venir"]);
+    }
+  }
   return out;
 }
 const vLvDay = (x, j) => { const d0 = Date.parse(j + "T00:00:00Z"); return vLive(x, x.t1 != null ? d0 + x.t1 * 6e4 : null, x.t2 != null ? d0 + x.t2 * 6e4 : null); };
@@ -167,14 +242,17 @@ function vDetail(k) {
   const tt = (m, e, l) => `<div class="t">${l} <b>${e ? "≈" : ""}${hhm(m % 1440)}</b>${m >= 1440 ? " <span class=\"m\">(lendemain)</span>" : ""}${e ? ` <span class="m">· heure estimée, pas encore dans le Flight Allocation</span>` : ""}</div>`;
   const lA = x.t1 != null ? `<div class="vdl A"><div class="k">▾ Arrivée · vol ${E(vLab(x, na))}</div><div class="m">En provenance de</div>${apt(cs[0])}${tt(x.t1, x.e1, "STA")}</div>` : "";
   const lD = x.t2 != null ? `<div class="vdl D"><div class="k">▴ Départ · vol ${E(vLab(x, nd))}</div><div class="m">À destination de</div>${apt(cs[cs.length - 1])}${tt(x.t2, x.e2, "STD")}</div>` : "";
-  const js = new Set(); (VQDAYS || []).slice(1, 8).forEach(D => { if (D.it.some(y => y.typ == x.typ && y.num == x.num)) js.add(D.w); });
+  const paris = x.af ? `<div class="card afinfo"><b>Air France · heures locales</b>
+    ${x.t1 != null ? `<div>AF594 · Paris CDG ${x.af.deParis} → NKC ${hhm(x.t1)} · ${dmy(dt)}</div>` : ""}
+    ${x.t2 != null ? `<div>AF537 · NKC ${hhm(x.t2 % 1440)} → Paris CDG ${x.af.versParis} · ${dmy(+dt + Math.floor(x.t2/1440)*864e5)}</div>` : ""}</div>` : "";
+  const js = new Set(); const debut = Math.max(1, Math.min(VQDAYS.findIndex(d => d.j === j),24)); (VQDAYS || []).slice(debut, debut+7).forEach(D => { if (D.it.some(y => y.typ == x.typ && y.num == x.num)) js.add(D.w); });
   const esc = x.typ == "R" && x.t1 != null && x.t2 != null ? x.t2 - x.t1 : null, lv = vLvDay(x, j);
   const d = document.createElement("div"); d.className = "vdx"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true");
   d.innerHTML = `<div><div class="vdh"><div><div class="m" style="font-weight:700">${E(x.cie)}${x.cargo ? ` · <span class="bd warn">Cargo</span>` : ""}</div><h3>${E(vLab(x))}</h3><div class="m">${JSEML[dt.getUTCDay()]} ${E(j.slice(8, 10) + "/" + j.slice(5, 7) + "/" + j.slice(0, 4))} · ${{ R: "Rotation (arrivée puis départ)", A: "Arrivée", D: "Départ" }[x.typ]}</div></div><button type="button" class="vdc" data-vdc="1" aria-label="Fermer">✕</button></div>
 ${lv.length ? `<div class="vlv">${lv.map(([c, t]) => `<span class="bd ${c}">${E(t)}</span>`).join(" ")}</div>` : ""}${lA}${esc != null ? `<div class="m" style="text-align:center">Escale à Nouakchott : <b>${Math.floor(esc / 60)} h ${p2(esc % 60)}</b></div>` : ""}${lD}
-${x.appareil ? `<div class="m">Appareil habituel : <b>${E(x.appareil)}</b></div>` : ""}${x.obs && x.obs.length ? `<div class="m">${E(x.obs.join(" · "))}</div>` : ""}
-<div><div class="m" style="margin-bottom:4px"><b>Jours d'opération</b> (${js.size} / semaine)</div><div class="vdw">${[1, 2, 3, 4, 5, 6, 0].map(w => `<span class="${js.has(w) ? "on" : ""}">${JSEM[w]}</span>`).join("")}</div></div>
-<div class="m" style="font-size:12px">Programme indicatif : heures prévues (STA / STD) du Flight Allocation, à confirmer chaque jour auprès de l'exploitation.</div></div>`;
+${paris}${x.appareil ? `<div class="m">Appareil habituel : <b>${E(x.appareil)}</b></div>` : ""}${x.obs && x.obs.length ? `<div class="m">${E(x.obs.join(" · "))}</div>` : ""}
+<div><div class="m" style="margin-bottom:4px"><b>Sur 7 jours à partir du ${dmy(VQDAYS[debut].d)}</b></div><div class="vdw">${[1, 2, 3, 4, 5, 6, 0].map(w => `<span class="${js.has(w) ? "on" : ""}">${JSEM[w]}</span>`).join("")}</div></div>
+<div class="m" style="font-size:12px">${x.af ? "Horaires communiqués par Air France le 13 décembre 2026." : x.prev ? "Prévision à confirmer par l’exploitation." : "Horaires issus du Flight Allocation reçu par EPS Ops."}</div></div>`;
   document.body.appendChild(d); d.querySelector(".vdc").focus();
 }
 document.addEventListener("click", e => {
@@ -184,20 +262,20 @@ document.addEventListener("click", e => {
 document.addEventListener("keydown", e => { if (e.key == "Escape") document.querySelectorAll(".vdx").forEach(n => n.remove()); else if ((e.key == "Enter" || e.key == " ") && e.target.dataset && e.target.dataset.vx) { e.preventDefault(); vDetail(e.target.dataset.vx); } });
 /* semaine par compagnie : une ligne par compagnie, une colonne par jour (lundi → dimanche), numéros et heures prévues dans chaque case */
 function vWeekHTML(days, f, mode, rot2) {
-  const ord = [1, 2, 3, 4, 5, 6, 0], C = {}, DW = {}, sem = days.slice(1, 8), tw = sem[0].w; VWX = {};
+  const C = {}, DW = {}, sem = days.slice(1, 8), tw = sem[0].w, ord = sem.map(D => D.w);
   sem.forEach(D => { DW[D.w] = D; D.it.filter(f).forEach(x => { const c = x.pfx || x.cie; ((C[c] = C[c] || {})[D.w] = C[c][D.w] || []).push(x); }); });
   const cos = Object.keys(C).sort((a, b) => a.localeCompare(b, "fr"));
-  if (!cos.length) return `<div class="card m">Aucun vol régulier pour ce filtre.</div>`;
+  if (!cos.length && !sem.some(D => D.annules.length) && VRF !== "T") return `<div class="card m">Aucun vol régulier pour ce filtre.</div>`;
   /* AH4014 / AH4015 → AH4014/15 (notation courante des rotations) */
   const sn = n => { const [a, b] = n.split(" / "); if (!b) return a; let c = 0; while (c < a.length && a[c] == b[c]) c++; return c < 2 ? a + "/" + b : a + "/" + b.slice(Math.max(2, Math.min(c, b.length - 2))); };
   const h = (m, e) => `${e ? "≈" : ""}${hhm(m % 1440)}${m >= 1440 ? "<sup>+1</sup>" : ""}`;
   /* une information par ligne : compagnie cargo, numéro, arrivée, départ — rien ne déborde de la colonne */
   const it = (x, pf, j) => { const k = j + "|" + x.typ + "|" + x.num; VWX[k] = { x, j }; const lt = vLvTop(vLvDay(x, j)); return `<div class="vwi ${x.typ}${lt && lt[0] == "air" ? " inair" : ""}" data-vx="${E(k)}" role="button" tabindex="0" title="Détails du vol">${pf ? `<i>${E(x.pfx || x.cie)}</i>` : ""}<b>${E(sn(x.num))}</b>${x.t1 != null ? `<span class="a">${x.t2 != null ? "▾ " : ""}${h(x.t1, x.e1)}</span>` : ""}${x.t2 != null ? `<span class="d">${x.t1 != null ? "▴ " : ""}${h(x.t2, x.e2)}</span>` : ""}${lt ? `<u class="${lt[0]}">${E(lt[1].replace("✈ En vol · ", "✈ ETA ").replace("Heure dépassée", "Pas de suivi").replace("Départ en retard", "En retard").replace("Arrivée annulée", "Annulé").replace("Départ annulé", "Annulé"))}</u>` : ""}</div>`; };
   const mv = L => L.reduce((s, x) => s + (x.typ == "R" && rot2 ? 2 : 1), 0), byT = (a, b) => (a.t1 ?? a.t2) - (b.t1 ?? b.t2);
-  const leg = `<div class="m" style="font-size:12px">Heures prévues : <span style="color:var(--p);font-weight:700">▾ arrivée</span> · <span style="color:#b8740a;font-weight:700">▴ départ</span> · « ≈ » estimée · <sup>+1</sup> lendemain · barre violette = rotation${rot2 ? "" : " (comptée comme un seul vol)"}. Touchez un vol pour le détail (provenance, destination, aéroports). Faites glisser le tableau horizontalement sur téléphone.</div>`;
+  const leg = `<div class="m" style="font-size:12px">Heures prévues : <span style="color:var(--p);font-weight:700">▾ arrivée</span> · <span style="color:#b8740a;font-weight:700">▴ départ</span> · « ≈ » prévision · <sup>+1</sup> lendemain · barre violette = rotation${rot2 ? "" : " (comptée comme un seul vol)"}. Touchez un vol pour le détail (provenance, destination, aéroports). Faites glisser le tableau horizontalement sur téléphone.</div>`;
   if (mode == "semj") {
     /* sans colonne compagnie : chaque jour en ordre chronologique */
-    return `<div class="card vwj"><div>${ord.map(w => { const L = sem.find(D => D.w == w).it.filter(f).sort(byT); return `<section class="${w == tw ? "td" : ""}"><h4>${w == tw ? "Auj." : JSEM[w]}<b>${DW[w].j.slice(8, 10)}/${DW[w].j.slice(5, 7)}</b><small>${mv(L)} vol${mv(L) > 1 ? "s" : ""}</small></h4>${L.map(x => it(x, true, DW[w].j)).join("")}</section>`; }).join("")}</div></div>${leg}`;
+    return `<div class="card vwj"><div>${ord.map(w => { const L = sem.find(D => D.w == w).it.filter(f).sort(byT); return `<section data-date="${DW[w].j}" class="${w == tw ? "td" : ""}"><h4>${w == tw ? "Auj." : JSEM[w]}<b>${DW[w].j.slice(8, 10)}/${DW[w].j.slice(5, 7)}</b><small>${DW[w].disponible ? vNb(mv(L)) : "—"}</small><span>${DW[w].complet ? "Reçu" : vSource(DW[w])}</span></h4>${vAnnulations(DW[w])}${vNuit(DW[w])}${L.map(x => it(x, true, DW[w].j)).join("")}</section>`; }).join("")}</div></div>${leg}`;
   }
   return `<div class="card vwt"><table><thead><tr><th>Compagnie</th>${ord.map(w => `<th class="${w == tw ? "td" : ""}">${JSEM[w]}<small>${DW[w] ? DW[w].j.slice(8, 10) + "/" + DW[w].j.slice(5, 7) : ""}</small></th>`).join("")}</tr></thead><tbody>${cos.map(c => `<tr><td><b>${E(c)}</b><small>${mv(Object.values(C[c]).flat())} vols / sem.</small></td>${ord.map(w => `<td class="${w == tw ? "td" : ""}">${(C[c][w] || []).sort(byT).map(x => it(x, false, DW[w].j)).join("")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
 ${leg}`;
@@ -221,12 +299,16 @@ function vGroup(items, mode) {
   return [...G.entries()].sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0).map(([, v]) => v);
 }
 
-function vregData(DATA) {
-  /* programme de référence recalculé chaque lundi 00h : 3 semaines d'observations avant ce lundi */
-  const s0 = new Date(); s0.setUTCHours(0, 0, 0, 0);
-  const lun = new Date(s0.getTime() - ((s0.getUTCDay() + 6) % 7) * 864e5), since = new Date(lun.getTime() - 21 * 864e5);
-  const data = DATA.fr24.map(r => ({ numero: r[0], compagnie: r[1], immat: r[2], type_appareil: null, sens: r[3], provenance_destination: r[4], heure_prevue: r[5] + ":00Z" })).filter(v => v.heure_prevue >= since.toISOString().slice(0, 16) && v.heure_prevue < lun.toISOString()),
-    AL0 = DATA.alloc.map(r => ({ jour: r[0], sens: r[1], numero: r[2], numero_brut: r[3], heure_prevue: r[4] }));
+function vHistorique(DATA, s0) {
+  // Repli uniquement. Comparer les trois dernières occurrences disponibles de
+  // chaque jour plutôt que de compter les semaines sans relevés comme des zéros.
+  const dates = Array.from({ length: 7 }, () => new Set());
+  const data = DATA.fr24.slice().sort((a,b) => b[5].localeCompare(a[5])).filter(r => {
+    const j = r[5].slice(0, 10), w = new Date(j).getUTCDay();
+    if (dates[w].size < 3) dates[w].add(j);
+    return dates[w].has(j);
+  }).reverse().map(r => ({ numero: r[0], compagnie: r[1], immat: r[2], sens: r[3], provenance_destination: r[4], heure_prevue: r[5] + ":00Z" }));
+  const AL0 = DATA.alloc.filter(r => !r[5]).map(r => ({ jour: r[0], sens: r[1], numero: r[2], heure_prevue: r[3] }));
   /* heures prévues (STA / STD) issues des Flight Allocation importés : la plus récente l'emporte */
   const SCH = {};
   (AL0 || []).forEach(x => { const m = String(x.heure_prevue || "").match(/(\d{1,2})[:h](\d{2})/); if (!m) return; const k = vAlias(x.numero_brut || x.numero) + "|" + x.sens, w = new Date(x.jour + "T00:00:00Z").getUTCDay(); (SCH[k] = SCH[k] || []).push({ jour: x.jour, w, m: +m[1] * 60 + +m[2] }); });
@@ -285,9 +367,8 @@ function vregData(DATA) {
   });
   const obsT = (g, l) => g.occ.filter(o => Math.abs(o.m - g.med) > 45).length >= (g.nd >= 3 ? 2 : 1) ? `${l} variable (${hhm(g.min)} à ${hhm(g.max)})` : "";
   const vu = g => g.nd < 3 ? `vu ${g.nd} semaine${g.nd > 1 ? "s" : ""} sur 3` : "";
-  const SIX = {};
-  const d0 = new Date(s0.getTime() - 864e5);
-  const days = [...Array(9)].map((_, i) => { const d = new Date(d0.getTime() + i * 864e5); return { d, j: ymd(d), w: d.getUTCDay(), it: [] }; });
+
+  const days = [...Array(7)].map((_, i) => { const d = new Date(+s0 + i * 864e5); return { d, j: ymd(d), w: d.getUTCDay(), it: [] }; });
   days.forEach(D => {
     (ROT[D.w] || []).forEach(({ a, d, off, g }) => {
       const sa = sched(a), sd = sched(d), t1 = sa.m;
@@ -303,22 +384,181 @@ function vregData(DATA) {
       if (g.sens == "A") { const ns = Object.values(NS[g.id] || {}).sort((x, y) => y.c - x.c)[0]; if (ns && ns.c >= 2) obs.push(`même avion repart en ${ns.n}${ns.off ? " le lendemain (night-stop)" : ""}`); }
       D.it.push({ typ: g.sens, t1: g.sens == "A" ? sg.m : null, t2: g.sens == "D" ? sg.m : null, e1: g.sens == "A" && sg.src == "est", e2: g.sens == "D" && sg.src == "est", md: sg.m, k0: sg.m, num: g.n, pfx: g.cargo ? vCpx(g.occ[0]) : "", cie: g.cie, route: g.sens == "A" ? ap(g.pd) + " → NKC" : "NKC → " + ap(g.pd), cargo: g.cargo, appareil: g.typ, obs: obs.filter(Boolean) });
     });
-    D.mv = D.it.length;
-    D.it.forEach(x => { const [na, nd] = x.typ == "R" ? (x.num.includes(" / ") ? x.num.split(" / ") : [x.num, x.num]) : [x.num, x.num];
-      if (x.t1 != null) SIX[D.w + "|" + na + "|A"] = (x.e1 ? "≈" : "") + hhm(x.t1);
-      if (x.t2 != null) SIX[((D.w + (x.t2 >= 1440 ? 1 : 0)) % 7) + "|" + nd + "|D"] = (x.e2 ? "≈" : "") + hhm(x.t2); });
   });
-  /* vols spéciaux : privés, navettes, affrètements, et vols commerciaux vus une seule fois */
-  const IR = O.filter(o => o.cat != "com" || (!used.has(o.w + "|" + o.k) && (LG[o.w + "|" + o.k] || {}).nd < 2 && !(o.sens == "D" && FRT.has(o.n)))).map(o => ({ ...o, cat: o.cat == "com" ? "occ" : o.cat })).sort((x, y) => y.d - x.d);
-  const regN = new Set(Object.values(LG).filter(g => g.nd >= 2 || used.has(g.id)).map(g => g.n).concat([...FRT])), regP = new Set([...regN].map(n => n.slice(0, 2)));
-  return { t: Date.now(), since, s0, d0, lun, days, IR, n: O.length, regN, regP, SIX, nsta: Object.keys(SCH).length };
+  return days;
+}
+
+// Le programme couvre la veille (rotations de nuit), aujourd'hui, les 29 jours
+// suivants et le début du lendemain. Toutes les bornes sont en UTC à NKC.
+const vJour = j => new Date(j).getUTCDay();
+const vMinutes = h => /^([01]\d|2[0-3]):[0-5]\d$/.test(h) ? +h.slice(0,2) * 60 + +h.slice(3) : null;
+const vCle = (sens, num) => sens + "|" + vAlias(num);
+const vComplet = L => L.length >= 5 && ["A", "D"].every(s => L.some(v => v.sens === s));
+// Le retrait du lundi concerne les projections. Un mouvement daté fourni par
+// l'exploitation reste prioritaire. Le départ de nuit peut tomber le mardi.
+function vAncienneRotationAF(D,v) {
+  return (D.w === 1 && (v.k === "A|AF594" || v.k === "D|AF537")) ||
+    (D.w === 2 && v.k === "D|AF537" && v.m < 240);
+}
+const vSource = D => D.complet ? "Flight Allocation" : D.partiel ? "Planning partiel" : D.disponible ? "Prévision" : "En attente";
+// Avis du 13 décembre : heures locales à chaque aéroport. Ces deux rotations
+// datées ne changent pas le modèle de toutes les semaines suivantes.
+const VAF = {
+  "2026-12-16": { deParis:"19:25", arrivee:"23:45", depart:"02:05", versParis:"08:10", ouverture:"22:00", fermeture:"00:25" },
+  "2026-12-18": { deParis:"18:10", arrivee:"22:30", depart:"00:50", versParis:"06:55", ouverture:"21:00", fermeture:"23:20" }
+};
+function vAvisAF(D,liste,avis) {
+  const veille = ymd(+D.d - 864e5), j = avis[D.j] ? D.j : veille, af = avis[j];
+  if (!af) return;
+  const arrivee = j === D.j;
+  // Retirer les anciens horaires projetés, y compris le retour avant minuit.
+  for (const [k,v] of liste) {
+    if (v.prev && v.num.startsWith("AF") && (arrivee || (v.sens === "D" && v.m < 240))) liste.delete(k);
+  }
+  const sens = arrivee ? "A" : "D", num = arrivee ? "AF594" : "AF537";
+  const k = vCle(sens,num), m = vMinutes(arrivee ? af.arrivee : af.depart);
+  const recu = liste.get(k);
+  // Priorité à une allocation datée et aux annulations EPS Ops. Un départ
+  // déjà reprogrammé le soir-même ne doit pas être ajouté le lendemain.
+  if (recu && !recu.prev) {
+    if (recu.m === m) recu.avis = af;
+    return;
+  }
+  liste.set(k,{k,num,sens,m,code:"CDG",prev:false,avis:af});
+  if (!D.complet) D.partiel = true;
+}
+function vregData(DATA, references = [], avis = VAF) {
+  const s0 = new Date(); s0.setUTCHours(0,0,0,0);
+  const d0 = new Date(+s0 - 864e5), today = ymd(s0);
+  const days = Array.from({ length: 32 }, (_, i) => {
+    const d = new Date(+d0 + i * 864e5);
+    return { d, j: ymd(d), w: d.getUTCDay(), it: [], annules: [] };
+  });
+  const parDate = new Map(), annules = new Map(), paires = new Set();
+  // Les annulations sont datées et portent sur un sens. Elles ne sont jamais
+  // reprises comme une annulation des semaines suivantes.
+  const annuler = (j, sens, num) => {
+    if (!annules.has(j)) annules.set(j, new Set());
+    annules.get(j).add(vCle(sens, num));
+  };
+  for (const [j, sens, num] of DATA.annules || []) annuler(j, sens, num);
+  for (const l of Object.values(LVN)) for (const v of l)
+    if (v.statut === "annule" && v.heure_prevue) annuler(ymd(v.heure_prevue), v.sens, v.numero);
+  for (const [j,sens,raw,h,code,annule,estime,reel] of DATA.alloc) {
+    const num = vAlias(raw), m = vMinutes(h);
+    if (!vIata(num) || !["A","D"].includes(sens)) continue;
+    if (annule) annuler(j, sens, num);
+    if (m == null && !annule) continue;
+    if (!parDate.has(j)) parDate.set(j, new Map());
+    const k = vCle(sens,num), entries = parDate.get(j);
+    if (!entries.has(k)) entries.set(k, { k, sens, num, m, code: ap(code), estime, reel, annule });
+  }
+  // Archives contrôlées : compléter les jours de référence absents ou
+  // mal interprétés, sans changer les opérations ni les confirmations du jour.
+  for (const {jour, vols} of references) {
+    if (jour >= today) continue;
+    const historique = [...(parDate.get(jour) || new Map()).values()];
+    // Un ancien import de deux blocs a parfois laissé des départs en double
+    // dans les arrivées. Ne pas prendre ces doublons pour des vols récurrents.
+    if (vComplet(historique) && historique.length <= vols.length) continue;
+    const modele = new Map();
+    for (const [sens, raw, h, code] of vols) {
+      const num = vAlias(raw), k = vCle(sens,num), m = vMinutes(h);
+      if (m != null && vIata(num) && ["A","D"].includes(sens)) modele.set(k,{k,sens,num,m,code});
+    }
+    if (vComplet([...modele.values()])) parDate.set(jour,modele);
+  }
+  const complet = Array.from({length:7}, () => []);
+  for (const [j, entries] of parDate)
+    if (vComplet([...entries.values()])) complet[vJour(j)].push(j);
+  complet.forEach(js => js.sort().reverse());
+
+  // Secours quand aucun planning complet du même jour n'est disponible.
+  const secours = Array.from({length:7}, () => new Map());
+  for (const D of vHistorique(DATA, s0)) for (const x of D.it) {
+    const [a, d = a] = x.num.split(" / "), codes = x.route.split(" → ");
+    if (x.typ === "R") paires.add(a + "|" + d);
+    function add(sens, num, m, code) {
+      const k = vCle(sens,num), w = (D.w + Math.floor(m / 1440)) % 7;
+      secours[w].set(k, { k, sens, num, m: m % 1440, code });
+    }
+    if (x.t1 != null) add("A", a, x.t1, codes[0]);
+    if (x.t2 != null) add("D", d, x.t2, codes.at(-1));
+  }
+
+  const mouvements = [];
+  days.forEach((D,i) => {
+    const exact = parDate.get(D.j) || new Map(), liste = new Map();
+    D.complet = complet[D.w].includes(D.j);
+    D.partiel = !D.complet && exact.size > 0;
+    if (!D.complet) {
+      // Une ligne du lendemain (ex. KP15 à 06h20) n'est pas un planning complet.
+      D.reference = complet[D.w].find(j => j < D.j);
+      const modele = D.reference ? parDate.get(D.reference) : secours[D.w];
+      for (const v of modele.values()) {
+        if (v.m == null) continue;
+        if (vAncienneRotationAF(D,v)) continue;
+        liste.set(v.k, { ...v, estime: null, reel: null, prev: true });
+      }
+    }
+    for (const [k,v] of exact) liste.set(k, { ...v, prev:false });
+    const j0 = ymd(+D.d - 864e5);
+    const retourDejaRecu = avis[j0] && (parDate.get(j0)?.has("D|AF537") || annules.get(j0)?.has("D|AF537"));
+    if (!retourDejaRecu) vAvisAF(D,liste,avis);
+    const retires = annules.get(D.j) || new Set();
+    for (const k of retires) {
+      liste.delete(k);
+      const [sens,num] = k.split("|");
+      D.annules.push({sens,num,typ:sens,cargo:vCargo({numero:num})});
+    }
+    D.disponible = liste.size > 0 || D.annules.length > 0;
+    for (const v of liste.values()) if (v.m != null)
+      mouvements.push({ ...v, D, t: i * 1440 + v.m, numero:v.num });
+  });
+
+  // Appairer uniquement après retrait des mouvements annulés. Un départ ne
+  // peut servir qu'une fois. Les vols Mauritania Airlines restent individuels.
+  mouvements.sort((a,b) => a.t - b.t);
+  const utilises = new Set();
+  for (const v of mouvements) {
+    if (utilises.has(v)) continue;
+    const a = v.sens === "A" ? v : null;
+    let d = a ? null : v;
+    if (a && !vMAI(a)) {
+      const candidats = mouvements.filter(z => z.sens === "D" && z.t > a.t && z.t - a.t <= 240 &&
+        !utilises.has(z) && z.num.slice(0,2) === a.num.slice(0,2) && z.prev === a.prev);
+      const connu = candidats.find(z => z.num === vRet(a.num) || z.num === a.num || paires.has(a.num + "|" + z.num));
+      d = connu || (candidats.length === 1 ? candidats[0] : null);
+      if (d) utilises.add(d);
+    }
+    const t1 = a ? a.m : null, t2 = d ? d.t - v.t + v.m : null;
+    const num = a && d && a.num !== d.num ? a.num + " / " + d.num : v.num;
+    const route = [a?.code, "NKC", d?.code].filter(Boolean).join(" → ");
+    const obs = [], af = (a && d ? a.avis && d.avis : v.avis) || null;
+    if (af && d) {
+      const fin = af.fermeture < af.ouverture ? " (+1)" : "";
+      obs.push("Enregistrement à NKC " + af.ouverture + " – " + af.fermeture + fin);
+    }
+    for (const z of [a,d]) if (z && !z.prev) {
+      if (z.reel) obs.push((z.sens === "A" ? "Arrivée à " : "Départ à ") + z.reel);
+      else if (z.estime && z.estime !== hhm(z.m)) obs.push((z.sens === "A" ? "ETA " : "ETD ") + z.estime);
+    }
+    v.D.it.push({typ:a && d ? "R" : v.sens, num, route, t1, t2, e1:v.prev && !!a, e2:v.prev && !!d,
+      k0:v.m, md:v.m, prev:v.prev, af, reelA:a?.reel, reelD:d?.reel, cargo:vCargo(v), pfx:vCpx(v), cie:vCie(v), obs, j:v.D.j });
+  }
+  // Le jour du départ, rappeler la rotation de la veille sans la recompter.
+  days.forEach((D,i) => {
+    D.nuit = i ? days[i-1].it.filter(x => x.typ === "R" && x.t2 >= 1440) : [];
+  });
+  return {days, s0, d0, today};
 }
 
 const E = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const dmy = d => { d = new Date(d); return p2(d.getUTCDate()) + "/" + p2(d.getUTCMonth() + 1); };
 /* accueil : vols sur 24 h (journée 00h–24h) ; la dernière vue ouverte est reprise tant que l'application n'a pas été fermée complètement (mémoire de session) */
 const VSS = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) { return null; } };
-let R = null, GEN = null, VRJ = +(VSS("pv_j") || 0), VRW = VSS("pv_w") || "jour", VRWM = false, VRF = "T", TRI = "creneau", LAST = null;
+let V30 = Math.min(29, Math.max(0, parseInt(VSS("pv_m"),10) || 0));
+let R = null, GEN = null, VRJ = Math.min(6, Math.max(0, parseInt(VSS("pv_j"),10) || 0)), VRW = VSS("pv_w") || "jour", VRF = "T", TRI = "creneau", LAST = null;
 try { TRI = localStorage.getItem("pv_tri") || "creneau"; } catch (e) { }
 function vTimeline(L, w0, w1, nowA) {
   const span = w1 - w0, P = a => (Math.max(0, Math.min(span, a - w0)) / span * 100).toFixed(2) + "%";
@@ -329,55 +569,149 @@ function vTimeline(L, w0, w1, nowA) {
   const labs = []; for (let a = w0; a <= w1; a += span > 1440 ? 720 : 360) labs.push(`<span style="left:${P(a)}">${p2(Math.floor(a % 1440 / 60))}h</span>`);
   return `<div class="vtl"><div class="vtb">${g}</div><div class="vtx">${labs.join("")}</div></div>`;
 }
+const vFiltre = x => VRF === "T" || (VRF === "C" ? x.cargo : x.typ === VRF);
+const vNb = n => n + (n > 1 ? " vols" : " vol");
+function vNuit(D) {
+  return D.nuit.filter(x => VRF === "D" || vFiltre(x)).map(x => {
+    const k = x.j + "|" + x.typ + "|" + x.num;
+    VWX[k] = {x,j:x.j};
+    return `<button type="button" class="nuit" data-vx="${E(k)}">▴ ${E(x.num.split(" / ").at(-1))} · ${x.prev ? "≈" : ""}${hhm(x.t2 % 1440)}<small>Rotation du ${dmy(x.j)}</small></button>`;
+  }).join("");
+}
+function vAnnulations(D) {
+  return D.annules.filter(vFiltre).map(v => `<div class="cancel">${E(v.num)} · ${v.sens === "A" ? "Arrivée annulée" : "Départ annulé"}</div>`).join("");
+}
+function vMois(days) {
+  const dates = days.slice(1,31), premier = dates[0], dernier = dates.at(-1);
+  const format = d => d.toLocaleDateString("fr-FR", {day:"numeric",month:"long", year:"numeric", timeZone:"UTC"});
+  const cases = dates.map((D,i) => {
+    const n = D.it.filter(vFiltre).length, actif = i === V30;
+    const statut = D.complet ? "recu" : D.partiel ? "partiel" : "";
+    const label = JSEML[D.w] + " " + format(D.d) + ", " + vSource(D) + (D.disponible ? ", " + vNb(n) : "");
+    return `<button type="button" class="vmdate ${statut}" data-month="${i}" aria-pressed="${actif}" aria-label="${E(label)}" title="${E(label)}"${i === 0 ? ' style="grid-column:' + ((D.w + 6) % 7 + 1) + '"' : ""}>
+      <b>${dmy(D.d)}</b><small>${D.disponible ? vNb(n) : "—"}</small>${D.annules.length ? '<i title="Annulation">!</i>' : ""}</button>`;
+  });
+  return `<section class="card vmcal" aria-label="Calendrier des 30 prochains jours">
+    <div class="row"><strong>Du ${format(premier.d)} au ${format(dernier.d)}</strong></div>
+    <div class="vmgrid">${[1,2,3,4,5,6,0].map(w => "<span>"+JSEM[w]+"</span>").join("")}${cases.join("")}</div>
+    <div class="vmleg"><span class="recu">Planning reçu</span><span class="partiel">Partiel</span><span>Prévision</span></div>
+    </section>`;
+}
+function vProvenance(D) {
+  const label = D.complet ? "Planning reçu dans EPS Ops" : D.partiel ? "Planning partiel · ≈ prévision" : D.disponible ? "Horaires prévisionnels" : "Planning en attente";
+  return `<div class="src">${label}${D.reference ? " · référence du " + dmy(D.reference) : ""}</div>`;
+}
 function render() {
+  affichageEnAttente = false;
+  const oldScroll = document.querySelector(".vwj")?.scrollLeft || 0;
+  VWX = {};
+  const mois = VRW === "mois", semaine = /^sem/.test(VRW);
+  const civil = mois || semaine || VRW === "jour";
+
   VQDAYS = R.days; const AT = a => new Date(R.d0.getTime() + a * 6e4);
   const ALL = R.days.flatMap((D, j) => D.it.map(x => { const a0 = j * 1440 + (x.t1 ?? x.t2), a1 = j * 1440 + (x.t2 ?? x.t1); return { ...x, a0, a1, k0: a0, md: a0 % 1440 }; }));
-  const nowA = Math.floor((Date.now() - R.d0.getTime()) / 6e4), cur = Math.floor((nowA - 480) / 1440), sd = cur + VRJ;
-  const W = { shift: [sd * 1440 + 480, sd * 1440 + 1920, "Shift 08h → 08h"], jour: [sd * 1440, sd * 1440 + 1440, "Journée 00h → 24h"], h48: [sd * 1440 + 480, sd * 1440 + 3360, "48 h (2 shifts)"], passes: [cur * 1440 + 480, nowA, "Vols passés du shift en cours"] }[VRW] || [sd * 1440 + 480, sd * 1440 + 1920, "Semaine"];
-  const inW = (x, w0, w1) => x.a0 < w1 && x.a1 >= w0 && (VRW != "passes" || x.a1 < nowA);
+  const nowA = Math.floor((Date.now() - R.d0.getTime()) / 6e4), cur = Math.floor((nowA - 480) / 1440), sd = mois ? 1 + V30 : civil ? 1 + VRJ : cur + VRJ, D = R.days[sd];
+  const W = { mois: [sd * 1440, sd * 1440 + 1440, JSEML[D.w] + " " + dmy(D.d)], shift: [sd * 1440 + 480, sd * 1440 + 1920, "Shift 08h → 08h"], jour: [sd * 1440, sd * 1440 + 1440, "Journée 00h → 24h"], h48: [sd * 1440 + 480, sd * 1440 + 3360, "48 h (2 shifts)"], passes: [cur * 1440 + 480, nowA, "Vols passés du shift en cours"] }[VRW] || [sd * 1440 + 480, sd * 1440 + 1920, "Semaine"];
+  const inW = (x, w0, w1) => x.a0 < w1 && (civil ? x.a0 : x.a1) >= w0 && (VRW != "passes" || x.a1 < nowA);
   const dayLab = a => { const d = AT(a); return `${JSEM[d.getUTCDay()]} ${dmy(d)}`; };
   const WI = ALL.filter(x => inW(x, W[0], W[1])).map(x => { const k = Math.floor(x.a0 / 360); return { ...x, ck: k, cl: PERL[k % 4] + " · " + dayLab(x.a0) }; });
-  const its = WI.filter(x => VRF == "T" || (VRF == "C" ? x.cargo : x.typ == VRF)); LAST = { lab: W[2], d: AT(W[0]), its };
-  const mvC = L => L.length; /* page Programme de vol : une rotation compte pour un vol */
+  const its = WI.filter(vFiltre); LAST = { lab: mois ? "Journée" : W[2], d: AT(W[0]), its };
   let nx = "";
-  { const ev = []; WI.forEach(x => { if (x.t1 != null) ev.push([x.a0, vLab(x, x.num.split(" / ")[0]), "arrivée"]); if (x.t2 != null) ev.push([x.a1, vLab(x, x.num.split(" / ").pop()), "départ"]); }); const n = ev.filter(e => e[0] >= nowA).sort((a, b) => a[0] - b[0])[0]; if (n && nowA >= W[0]) { const dm = n[0] - nowA; nx = `<div class="vnx"><i></i>Prochain : <b>${E(n[1])}</b> ${n[2]} prévu à <b>${hhm(n[0] % 1440)}</b>, dans ${dm < 60 ? dm + " min" : Math.floor(dm / 60) + " h " + p2(dm % 60)}</div>`; } }
-  const tm = (a, e, cl) => `<span class="${cl}">${e ? "≈" : ""}${hhm(a % 1440)}${Math.floor(a / 1440) > Math.floor(W[0] / 1440) ? "<sup>+1</sup>" : ""}</span>`;
-  const row = x => `<div class="vrr ${x.typ}${x.a1 < nowA ? " past" : ""}"><i></i><div class="vrt">${x.t1 != null ? tm(x.a0, x.e1, "a") : ""}${x.t2 != null ? tm(x.a1, x.e2, "d") : ""}</div><div class="vrv"><b>${E(vLab(x))}</b>${x.cargo ? ` <span class="bd warn">Cargo</span>` : ""}<div class="m">${x.pfx ? "" : E(x.cie) + " · "}${E(x.route)}</div>${x.obs.length ? `<div class="vro">${E(x.obs.join(" · "))}</div>` : ""}${(L => L.length ? `<div class="vlv">${L.map(([c, t]) => `<span class="bd ${c}">${E(t)}</span>`).join(" ")}</div>` : "")(vLive(x, x.t1 != null ? AT(x.a0).getTime() : null, x.t2 != null ? AT(x.a1).getTime() : null))}</div><span class="vrb">${{ R: "Rot", A: "Arr", D: "Dép" }[x.typ]}</span></div>`;
-  const list = vGroup(its, TRI).map(([l, xs]) => `${l ? `<div class="vrg"><span>${E(l)}</span><span>${mvC(xs)} vols</span></div>` : ""}<div class="card vrl">${xs.map(row).join("")}</div>`).join("") || `<div class="card m">Aucun vol régulier sur cette période.</div>`;
+  { const ev = []; its.filter(x => !x.prev).forEach(x => { if (x.t1 != null) ev.push([x.a0, vLab(x, x.num.split(" / ")[0]), "arrivée"]); if (x.t2 != null) ev.push([x.a1, vLab(x, x.num.split(" / ").pop()), "départ"]); }); const n = ev.filter(e => e[0] >= nowA && e[0] < W[1]).sort((a, b) => a[0] - b[0])[0]; if (n && nowA >= W[0]) { const dm = n[0] - nowA; nx = `<div class="vnx"><i></i><span><b>${E(n[1])}</b> · ${n[2]} à <b>${hhm(n[0] % 1440)}</b> · dans ${dm < 60 ? dm + " min" : Math.floor(dm / 60) + " h " + p2(dm % 60)}</span></div>`; } }
+  const tm = (a, e, cl) => `<span class="${cl}">${e ? "≈" : ""}${hhm(a % 1440)}${Math.floor(a / 1440) > Math.floor(W[0] / 1440) ? "<sup>+" + (Math.floor(a / 1440) - Math.floor(W[0] / 1440)) + "</sup>" : ""}</span>`;
+  const row = x => {
+    const k = x.j + "|" + x.typ + "|" + x.num;
+    VWX[k] = {x, j:x.j};
+    return `<div role="button" tabindex="0" data-vx="${E(k)}" class="vrr ${x.typ}${x.a1 < nowA ? " past" : ""}"><i></i><div class="vrt">${x.t1 != null ? tm(x.a0, x.e1, "a") : ""}${x.t2 != null ? tm(x.a1, x.e2, "d") : ""}</div><div class="vrv"><b>${E(vLab(x))}</b>${x.cargo ? ` <span class="bd warn">Cargo</span>` : ""}<div class="m">${x.pfx ? "" : E(x.cie) + " · "}${E(x.route)}</div>${x.obs.length ? `<div class="vro">${E(x.obs.join(" · "))}</div>` : ""}${(L => L.length ? `<div class="vlv">${L.map(([c, t]) => `<span class="bd ${c}">${E(t)}</span>`).join(" ")}</div>` : "")(vLive(x, x.t1 != null ? AT(x.a0).getTime() : null, x.t2 != null ? AT(x.a1).getTime() : null))}</div><span class="vrb">${{ R: "Rot", A: "Arr", D: "Dép" }[x.typ]}</span></div>`; };
+  const list = vGroup(its, TRI).map(([l, xs]) => `${l ? `<div class="vrg"><span>${E(l)}</span><span>${vNb(xs.length)}</span></div>` : ""}<div class="card vrl">${xs.map(row).join("")}</div>`).join("") || `<div class="card m">${WI.length ? "Aucun vol pour ce filtre." : D.disponible ? "Aucun vol actif sur cette période." : "Planning indisponible pour cette date."}</div>`;
   const chip = (k, l) => `<button type="button" class="btn${VRF == k ? " p" : ""}" data-f="${k}">${l}</button>`;
-  const wb = (k, l) => `<button type="button" class="btn${VRW == k ? " p" : ""}" data-w="${k}">${l}</button>`;
-  const strip = [...Array(7)].map((_, i) => { const j = cur + i, w0 = j * 1440 + 480, n = mvC(ALL.filter(x => x.a0 < w0 + 1440 && x.a1 >= w0)), d = AT(j * 1440); return `<button type="button" class="vrd${i == VRJ && VRW != "passes" && !/^sem/.test(VRW) ? " on" : ""}" data-j="${i}"><span>${i == 0 ? "Shift" : JSEM[d.getUTCDay()]}</span><b>${dmy(d)}</b><small>${n} vol${n > 1 ? "s" : ""}</small></button>`; }).join("");
+  const wb = (k, l) => `<button type="button" class="btn${VRW == k ? " p" : ""}" aria-pressed="${VRW == k}" data-w="${k}">${l}</button>`;
+  const strip = [...Array(7)].map((_, i) => {
+    const j = (civil ? 1 : cur) + i, w0 = j * 1440 + (civil ? 0 : 480), d = R.days[j];
+    const n = civil ? d.it.filter(vFiltre).length : ALL.filter(x => vFiltre(x) && x.a0 < w0 + 1440 && x.a1 >= w0).length;
+    return `<button type="button" title="${vSource(d)}" class="vrd${i === VRJ && VRW !== "passes" && !semaine ? " on" : ""}" data-j="${i}"><span>${i ? JSEM[d.w] : civil ? "Auj." : "Shift"}</span><b>${dmy(d.d)}</b><small>${d.disponible || n ? vNb(n) : "—"}</small></button>`;
+  }).join("");
   const AIR = ALL.filter(x => x.t1 != null).map(x => ({ x, l: vLive(x, AT(x.a0).getTime(), null) })).filter(z => z.l.some(c => c[0] == "air")).sort((a, b) => a.x.a0 - b.x.a0);
   /* carte unique, repliée : nombre de vols en l'air et compagnies ; touchée, elle déplie la liste des vols en direct */
   const cies = [...new Set(AIR.map(({ x }) => x.pfx || x.cie))], ciesT = cies.slice(0, 3).join(", ") + (cies.length > 3 ? ` … (+${cies.length - 3})` : "");
   const airC = AIR.length ? `<details class="card vair" id="vair"${VAIRO ? " open" : ""}><summary><i></i><span><b>${AIR.length} vol${AIR.length > 1 ? "s" : ""} en l'air</b> vers Nouakchott<small>${E(ciesT)}</small></span><em>▾</em></summary><div class="vail">${AIR.map(({ x, l }) => { const c = (x.route.match(/[A-Z0-9]{3,4}/g) || [])[0]; return `<div><span><b>${E(vLab(x, x.num.split(" / ")[0]))}</b> <span class="m">${E(x.pfx ? "" : x.cie + " · ")}de ${E((AIRP[c] || [c])[0])}</span></span><span>${l.map(([k, t]) => `<span class="bd ${k}">${E(t.replace("✈ En vol · ", ""))}</span>`).join(" ")}</span></div>`; }).join("")}</div></details>` : "";
-  document.getElementById("app").innerHTML = `<div><h1>Programme de vol · Nouakchott-Oumtounsy (NKC)</h1><div class="m">Vols réguliers · heures locales (UTC) · programme du ${dmy(GEN)} à ${p2(GEN.getUTCHours())}h${p2(GEN.getUTCMinutes())}${LVT ? ` · suivi en direct ${hhT(LVT)}` : ""} · tirez vers le bas pour actualiser</div><button type="button" id="vrel" onclick="vRecharger(this)" style="margin-top:6px;border:1px solid #CBDAF0;background:#fff;color:#1B4890;border-radius:10px;padding:7px 12px;font:inherit;font-weight:700;cursor:pointer">🔄 Recharger</button></div>${airC}
-<div class="vqs"><input id="vq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Rechercher un vol : numéro, compagnie, destination…" value="${E(VQ)}"></div><div id="vqr">${vSearchHTML()}</div><div id="vmain" class="vmain"${VQ.trim() ? " hidden" : ""}><div class="vrs">${strip}</div>
-<div style="display:flex;gap:4px;flex-wrap:wrap">${wb("semj", "Semaine")}${wb("shift", "Shift 08h → 08h")}${VRWM || VRW != "shift" ? wb("jour", "Journée 00h–24h") + wb("h48", "48 h") + wb("passes", "Vols passés") : `<button type="button" class="btn" data-more="1">Voir plus ▾</button>`}</div>
-${/^sem/.test(VRW) ? "" : `<div class="card"><div class="row" style="align-items:baseline;flex-wrap:wrap"><div><b style="font-size:22px">${mvC(WI)} vols</b> <span class="m">${E(W[2])}${VRW == "passes" ? "" : " · " + dayLab(W[0])}</span></div><div class="vrk"><span class="R">${WI.filter(x => x.typ == "R").length} rotations</span><span class="A">${WI.filter(x => x.typ == "A").length} arrivées</span><span class="D">${WI.filter(x => x.typ == "D").length} départs</span></div></div>${nx}${vTimeline(WI, W[0], Math.max(W[1], W[0] + 60), nowA)}</div>`}
-<div class="row" style="flex-wrap:wrap"><div style="display:flex;gap:4px;flex-wrap:wrap">${chip("T", "Tout")}${chip("R", "Rotations")}${chip("A", "Arrivées")}${chip("D", "Départs")}${chip("C", "Cargo")}</div>${/^sem/.test(VRW) ? "" : `<div style="display:flex;gap:6px;align-items:center"><label class="m" for="tri">Trier par</label><select id="tri">${VTRL.map(([k, l]) => `<option value="${k}" ${TRI == k ? "selected" : ""}>${l}</option>`).join("")}</select><button type="button" class="btn" id="cp">📋 Copier</button></div>`}</div>
-${/^sem/.test(VRW) ? vWeekHTML(R.days, x => VRF == "T" || (VRF == "C" ? x.cargo : x.typ == VRF), VRW, false) : list}</div>
-<div class="card vrn">⚠️ <b>Programme indicatif</b> · vols réguliers · ≈ heure estimée. À confirmer chaque jour auprès de l’exploitation.</div>
-<footer>Programme établi à partir du Flight Allocation et des vols observés (Flightradar24) sur les trois dernières semaines. Vols privés, d’État et occasionnels non affichés. EPS — El Baraka Prestations de Services.</footer>`;
+  const source = horsLigne ? "Copie de secours · EPS Ops indisponible" : "EPS Ops · vérifié à " + hhT(verifie) + " UTC";
+  const importDate = GEN ? "Flight Allocation importé le " + dmy(GEN) + " à " + hhT(GEN) + " UTC" : "Aucun import disponible";
+  document.getElementById("app").innerHTML = `<header><div class="headline"><h1>Vols NKC <span>Nouakchott-Oumtounsy</span></h1><button type="button" class="btn" id="vrel" onclick="vRecharger(this)">↻ Recharger</button></div>
+<div class="m" role="status"><span class="sync${horsLigne ? " off" : ""}">${source}</span><span class="importdate">${importDate}</span></div></header>${airC}
+<div class="vqs"><input aria-label="Rechercher un vol" id="vq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Vol, compagnie ou destination…" value="${E(VQ)}"></div><div id="vqr">${vSearchHTML()}</div><div id="vmain" class="vmain"${VQ.trim() ? " hidden" : ""}>${mois || semaine ? "" : `<div class="vrs">${strip}</div>`}
+<div class="vtabs" role="group" aria-label="Période">${wb("semj", "Semaine")}${wb("mois", "30 jours")}${wb("shift", "Shift 08h → 08h")}${wb("jour", "Journée 00h–24h")}${wb("h48", "48 h")}${wb("passes", "Vols passés")}</div>
+${mois ? vMois(R.days) : ""}
+${semaine ? "" : `<div class="card"><div class="row" style="align-items:baseline;flex-wrap:wrap"><div><b style="font-size:22px">${!D.disponible && !WI.length ? "En attente" : vNb(its.length)}</b> <span class="m">${E(W[2])}${VRW == "passes" || mois ? "" : " · " + dayLab(W[0])}</span></div><div class="vrk"><span class="R">${its.filter(x => x.typ == "R").length} rotations</span><span class="A">${its.filter(x => x.typ == "A").length} arrivées</span><span class="D">${its.filter(x => x.typ == "D").length} départs</span></div></div>${civil ? vProvenance(D) + vAnnulations(D) + vNuit(D) : R.days.filter((z,i)=>i*1440<W[1] && (i+1)*1440>W[0] && z.annules.length).map(z=>dmy(z.d)+vAnnulations(z)).join("")}${nx}${vTimeline(its, W[0], Math.max(W[1], W[0] + 60), nowA)}</div>`}
+<div class="row" style="flex-wrap:wrap"><div class="filters">${chip("T", "Tout")}${chip("R", "Rotations")}${chip("A", "Arrivées")}${chip("D", "Départs")}${chip("C", "Cargo")}</div>${/^sem/.test(VRW) ? "" : `<div class="sorting"><label class="m" for="tri">Trier par</label><select id="tri">${VTRL.map(([k, l]) => `<option value="${k}" ${TRI == k ? "selected" : ""}>${l}</option>`).join("")}</select><button type="button" class="btn" id="cp">📋 Copier</button></div>`}</div>
+${semaine ? vWeekHTML(R.days, vFiltre, VRW, false) : list}</div>
+<div class="card vrn"><b>≈ Prévision</b> · Horaires en UTC, heure locale de Nouakchott. Une rotation compte pour un vol, rattaché au jour de son arrivée. Les annulations sont exclues du total.</div>
+<footer>Flight Allocation d’EPS Ops · En attendant le planning, les prévisions reprennent le dernier jour comparable ou les observations Flightradar24. À confirmer auprès de l’exploitation.<br>EPS — El Baraka Prestations de Services.</footer>`;
+  if (oldScroll && semaine) document.querySelector(".vwj")?.scrollTo(oldScroll,0);
 }
 document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b || !R) return;
-  if (b.dataset.j != null) { VRJ = +b.dataset.j; if (VRW == "passes" || /^sem/.test(VRW)) VRW = "shift"; }
-  else if (b.dataset.w) VRW = b.dataset.w; else if (b.dataset.more) VRWM = true; else if (b.dataset.f) VRF = b.dataset.f; else if (b.dataset.qf) VQF = b.dataset.qf;
-  else if (b.id == "cp") { const L = vGroup(LAST.its, "heure")[0][1], n = L.length, T = [`Vols réguliers NKC — ${LAST.lab} du ${JSEML[LAST.d.getUTCDay()]} ${dmy(LAST.d)} (${n} vols)`, "Programme indicatif (heures prévues), sous réserve de changements.", ""]; L.forEach(x => T.push(`${x.typ == "R" ? (x.e1 ? "≈" : "") + hhm(x.a0 % 1440) + " → " + (x.e2 ? "≈" : "") + hhm(x.a1 % 1440) : ((x.e1 || x.e2) ? "≈" : "") + hhm(x.a0 % 1440)}  ${vLab(x)}  ${{ R: "Rotation", A: "Arrivée", D: "Départ" }[x.typ]}  ${x.route}`)); navigator.clipboard.writeText(T.join("\n")).then(() => b.textContent = "✓ Copié", () => b.textContent = "Copie impossible"); return; }
+  if (b.dataset.month != null) { V30 = +b.dataset.month; VSS("pv_m", String(V30)); }
+  else if (b.dataset.j != null) { VRJ = +b.dataset.j; if (VRW == "passes") VRW = "shift"; }
+  else if (b.dataset.w) VRW = b.dataset.w; else if (b.dataset.f) VRF = b.dataset.f; else if (b.dataset.qf) VQF = b.dataset.qf;
+  else if (b.id == "cp") { const L = vGroup(LAST.its, "heure")[0][1], n = L.length, T = [`Vols réguliers NKC — ${LAST.lab} du ${JSEML[LAST.d.getUTCDay()]} ${dmy(LAST.d)} (${n} vols)`, "Programme indicatif (heures prévues), sous réserve de changements.", ""]; L.forEach(x => T.push(`${x.typ == "R" ? (x.e1 ? "≈" : "") + hhm(x.a0 % 1440) + " → " + (x.e2 ? "≈" : "") + hhm(x.a1 % 1440) : ((x.e1 || x.e2) ? "≈" : "") + hhm(x.a0 % 1440)}  ${vLab(x)}  ${{ R: "Rotation", A: "Arrivée", D: "Départ" }[x.typ]}  ${x.route}${x.t2 >= 1440 ? " · départ le " + dmy(AT(x.a1)) : ""}${x.af ? " · " + x.obs.join(" · ") : ""}${x.prev ? " · Prévision" : ""}`)); navigator.clipboard.writeText(T.join("\n")).then(() => b.textContent = "✓ Copié", () => b.textContent = "Copie impossible"); return; }
   else return;
   VSS("pv_w", VRW); VSS("pv_j", String(VRJ));
   render();
 });
 document.addEventListener("change", e => { if (e.target.id == "tri") { TRI = e.target.value; try { localStorage.setItem("pv_tri", TRI); } catch (x) { } render(); } });
 const vIdle = () => !document.querySelector(".vdx") && (!document.activeElement || document.activeElement.id != "vq");
-let VFS = true;
-function vScrollToday() { if (!VFS) return; const c = document.querySelector(".vwj"), t = c && c.querySelector("section.td"); if (t) { const d = t.getBoundingClientRect().right - c.getBoundingClientRect().right + 8; if (d > 0) c.scrollLeft += d; VFS = false; } }
-/* « Recharger » : relance la vérification Flightradar côté serveur, puis reprend les données réelles */
-async function vRecharger(btn) { btn.disabled = true; btn.textContent = "🔄 Rechargement…"; try { await fetch(SBU + "/rest/v1/rpc/vols_verifier_public", { method: "POST", cache: "no-store", headers: { apikey: SBK, Authorization: "Bearer " + SBK, "Content-Type": "application/json" }, body: "{}" }); await new Promise(r => setTimeout(r, 7000)); await vRefresh(); } catch (e) { } const b = document.getElementById("vrel"); if (b) { b.disabled = false; b.textContent = "🔄 Recharger"; } }
-async function vRefresh() { const [D] = await Promise.all([fetch("vols-data.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json()), vLoadLive()]); GEN = new Date(D.genere_le); R = vregData(D); render(); vScrollToday(); }
-vRefresh().then(() => { setInterval(() => vLoadLive().then(() => { if (vIdle()) render(); }), 120000); })
-  .catch(err => { document.getElementById("app").innerHTML = `<div class="card">Programme indisponible pour le moment (${E(err.message)}).</div>`; });
+let affichageEnAttente = false;
+function vAfficheSiPret() {
+  if (affichageEnAttente && vIdle()) { affichageEnAttente = false; render(); }
+}
+document.addEventListener("focusout", () => setTimeout(vAfficheSiPret, 100));
+let copie = null, enCours = null, horsLigne = false, verifie = null;
+function vValide(data) {
+  return data && Array.isArray(data.alloc) && Array.isArray(data.fr24) &&
+    (data.alloc.length || data.fr24.length) && (!data.alloc.length || data.alloc[0].length >= 6);
+}
+async function vProgramme() {
+  try {
+    const data = await vRPC("vols_programme_public");
+    if (!vValide(data)) throw new Error("Programme incomplet");
+    copie = data; horsLigne = false; verifie = new Date();
+    try { localStorage.setItem("nkc_programme_v2", JSON.stringify(data)); } catch {}
+  } catch {
+    horsLigne = true;
+    if (!copie) {
+      try { copie = JSON.parse(localStorage.getItem("nkc_programme_v2")); } catch {}
+      const d = await fetch("vols-data.json", {cache:"no-store"}).then(r => r.json()).catch(() => null);
+      if (vValide(d) && (!vValide(copie) || Date.parse(d.genere_le) > Date.parse(copie.genere_le))) copie = d;
+    }
+    if (!vValide(copie)) throw new Error("Pas de copie disponible");
+  }
+}
+const vReferences = fetch("vols-reference.json",{signal:AbortSignal.timeout?.(8000)})
+  .then(r => r.json()).then(rows => Array.isArray(rows) ? rows : []).catch(() => []);
+function vRefresh(force = true) {
+  if (enCours) return enCours;
+  enCours = Promise.all([vProgramme(), vLoadLive(), vReferences]).then(([, , references]) => {
+    GEN = copie.genere_le ? new Date(copie.genere_le) : null;
+    R = vregData(copie, references);
+    affichageEnAttente = true;
+    if (force) render(); else vAfficheSiPret();
+  }).catch(() => {
+    if (!R) document.getElementById("app").innerHTML = '<div class="card">Programme indisponible. <button type="button" class="btn" onclick="vRefresh()">Réessayer</button></div>';
+  }).finally(() => { enCours = null; });
+  return enCours;
+}
+async function vRecharger(btn) {
+  btn.disabled = true; btn.textContent = "Actualisation…";
+  // Le Flight Allocation est lu immédiatement, même si le suivi aérien échoue.
+  vRPC("vols_verifier_public").then(() => setTimeout(() => vRefresh(false), 7000)).catch(() => {});
+  await vRefresh();
+  btn.disabled = false; btn.textContent = "↻ Recharger";
+}
+vRefresh();
+setInterval(() => { if (!document.hidden) vRefresh(false); }, 120000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) vRefresh(false); });
+addEventListener("online", () => vRefresh(false));
 /* tirer vers le bas (en haut de la page) puis relâcher — ou maintenir — pour actualiser */
 (() => { const ind = document.createElement("div"); ind.className = "ptr"; document.body.prepend(ind); let y0 = null, dy = 0, tm = null, busy = false;
   const go = () => { if (busy) return; busy = true; clearTimeout(tm); ind.style.height = "40px"; ind.textContent = "↻ Actualisation…"; vRefresh().catch(() => { }).finally(() => { busy = false; ind.style.height = "0"; y0 = null; }); };
