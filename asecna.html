@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://gkvavxjwcdyicvqgqzut.supabase.co; style-src 'unsafe-inline'; script-src 'sha256-Xur1AN03jLyYg5aIq0m9T4FDf519/hpsJ1KEjWzdEg8='; base-uri 'none'; form-action 'none'">
-<title>EPS Ops · ASECNA</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://gkvavxjwcdyicvqgqzut.supabase.co; style-src 'unsafe-inline'; script-src 'sha256-+/MHMOtiYCFI6bto6gBDN1BosWrAjR6/D58ycBzpU64='; base-uri 'none'; form-action 'none'">
+<title>EPS OPERTAIONS · ASECNA</title>
 <style>
 :root{color:#13294f;background:#eaf1fc;font:15px/1.43 system-ui,-apple-system,sans-serif;--blue:#245fba;--line:#d0ddef;--muted:#526a88}*{box-sizing:border-box}
 body,p,h1,h2{margin:0}header{background:#2057a5;color:white}header div,main{margin:auto;max-width:760px;padding:15px}
@@ -24,7 +24,7 @@ nav{margin:15px 0 12px}.link{color:var(--muted);border:none;background:none;font
 @page{size:A4 portrait;margin:13mm}
 @media print{body,:root{background:#fff;color:#13294f}header{color:#13294f;border-bottom:2px solid var(--blue)}header span{color:#13294f}button,nav,.tabs,.hideprint,#msg{display:none!important}section{border:0;padding:0;box-shadow:none}tr{break-inside:avoid}th{background:#245fba;color:#fff;print-color-adjust:exact}main{max-width:none;padding:8px 0}td{font-size:11pt}}
 </style></head>
-<body><header><div><b>EPS OPS</b><span>Nettoyage · ASECNA</span></div></header>
+<body><header><div><b>EPS OPERTAIONS</b><span>Nettoyage · ASECNA</span></div></header>
 <main><div id="msg" role="alert"></div><div id="app">Chargement…</div></main>
 <script>
 "use strict";
@@ -35,7 +35,7 @@ let invite=location.hash.slice(1),session="",data=null,page="appel",point=null,i
 if(location.hash)history.replaceState(null,"",location.pathname);
 function notice(m="",ok=false){$("msg").textContent=m;$("msg").className=ok?"good":""}
 const button=(k,n,c="")=>`<button type="button" class="${c}" id="${k}">${n}</button>`;
-const init=()=>{root.innerHTML=`<section><h1>Espace ASECNA</h1><p>Appel de l’équipe et expressions de besoin pour le magasin Aéroport.</p>${invite?`<p>Activez uniquement sur votre appareil personnel. Ce lien fonctionne une seule fois et autorise cet appareil pour 30 jours.</p>${button("activate","Activer sur cet appareil","primary wide")}`:'<p class="hint">Utilisez votre lien personnel fourni par la direction pour activer cet appareil.</p>'}</section>`;
+const init=()=>{root.innerHTML=`<section><h1>Espace ASECNA</h1><p>Appel de l’équipe et expressions de besoin pour le magasin Aéroport.</p>${invite?`<p>Activez uniquement sur votre appareil personnel. Ce lien à usage unique est valable 24 h. Une fois activé, cet appareil reste autorisé sans limite de durée jusqu’à révocation.</p>${button("activate","Activer sur cet appareil","primary wide")}`:'<p class="hint">Utilisez votre lien personnel fourni par la direction pour activer cet appareil.</p>'}</section>`;
  if($("activate"))$("activate").onclick=()=>run("activer")};
 async function run(action,payload={}){
  if(busy)return;
@@ -67,7 +67,7 @@ function render(){
  $("sync").onclick=()=>run("lire");
  $("as").onclick=()=>{notice();page="appel";render()};
  $("eb").onclick=()=>{notice();page="eb";render()};
- $("logout").onclick=()=>{if(confirm("Déconnecter cet appareil ? Un nouveau lien de la direction sera nécessaire."))run("deconnexion")};
+ $("logout").onclick=()=>{if(confirm("Supprimer l’accès de cet appareil ? Un nouveau lien de la direction sera nécessaire."))run("deconnexion")};
  page==="appel"?attendance():needs()
 }
 const labels={p:'Présent',r:'Retard',j:'Absence justifiée',nj:'Absence non justifiée',c:'Congé',mp:'Mise à pied',repos:'Repos'};
