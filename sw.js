@@ -1,6 +1,6 @@
 self.addEventListener("install",e=>self.skipWaiting());
 self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));
-const C="eps-ops-v266-vols-actualisation";
+const C="eps-ops-v267-taches-distribution";
 const CDN="eps-cdn-1"; /* bibliothèques versionnées : conservées d'une version de l'app à l'autre */
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!=C&&k!=CDN&&k!="eps-nav").map(k=>caches.delete(k))))));
 self.addEventListener("fetch",e=>{
@@ -14,11 +14,11 @@ self.addEventListener("fetch",e=>{
     const note=u.searchParams.has("n")||u.searchParams.has("nt");
     e.respondWith(note?net.catch(()=>local().then(m=>m||Response.error())):local().then(m=>m||net)); /* copie locale tout de suite ; la version en ligne est téléchargée en arrière-plan pour l'ouverture suivante */
     e.waitUntil(net.catch(()=>{}));return;}
-  if(u.origin==self.location.origin&&/\.(png|webmanifest)$/.test(u.pathname)){e.respondWith(caches.open(C).then(c=>c.match(r).then(m=>{const n=fetch(r).then(x=>{if(x.ok)c.put(r,x.clone());return x;});return m||n;})));}
+  if(u.origin==self.location.origin&&/\.(png|webmanifest|js)$/.test(u.pathname)){e.respondWith(caches.open(C).then(c=>c.match(r).then(m=>{const n=fetch(r).then(x=>{if(x.ok)c.put(r,x.clone());return x;});return m||n;})));}
 });
 self.addEventListener("push",e=>{
-  let d={};try{d=e.data?e.data.json():{}}catch(x){d={titre:"EPS OPS",corps:e.data?e.data.text():""}}
-  const w=[self.registration.showNotification(d.titre||"EPS OPS",{body:d.corps||"",icon:"/icon-192.png",badge:"/icon-192.png",tag:d.tag||undefined,renotify:!!d.tag,data:{lien:d.lien||"",id:d.id||null}})];
+  let d={};try{d=e.data?e.data.json():{}}catch(x){d={titre:"EPS OPERTAIONS",corps:e.data?e.data.text():""}}
+  const w=[self.registration.showNotification(String(d.titre||"EPS OPERTAIONS").replace(/\bEPS OPS\b/gi,"EPS OPERTAIONS"),{body:String(d.corps||"").replace(/\bEPS OPS\b/gi,"EPS OPERTAIONS"),icon:"/icon-192.png",badge:"/icon-192.png",tag:d.tag||undefined,renotify:!!d.tag,data:{lien:d.lien||"",id:d.id||null}})];
   if(self.navigator&&self.navigator.setAppBadge&&d.nonlues!=null)w.push(self.navigator.setAppBadge(d.nonlues).catch(()=>{}));
   e.waitUntil(Promise.all(w));
 });
@@ -35,3 +35,4 @@ self.addEventListener("notificationclick",e=>{
     await self.clients.openWindow(u.href);
   })());
 });
+
