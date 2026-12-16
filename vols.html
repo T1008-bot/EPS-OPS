@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#2358A8">
 <style>
-/* Page publique « Programme de vol » : vols réguliers NKC, Flight Allocation EPS Ops et copie de secours */
+/* Page publique « Programme de vol » : vols réguliers NKC, Flight Allocation EPS OPERTAIONS et copie de secours */
 :root{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:light;--bg:#E6EEFA;--s:#fff;--t:#13294F;--m:#5B6D8C;--b:#CBDAF0;--p:#2F6FD0;--pl:#E1ECFB;--n:#2358A8;--n2:#1B4890;--red:#C0392B;--sh:0 1px 2px #1b489214,0 6px 18px #1b48921a;--sp:cubic-bezier(.34,1.32,.64,1)}
 .vrs{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;position:sticky;top:0;z-index:4;background:var(--bg);padding:4px 0}
 .vmain{display:flex;flex-direction:column;gap:12px}.vmain[hidden]{display:none}@media(max-width:700px){.vmain{gap:12px}}.vqs{position:relative}.vqs input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:11px 12px 11px 38px;border:1px solid var(--b);border-radius:12px;background:var(--s);color:var(--t)}.vqs:before{content:"🔍";position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:15px;opacity:.6}
@@ -182,14 +182,14 @@ document.addEventListener("input", e => { if (e.target.id != "vq") return; VQ = 
 /* aéroports desservis : ville et nom de l'aéroport (fiche détaillée d'un vol) */
 const AIRP = { LFW: ["Lomé", "Aéroport international Gnassingbé-Eyadéma"], MED: ["Médine", "Aéroport international Prince Mohammad Bin Abdulaziz"], NKC: ["Nouakchott", "Aéroport international de Nouakchott-Oumtounsy"], CMN: ["Casablanca", "Aéroport Mohammed V"], DSS: ["Dakar", "Aéroport international Blaise-Diagne"], TUN: ["Tunis", "Aéroport international de Tunis-Carthage"], BKO: ["Bamako", "Aéroport international Modibo-Keïta (Sénou)"], BJL: ["Banjul", "Aéroport international de Banjul (Yundum)"], IST: ["Istanbul", "Aéroport d'Istanbul"], NDB: ["Nouadhibou", "Aéroport international de Nouadhibou"], LPA: ["Las Palmas de Gran Canaria", "Aéroport de Gran Canaria"], CKY: ["Conakry", "Aéroport international Ahmed-Sékou-Touré (Gbessia)"], ALG: ["Alger", "Aéroport international Houari-Boumédiène"], CDG: ["Paris", "Aéroport Paris-Charles-de-Gaulle"], EMN: ["Néma", "Aéroport de Néma"], TER: ["Terceira (Açores)", "Aéroport de Lajes"], FEZ: ["Fès", "Aéroport Fès-Saïss"], OUZ: ["Zouérate", "Aéroport de Zouérate-Tazadit"], ABJ: ["Abidjan", "Aéroport international Félix-Houphouët-Boigny"], OUA: ["Ouagadougou", "Aéroport international de Ouagadougou"] };
 let VWX = {};
-/* suivi en direct (Flightradar24 via la base EPS OPS, mise à jour toutes les 20 min) : en vol, atterri, décollé, en retard */
+/* suivi en direct (Flightradar24 via la base EPS OPERTAIONS, mise à jour toutes les 20 min) : en vol, atterri, décollé, en retard */
 const SBU = "https://gkvavxjwcdyicvqgqzut.supabase.co", SBK = "sb_publishable_zrClb2fGhN8rmOp4w3a9kw_LN9t2eqU";
 let LVN = {}, LVT = null, VAIRO = false;
 document.addEventListener("toggle", e => { if (e.target.id == "vair") VAIRO = e.target.open; }, true);
 async function vRPC(nom) {
   const r = await fetch(SBU + "/rest/v1/rpc/" + nom, { method:"POST", cache:"no-store",
     headers:{apikey:SBK,"Content-Type":"application/json"}, body:"{}", signal:AbortSignal.timeout?.(12000) });
-  if (!r.ok) throw new Error("EPS Ops indisponible");
+  if (!r.ok) throw new Error("EPS OPERTAIONS indisponible");
   return r.json();
 }
 async function vLoadLive() {
@@ -252,7 +252,7 @@ function vDetail(k) {
 ${lv.length ? `<div class="vlv">${lv.map(([c, t]) => `<span class="bd ${c}">${E(t)}</span>`).join(" ")}</div>` : ""}${lA}${esc != null ? `<div class="m" style="text-align:center">Escale à Nouakchott : <b>${Math.floor(esc / 60)} h ${p2(esc % 60)}</b></div>` : ""}${lD}
 ${paris}${x.appareil ? `<div class="m">Appareil habituel : <b>${E(x.appareil)}</b></div>` : ""}${x.obs && x.obs.length ? `<div class="m">${E(x.obs.join(" · "))}</div>` : ""}
 <div><div class="m" style="margin-bottom:4px"><b>Sur 7 jours à partir du ${dmy(VQDAYS[debut].d)}</b></div><div class="vdw">${[1, 2, 3, 4, 5, 6, 0].map(w => `<span class="${js.has(w) ? "on" : ""}">${JSEM[w]}</span>`).join("")}</div></div>
-${x.af ? "" : `<div class="m" style="font-size:12px">${x.prev ? "Prévision à confirmer par l’exploitation." : "Horaires issus du Flight Allocation reçu par EPS Ops."}</div>`}</div>`;
+${x.af ? "" : `<div class="m" style="font-size:12px">${x.prev ? "Prévision à confirmer par l’exploitation." : "Horaires issus du Flight Allocation reçu par EPS OPERTAIONS."}</div>`}</div>`;
   document.body.appendChild(d); d.querySelector(".vdc").focus();
 }
 document.addEventListener("click", e => {
@@ -418,7 +418,7 @@ function vAvisAF(D,liste,avis) {
   const sens = arrivee ? "A" : "D", num = arrivee ? "AF594" : "AF537";
   const k = vCle(sens,num), m = vMinutes(arrivee ? af.arrivee : af.depart);
   const recu = liste.get(k);
-  // Priorité à une allocation datée et aux annulations EPS Ops. Un départ
+  // Priorité à une allocation datée et aux annulations EPS OPERTAIONS. Un départ
   // déjà reprogrammé le soir-même ne doit pas être ajouté le lendemain.
   if (recu && !recu.prev) {
     if (recu.m === m) recu.avis = af;
@@ -594,7 +594,7 @@ function vMois(days) {
     </section>`;
 }
 function vProvenance(D) {
-  const label = D.complet ? "Planning reçu dans EPS Ops" : D.partiel ? "Planning partiel · ≈ prévision" : D.disponible ? "Horaires prévisionnels" : "Planning en attente";
+  const label = D.complet ? "Planning reçu dans EPS OPERTAIONS" : D.partiel ? "Planning partiel · ≈ prévision" : D.disponible ? "Horaires prévisionnels" : "Planning en attente";
   return `<div class="src">${label}${D.reference ? " · référence du " + dmy(D.reference) : ""}</div>`;
 }
 function render() {
@@ -631,7 +631,7 @@ function render() {
   /* carte unique, repliée : nombre de vols en l'air et compagnies ; touchée, elle déplie la liste des vols en direct */
   const cies = [...new Set(AIR.map(({ x }) => x.pfx || x.cie))], ciesT = cies.slice(0, 3).join(", ") + (cies.length > 3 ? ` … (+${cies.length - 3})` : "");
   const airC = AIR.length ? `<details class="card vair" id="vair"${VAIRO ? " open" : ""}><summary><i></i><span><b>${AIR.length} vol${AIR.length > 1 ? "s" : ""} en l'air</b> vers Nouakchott<small>${E(ciesT)}</small></span><em>▾</em></summary><div class="vail">${AIR.map(({ x, l }) => { const c = (x.route.match(/[A-Z0-9]{3,4}/g) || [])[0]; return `<div><span><b>${E(vLab(x, x.num.split(" / ")[0]))}</b> <span class="m">${E(x.pfx ? "" : x.cie + " · ")}de ${E((AIRP[c] || [c])[0])}</span></span><span>${l.map(([k, t]) => `<span class="bd ${k}">${E(t.replace("✈ En vol · ", ""))}</span>`).join(" ")}</span></div>`; }).join("")}</div></details>` : "";
-  const source = horsLigne ? "Copie de secours · EPS Ops indisponible" : "EPS Ops · vérifié à " + hhT(verifie) + " UTC";
+  const source = horsLigne ? "Copie de secours · EPS OPERTAIONS indisponible" : "EPS OPERTAIONS · vérifié à " + hhT(verifie) + " UTC";
   const importDate = GEN ? "Flight Allocation importé le " + dmy(GEN) + " à " + hhT(GEN) + " UTC" : "Aucun import disponible";
   document.getElementById("app").innerHTML = `<header><div class="headline"><h1>Vols NKC <span>Nouakchott-Oumtounsy</span></h1><button type="button" class="btn" id="vrel" onclick="vRecharger(this)">↻ Recharger</button></div>
 <div class="m" role="status"><span class="sync${horsLigne ? " off" : ""}">${source}</span><span class="importdate">${importDate}</span></div></header>${airC}
@@ -642,7 +642,7 @@ ${semaine ? "" : `<div class="card"><div class="row" style="align-items:baseline
 <div class="row" style="flex-wrap:wrap"><div class="filters">${chip("T", "Tout")}${chip("R", "Rotations")}${chip("A", "Arrivées")}${chip("D", "Départs")}${chip("C", "Cargo")}</div>${/^sem/.test(VRW) ? "" : `<div class="sorting"><label class="m" for="tri">Trier par</label><select id="tri">${VTRL.map(([k, l]) => `<option value="${k}" ${TRI == k ? "selected" : ""}>${l}</option>`).join("")}</select><button type="button" class="btn" id="cp">📋 Copier</button></div>`}</div>
 ${semaine ? vWeekHTML(R.days, vFiltre, VRW, false) : list}</div>
 <div class="card vrn"><b>≈ Prévision</b> · Horaires en UTC, heure locale de Nouakchott. Une rotation compte pour un vol, rattaché au jour de son arrivée. Les annulations sont exclues du total.</div>
-<footer>Flight Allocation d’EPS Ops · En attendant le planning, les prévisions reprennent le dernier jour comparable ou les observations Flightradar24. À confirmer auprès de l’exploitation.<br>EPS — El Baraka Prestations de Services.</footer>`;
+<footer>Flight Allocation d’EPS OPERTAIONS · En attendant le planning, les prévisions reprennent le dernier jour comparable ou les observations Flightradar24. À confirmer auprès de l’exploitation.<br>EPS — El Baraka Prestations de Services.</footer>`;
   if (oldScroll && semaine) document.querySelector(".vwj")?.scrollTo(oldScroll,0);
 }
 function vTexteProgramme({lab, d, its}) {
@@ -721,7 +721,7 @@ function vRefresh(force = true) {
 }
 // L'affichage du planning n'attend pas le retour de Flightradar24.
 // Une seule vérification pour les événements rapprochés de la même ouverture.
-// EPS Ops limite aussi les demandes de l'ensemble des visiteurs à une par 2 min.
+// EPS OPERTAIONS limite aussi les demandes de l'ensemble des visiteurs à une par 2 min.
 let verification = null;
 function vActualiser(force = false) {
   const lecture = vRefresh(force);
@@ -757,3 +757,4 @@ addEventListener("online", vReprise);
 </script>
 </body>
 </html>
+
