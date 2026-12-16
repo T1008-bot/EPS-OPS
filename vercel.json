@@ -1,0 +1,6 @@
+{
+  "version": 2,
+  "buildCommand": "node scripts/eps-ops-v266/build.mjs",
+  "outputDirectory": "dist",
+  "framework": null
+}
