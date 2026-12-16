@@ -252,7 +252,7 @@ function vDetail(k) {
 ${lv.length ? `<div class="vlv">${lv.map(([c, t]) => `<span class="bd ${c}">${E(t)}</span>`).join(" ")}</div>` : ""}${lA}${esc != null ? `<div class="m" style="text-align:center">Escale à Nouakchott : <b>${Math.floor(esc / 60)} h ${p2(esc % 60)}</b></div>` : ""}${lD}
 ${paris}${x.appareil ? `<div class="m">Appareil habituel : <b>${E(x.appareil)}</b></div>` : ""}${x.obs && x.obs.length ? `<div class="m">${E(x.obs.join(" · "))}</div>` : ""}
 <div><div class="m" style="margin-bottom:4px"><b>Sur 7 jours à partir du ${dmy(VQDAYS[debut].d)}</b></div><div class="vdw">${[1, 2, 3, 4, 5, 6, 0].map(w => `<span class="${js.has(w) ? "on" : ""}">${JSEM[w]}</span>`).join("")}</div></div>
-<div class="m" style="font-size:12px">${x.af ? "Horaires communiqués par Air France le 13 décembre 2026." : x.prev ? "Prévision à confirmer par l’exploitation." : "Horaires issus du Flight Allocation reçu par EPS Ops."}</div></div>`;
+${x.af ? "" : `<div class="m" style="font-size:12px">${x.prev ? "Prévision à confirmer par l’exploitation." : "Horaires issus du Flight Allocation reçu par EPS Ops."}</div>`}</div>`;
   document.body.appendChild(d); d.querySelector(".vdc").focus();
 }
 document.addEventListener("click", e => {
@@ -401,11 +401,11 @@ function vAncienneRotationAF(D,v) {
     (D.w === 2 && v.k === "D|AF537" && v.m < 240);
 }
 const vSource = D => D.complet ? "Flight Allocation" : D.partiel ? "Planning partiel" : D.disponible ? "Prévision" : "En attente";
-// Avis du 13 décembre : heures locales à chaque aéroport. Ces deux rotations
+// Horaires de vol en heure locale à chaque aéroport. Ces deux rotations
 // datées ne changent pas le modèle de toutes les semaines suivantes.
 const VAF = {
-  "2026-12-16": { deParis:"19:25", arrivee:"23:45", depart:"02:05", versParis:"08:10", ouverture:"22:00", fermeture:"00:25" },
-  "2026-12-18": { deParis:"18:10", arrivee:"22:30", depart:"00:50", versParis:"06:55", ouverture:"21:00", fermeture:"23:20" }
+  "2026-12-16": { deParis:"19:25", arrivee:"23:45", depart:"02:05", versParis:"08:10" },
+  "2026-12-18": { deParis:"18:10", arrivee:"22:30", depart:"00:50", versParis:"06:55" }
 };
 function vAvisAF(D,liste,avis) {
   const veille = ymd(+D.d - 864e5), j = avis[D.j] ? D.j : veille, af = avis[j];
@@ -535,10 +535,6 @@ function vregData(DATA, references = [], avis = VAF) {
     const num = a && d && a.num !== d.num ? a.num + " / " + d.num : v.num;
     const route = [a?.code, "NKC", d?.code].filter(Boolean).join(" → ");
     const obs = [], af = (a && d ? a.avis && d.avis : v.avis) || null;
-    if (af && d) {
-      const fin = af.fermeture < af.ouverture ? " (+1)" : "";
-      obs.push("Enregistrement à NKC " + af.ouverture + " – " + af.fermeture + fin);
-    }
     for (const z of [a,d]) if (z && !z.prev) {
       if (z.reel) obs.push((z.sens === "A" ? "Arrivée à " : "Départ à ") + z.reel);
       else if (z.estime && z.estime !== hhm(z.m)) obs.push((z.sens === "A" ? "ETA " : "ETD ") + z.estime);
@@ -649,12 +645,34 @@ ${semaine ? vWeekHTML(R.days, vFiltre, VRW, false) : list}</div>
 <footer>Flight Allocation d’EPS Ops · En attendant le planning, les prévisions reprennent le dernier jour comparable ou les observations Flightradar24. À confirmer auprès de l’exploitation.<br>EPS — El Baraka Prestations de Services.</footer>`;
   if (oldScroll && semaine) document.querySelector(".vwj")?.scrollTo(oldScroll,0);
 }
+function vTexteProgramme({lab, d, its}) {
+  const vols = vGroup(its, "heure")[0][1];
+  const lignes = [
+    `Vols réguliers NKC — ${lab} du ${JSEML[d.getUTCDay()]} ${dmy(d)} (${vols.length} vols)`,
+    "Programme indicatif (heures prévues), sous réserve de changements.", ""
+  ];
+  for (const x of vols) {
+    const heure = (a, estime) => (estime ? "≈" : "") + hhm(a % 1440);
+    const horaires = x.typ === "R" ? heure(x.a0,x.e1) + " → " + heure(x.a1,x.e2) : heure(x.a0,x.e1 || x.e2);
+    const type = {R:"Rotation", A:"Arrivée", D:"Départ"}[x.typ];
+    const ligne = [`${horaires}  ${vLab(x)}  ${type}  ${x.route}`];
+    if (x.t2 >= 1440) ligne.push("départ le " + dmy(Date.parse(x.j) + x.t2 * 6e4));
+    if (x.af) ligne.push(...x.obs);
+    if (x.prev) ligne.push("Prévision");
+    lignes.push(ligne.join(" · "));
+  }
+  return lignes.join("\n");
+}
 document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b || !R) return;
   if (b.dataset.month != null) { V30 = +b.dataset.month; VSS("pv_m", String(V30)); }
   else if (b.dataset.j != null) { VRJ = +b.dataset.j; if (VRW == "passes") VRW = "shift"; }
   else if (b.dataset.w) VRW = b.dataset.w; else if (b.dataset.f) VRF = b.dataset.f; else if (b.dataset.qf) VQF = b.dataset.qf;
-  else if (b.id == "cp") { const L = vGroup(LAST.its, "heure")[0][1], n = L.length, T = [`Vols réguliers NKC — ${LAST.lab} du ${JSEML[LAST.d.getUTCDay()]} ${dmy(LAST.d)} (${n} vols)`, "Programme indicatif (heures prévues), sous réserve de changements.", ""]; L.forEach(x => T.push(`${x.typ == "R" ? (x.e1 ? "≈" : "") + hhm(x.a0 % 1440) + " → " + (x.e2 ? "≈" : "") + hhm(x.a1 % 1440) : ((x.e1 || x.e2) ? "≈" : "") + hhm(x.a0 % 1440)}  ${vLab(x)}  ${{ R: "Rotation", A: "Arrivée", D: "Départ" }[x.typ]}  ${x.route}${x.t2 >= 1440 ? " · départ le " + dmy(AT(x.a1)) : ""}${x.af ? " · " + x.obs.join(" · ") : ""}${x.prev ? " · Prévision" : ""}`)); navigator.clipboard.writeText(T.join("\n")).then(() => b.textContent = "✓ Copié", () => b.textContent = "Copie impossible"); return; }
+  else if (b.id == "cp") {
+    navigator.clipboard.writeText(vTexteProgramme(LAST)).then(
+      () => b.textContent = "✓ Copié", () => b.textContent = "Copie impossible");
+    return;
+  }
   else return;
   VSS("pv_w", VRW); VSS("pv_j", String(VRJ));
   render();
@@ -697,24 +715,41 @@ function vRefresh(force = true) {
     affichageEnAttente = true;
     if (force) render(); else vAfficheSiPret();
   }).catch(() => {
-    if (!R) document.getElementById("app").innerHTML = '<div class="card">Programme indisponible. <button type="button" class="btn" onclick="vRefresh()">Réessayer</button></div>';
+    if (!R) document.getElementById("app").innerHTML = '<div class="card">Programme indisponible. <button type="button" class="btn" onclick="vActualiser(true)">Réessayer</button></div>';
   }).finally(() => { enCours = null; });
   return enCours;
 }
+// L'affichage du planning n'attend pas le retour de Flightradar24.
+// Une seule vérification pour les événements rapprochés de la même ouverture.
+// EPS Ops limite aussi les demandes de l'ensemble des visiteurs à une par 2 min.
+let verification = null;
+function vActualiser(force = false) {
+  const lecture = vRefresh(force);
+  if (!verification && !document.hidden && navigator.onLine !== false) {
+    verification = vRPC("vols_verifier_public").then(async () => {
+      // Le serveur lance la vérification en arrière-plan. Relire les statuts
+      // après le délai, même si la première lecture a pris plus de 7 secondes.
+      await new Promise(resolve => setTimeout(resolve, 7000));
+      await enCours;
+      if (!document.hidden) await vRefresh(false);
+    }).catch(() => {}).finally(() => { verification = null; });
+  }
+  return lecture;
+}
 async function vRecharger(btn) {
   btn.disabled = true; btn.textContent = "Actualisation…";
-  // Le Flight Allocation est lu immédiatement, même si le suivi aérien échoue.
-  vRPC("vols_verifier_public").then(() => setTimeout(() => vRefresh(false), 7000)).catch(() => {});
-  await vRefresh();
+  await vActualiser(true);
   btn.disabled = false; btn.textContent = "↻ Recharger";
 }
-vRefresh();
+function vReprise() { if (!document.hidden) vActualiser(); }
+vActualiser(true);
 setInterval(() => { if (!document.hidden) vRefresh(false); }, 120000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) vRefresh(false); });
-addEventListener("online", () => vRefresh(false));
+document.addEventListener("visibilitychange", vReprise);
+addEventListener("pageshow", e => { if (e.persisted) vReprise(); });
+addEventListener("online", vReprise);
 /* tirer vers le bas (en haut de la page) puis relâcher — ou maintenir — pour actualiser */
 (() => { const ind = document.createElement("div"); ind.className = "ptr"; document.body.prepend(ind); let y0 = null, dy = 0, tm = null, busy = false;
-  const go = () => { if (busy) return; busy = true; clearTimeout(tm); ind.style.height = "40px"; ind.textContent = "↻ Actualisation…"; vRefresh().catch(() => { }).finally(() => { busy = false; ind.style.height = "0"; y0 = null; }); };
+  const go = () => { if (busy) return; busy = true; clearTimeout(tm); ind.style.height = "40px"; ind.textContent = "↻ Actualisation…"; vActualiser(true).finally(() => { busy = false; ind.style.height = "0"; y0 = null; }); };
   addEventListener("touchstart", e => { y0 = window.scrollY <= 0 && !document.querySelector(".vdx") ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
   addEventListener("touchmove", e => { if (y0 == null || busy) return; dy = e.touches[0].clientY - y0; if (dy <= 0) { ind.style.height = "0"; return; } ind.style.height = Math.min(dy * .5, 60) + "px"; const ok = dy > 110; ind.textContent = ok ? "↻ Relâchez pour actualiser" : "↓ Tirez pour actualiser"; clearTimeout(tm); if (ok) tm = setTimeout(go, 700); }, { passive: true });
   addEventListener("touchend", () => { clearTimeout(tm); if (y0 != null && dy > 110) go(); else if (!busy) ind.style.height = "0"; y0 = null; });
