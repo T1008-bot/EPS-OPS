@@ -1684,10 +1684,15 @@ async function presSuivi() {
   const pp = sfPer(), pk = pp.d + "|" + pp.f;
   if (!PSD || PSD.per != pk || Date.now() - PSD.t > 120000) {
     const since = pp.d;
-    const [rows, su, dc] = await Promise.all([allRows(() => { let q = sb.from("statuts_jour").select("jour,matricule,statut").gte("jour", since); if (pp.f) q = q.lte("jour", pp.f); return q.order("jour", { ascending: false }); }), sb.from("suivi_absences").select("*"), dOk ? sb.from("discipline").select("matricule") : { data: [] }]);
+    const [rows, su, dc] = await Promise.all([allRows(() => { let q = sb.from("statuts_jour").select("jour,matricule,statut,cas_clos").gte("jour", since); if (pp.f) q = q.lte("jour", pp.f); return q.order("jour", { ascending: false }); }), sb.from("suivi_absences").select("*"), dOk ? sb.from("discipline").select("matricule") : { data: [] }]);
     const sui = {}; (su.data || []).forEach(x => sui[x.matricule] = x);
     const dcn = {}; (dc.data || []).forEach(x => dcn[x.matricule] = (dcn[x.matricule] || 0) + 1);
-    PSD = { per: pk, t: Date.now(), rows, sui, dcn };
+    const njDates={};
+    rows.forEach(r=>{if(r.statut==="nj"){
+      const z=njDates[r.matricule] ||= {last:r.jour};
+      if(!r.cas_clos&&!z.open) z.open=r.jour;
+    }});
+    PSD = { per: pk, t: Date.now(), rows, sui, dcn, njDates };
   }
   const S = {}; PSD.rows.forEach(r => { const x = S[r.matricule] = S[r.matricule] || { nj: 0, j: 0, c: 0, mp: 0, last: null }; if (x[r.statut] != null) x[r.statut]++; if ((r.statut == "nj" || r.statut == "j") && (!x.last || r.jour > x.last)) x.last = r.jour; });
   const z = { nj: 0, j: 0, c: 0, mp: 0, last: null };
@@ -1700,7 +1705,7 @@ async function presSuivi() {
   const svs = [...new Set(AG.filter(inDp).map(a => a.service))].sort();
   const sel = (k, opts) => `<select data-sf="${k}">${opts.map(([v, l]) => `<option value="${v}" ${SF[k] == v ? "selected" : ""}>${E(l)}</option>`).join("")}</select>`;
   const tnj = L.reduce((n, a) => n + (S[a.matricule]?.nj || 0), 0), nOpen = L.filter(a => { const s = PSD.sui[a.matricule]; return !s || s.etat != "regularise"; }).length, nReg = L.length - nOpen;
-  const row = a => { const x = S[a.matricule] || z, sv = PSD.sui[a.matricule], g = grpOf(a), tl = a.tel ? a.tel.replace(/\s/g, "") : ""; return `<tr><td><span class="lk" data-a="fiche" data-m="${E(a.matricule)}">${E(a.nom)}</span> <span class="m">${E(a.matricule)}</span></td><td>${g.c}</td><td>${E(a.service)}</td><td><span class="bd ${x.nj > 1 ? "bad" : x.nj ? "warn" : "info"}">${x.nj}</span></td><td>${x.j}</td><td>${x.mp}</td>${dOk ? `<td>${PSD.dcn[a.matricule] || 0}</td>` : ""}<td>${x.last ? fd(x.last) : "—"}</td><td>${sv ? `<span class="bd ${SE[sv.etat][1]}">${SE[sv.etat][0]}</span>` : '<span class="bd bad">À suivre</span>'}</td><td style="white-space:nowrap">${tl ? `<a href="tel:${E(tl)}" title="Appeler">📞</a> <a href="https://wa.me/222${dg(a.tel)}" target="_blank" rel="noopener" title="WhatsApp">💬</a>` : "—"}</td></tr>`; };
+  const row = a => { const x = S[a.matricule] || z, sv = PSD.sui[a.matricule], g = grpOf(a), tl = a.tel ? a.tel.replace(/\s/g, "") : "", njd=PSD.njDates?.[a.matricule]; return `<tr><td><span class="lk" data-a="fiche" data-m="${E(a.matricule)}">${E(a.nom)}</span> <span class="m">${E(a.matricule)}</span></td><td>${g.c}</td><td>${E(a.service)}</td><td><span class="bd ${x.nj > 1 ? "bad" : x.nj ? "warn" : "info"}">${x.nj}</span></td><td>${x.j}</td><td>${x.mp}</td>${dOk ? `<td>${PSD.dcn[a.matricule] || 0}</td>` : ""}<td>${x.last ? fd(x.last) : "—"}</td><td>${njd ? `<button title="Suivi du shift" class="bd ${njd.open?"bad":"ok"}" data-a="pnj" data-day="${E(njd.open||njd.last)}" data-mat="${E(a.matricule)}">${njd.open?"À suivre":"Clôturé"} · ${fd(njd.open||njd.last)}</button>` : ""}${sv ? ` <span title="Suivi global de l’agent" class="bd ${SE[sv.etat][1]}">${SE[sv.etat][0]}</span>` : njd ? "" : '<span class="bd bad">À suivre</span>'}</td><td style="white-space:nowrap">${tl ? `<a href="tel:${E(tl)}" title="Appeler">📞</a> <a href="https://wa.me/222${dg(a.tel)}" target="_blank" rel="noopener" title="WhatsApp">💬</a>` : "—"}</td></tr>`; };
   const ord = ["Groupe 1", "Groupe 2", "Groupe 3", "Journée (N4)", "Superviseurs nettoyage", "Chauffeurs", "Rotatifs", "Équipe à préciser"];
   const rang = () => { const R = [...L].sort((p, q) => (S[q.matricule]?.nj || 0) - (S[p.matricule]?.nj || 0) || ((S[q.matricule]?.j || 0) + (S[q.matricule]?.mp || 0)) - ((S[p.matricule]?.j || 0) + (S[p.matricule]?.mp || 0))); return R.length ? `<div class="card sc"><h2>🏆 Classement des absences <span class="m">— ${R.length} agent${R.length > 1 ? "s" : ""}, du plus absent au moins absent</span></h2><table><tr><th>Agent</th><th>Équipe</th><th>Service</th><th>NJ</th><th>Justifiées</th><th>MAP</th>${dOk ? "<th>Dossiers disc.</th>" : ""}<th>Dernière abs.</th><th>Suivi</th><th>Contact</th></tr>${R.map(row).join("")}</table></div>` : ""; };
   const sec = SF.vue == "rang" ? rang() : ord.map(g => { const R = L.filter(a => grpOf(a).g == g).sort((p, q) => (S[q.matricule]?.nj || 0) - (S[p.matricule]?.nj || 0) || (S[q.matricule]?.j || 0) - (S[p.matricule]?.j || 0)); if (!R.length) return ""; return `<div class="card sc"><h2>${eqLab(g)} <span class="m">— ${R.length} agent${R.length > 1 ? "s" : ""}</span></h2><table><tr><th>Agent</th><th>Équipe</th><th>Service</th><th>NJ</th><th>Justifiées</th><th>MAP</th>${dOk ? "<th>Dossiers disc.</th>" : ""}<th>Dernière abs.</th><th>Suivi</th><th>Contact</th></tr>${R.map(row).join("")}</table></div>`; }).join("");
@@ -1713,22 +1718,268 @@ async function presSuivi() {
     + (sec || `<div class="card m">Aucun agent ne correspond à ces critères.</div>`)
     + `<div class="m">Touchez un nom pour ouvrir la carte de l’agent (appel, WhatsApp, embauche, antécédents, suivi). Un agent reste listé tant que son suivi n’est pas « Régularisé », même sous le seuil.</div>`;
 }
-/* absences non justifiées, une ligne par absence : dernier shift, 3 jours, semaine, 30 jours (filtres service / groupe de la page Situations) */
-let PMB = "", NJP = "3";
-async function presNJ() {
-  const [{ data: mx }, rows] = await Promise.all([sb.from("statuts_jour").select("jour").order("jour", { ascending: false }).limit(1), allRows(() => sb.from("statuts_jour").select("jour,matricule,statut").eq("statut", "nj").gte("jour", ymd(Date.now() - 31 * 864e5)).order("jour", { ascending: false }))]);
-  const dern = mx && mx[0] ? mx[0].jour : today(), dd = NJP == "shift" ? dern : ymd(Date.now() - +NJP * 864e5), AGM = Object.fromEntries(AG.map(a => [a.matricule, a]));
-  const ok = a => a && (!SF.dp || grpOf(a).dp == SF.dp) && (!SF.g || grpOf(a).g == SF.g) && (!SF.sv || a.service == SF.sv);
-  const R = rows.filter(r => (NJP == "shift" ? r.jour == dern : r.jour >= dd) && ok(AGM[r.matricule])), nA = new Set(R.map(r => r.matricule)).size, sui = PSD ? PSD.sui : {};
-  const J = [...new Set(R.map(r => r.jour))];
-  const chip = (v, l) => `<button class="btn ${NJP == v ? "p" : ""}" data-a="njp" data-v="${v}">${l}</button>`;
-  const filt = [SF.dp, SF.g && eqLab(SF.g), SF.sv].filter(Boolean).join(" · ");
-  return head("Absences non justifiées", `${NJP == "shift" ? "Dernier shift (" + fd(dern) + ")" : NJP == "3" ? "3 derniers jours" : NJP == "7" ? "Dernière semaine" : "30 derniers jours"}${filt ? " · " + E(filt) : " · tous services"}`)
-    + `<div class="card row" style="justify-content:flex-start;gap:6px;flex-wrap:wrap">${chip("shift", "Dernier shift")}${chip("3", "3 derniers jours")}${chip("7", "Dernière semaine")}${chip("30", "30 jours")}</div>`
-    + `<div class="g">${skp("Absences non justifiées", R.length, "sur la période", R.length ? "#e11d48" : "")}${skp("Agents concernés", nA, "au moins une absence")}</div>`
-    + (J.map(j => { const L = R.filter(r => r.jour == j).map(r => AGM[r.matricule]).sort((a, b) => (grpOf(a).g + a.nom).localeCompare(grpOf(b).g + b.nom));
-      return `<div class="card sc"><h2>Shift du ${fd(j)} <span class="m">— ${L.length} absence${L.length > 1 ? "s" : ""}</span></h2><table><tr><th>Agent</th><th>Équipe</th><th>Service</th><th>Suivi</th><th>Contact</th></tr>${L.map(a => { const sv = sui[a.matricule], tl = a.tel ? a.tel.replace(/\s/g, "") : ""; return `<tr><td><span class="lk" data-a="fiche" data-m="${E(a.matricule)}">${E(a.nom)}</span> <span class="m">${E(a.matricule)}</span></td><td>${grpOf(a).c}</td><td>${E(a.service || "")}</td><td>${sv ? `<span class="bd ${SE[sv.etat][1]}">${SE[sv.etat][0]}</span>` : '<span class="bd bad">À suivre</span>'}</td><td style="white-space:nowrap">${tl ? `<a href="tel:${E(tl)}">📞</a> <a href="https://wa.me/222${dg(a.tel)}" target="_blank" rel="noopener">💬</a>` : "—"}</td></tr>`; }).join("")}</table></div>`; }).join("") || `<div class="card m">Aucune absence non justifiée sur cette période.</div>`)
-    + `<div class="m">Touchez un nom pour ouvrir la carte de l’agent (appel, WhatsApp, suivi).</div>`;
+/* Suivi d'une absence par jour et par matricule. Seul le conteneur est mis en cache. */
+let PMB = "", NJDAY = "", NJFOCUS = "";
+function presNJ(){ return '<div id="epsNjHost"></div>'; }
+function mountNj(host){
+ const shadow=host.attachShadow({mode:'open'}),$=id=>shadow.getElementById(id);
+ shadow.innerHTML="<style>\n:host{display:block;color-scheme:light;--bg:transparent;--s:white;--b:#cbdaef;--m:#536b8f;--t:#13294f;--red:#b52d25;--p:#2263c4;--pl:#e1ecfb;--n:#2358a8;--n2:#1b4890;--sh:0 2px 9px #1b489217;margin:0;color:var(--t);background:var(--bg);font:14px/1.4 system-ui,-apple-system,\"Segoe UI\",sans-serif}\n*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}button,input,select,textarea{font:inherit;color:inherit}button{border:0;cursor:pointer;background:none;padding:0;font-weight:650}button:disabled{cursor:default}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #78adff;outline-offset:2px}\nstrong,b{font-weight:730}h1,h2,h3,p{margin:0}h1{font-size:clamp(20px,5vw,23px);line-height:1.25;letter-spacing:-.65px}h2{font-size:16px;letter-spacing:-.3px}h3{font-size:14px}\nsvg{width:18px;height:18px;stroke:currentColor;stroke-width:1.85;fill:none;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;vertical-align:middle}\n.flex,.row,.btn,.status,.muted,.label,.daynav{display:flex;align-items:center;gap:7px}.row{justify-content:space-between}.muted{font-size:12px;color:var(--m)}.row>*{min-width:0}.btn,.status{justify-content:center;min-height:40px;border-radius:11px;font-size:13px;font-weight:680;border:1px solid var(--b);background:white;padding:7px 11px;line-height:1.22;text-align:center}\n.btn.primary{color:white;background:#2263c4;border-color:#2263c4}.btn.dark{color:white;background:#16448d;border-color:#16448d}.btn:disabled{background:#eaeff6;color:#667995;border-color:#e0e7f0}.btn:active:not(:disabled),.status:active{transform:scale(.985)}.full{width:100%}.link{color:#1d5eb6;font-weight:670;font-size:12.5px;min-height:32px}.box{background:white;border:1px solid var(--b);border-radius:16px;box-shadow:var(--sh);padding:13px}\nheader{color:#fff;background:linear-gradient(108deg,#1b478e,#2264bc)}.wrap{max-width:1020px;margin:auto;padding-inline:14px}header .wrap{min-height:54px}.brand{gap:9px;font-size:15px;letter-spacing:-.2px}.word{font-size:13px;letter-spacing:.8px;font-weight:830;white-space:nowrap}.sep{height:18px;border-left:1px solid #ffffff60}.demo{font-size:10.5px;letter-spacing:.25px;font-weight:670;color:white;border-radius:7px;background:#ffffff1c;border:1px solid #ffffff4f;padding:4px 8px}\nmain{padding-top:16px;padding-bottom:18px}main>h1{margin:0 0 13px}.calendar{padding:12px 12px 10px}.daynav{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;gap:6px}.arrow,.pick{display:flex;align-items:center;justify-content:center;height:36px;gap:7px;border-radius:10px}.arrow{border:1px solid var(--b);color:#1f5198}.arrow:disabled{color:#bac6d9}.pick{font-weight:740;font-size:15px;letter-spacing:-.22px;position:relative;white-space:nowrap;overflow:hidden}.pick svg{color:#2763bc}.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.pick input::-webkit-calendar-picker-indicator{position:absolute;width:100%;height:100%;inset:0;cursor:pointer}.pick:focus-within{outline:2px solid #79aefa}\n.dys{display:flex;gap:8px;overflow-x:auto;padding:10px 24px 4px 4px;scroll-snap-type:x proximity;scrollbar-width:none}.dys::-webkit-scrollbar{display:none}\n.dy{flex:0 0 auto;min-width:56px;scroll-snap-align:start;border:1px solid var(--b);background:var(--s);color:var(--t);border-radius:14px;padding:8px;text-align:center;font:600 12px system-ui;cursor:pointer;position:relative;transition:transform .25s var(--sp)}\n.dy b{display:block;font-size:17px}.dy.on{background:var(--p);border-color:var(--p);color:#fff}.dy i{position:absolute;top:-4px;right:-4px;background:var(--red);color:#fff;border-radius:9px;font:700 10px system-ui;padding:1px 5px;font-style:normal}\n.shd{position:relative;margin-top:10px;padding-bottom:6px}.shd .dy small{display:block;font-size:10px;opacity:.8}.shd .dy.fut{border-style:dashed}.shd .dy.td:not(.on){border-color:var(--p);color:var(--p)}\n.dys.shd{padding:10px 0 4px;margin:0;gap:6px}.dy{min-width:0;flex:0 0 calc((100% - 24px)/5);padding:7px 0;border-radius:12px;color:#4a6182;background:#f8fafd;font-size:11px;line-height:1.25}.dy.on{box-shadow:0 3px 7px #245daf26;background:#2566c7}.dy b{font-size:18px;margin:2px 0}.shd .dy small{font-size:10px;opacity:.95}.dy i{right:1px;top:-7px;font-size:10px;border:1px solid white;background:#c13939;min-width:17px;line-height:15px;padding:0 3px}\n.below{margin:6px 1px 0;line-height:1.3}.below .link{font-size:11.5px;min-height:24px}.below .muted{font-size:11.5px;gap:5px}.below svg{width:15px;height:15px}.hint{font-size:11.5px;color:#536989;line-height:1.5}.little{display:inline-flex;align-items:center;color:#be3939;font-weight:750;gap:5px}.little:before{content:\"\";width:7px;height:7px;border-radius:50%;background:currentColor}\n.summary{margin:14px 2px 10px}.summary h2{font-size:15px}.summary .count{font-size:12px;font-weight:680;color:#17654c}\n.track{height:5px;border-radius:99px;background:#dfe6f1;overflow:hidden;margin:8px 0 1px}.track span{height:100%;background:#17936d;border-radius:99px;display:block}\n.toolbar{display:flex;gap:6px;align-items:center;justify-content:space-between;margin:0 0 10px}.chips{border:1px solid #d8e4f4;display:flex;padding:3px;background:#eaf0f8;gap:1px;border-radius:11px;min-width:0}.chips button{color:var(--m);font-size:12px;min-height:30px;padding:4px 9px;white-space:nowrap;border-radius:8px}.chips .sel{color:#184e9f;box-shadow:0 2px 5px #25477513;background:white}\n.filter{font-size:12px;color:#235195;white-space:nowrap;border:1px solid #d6dfed;border-radius:10px;background:white;min-height:36px;padding:5px 10px;justify-content:center}.filter svg{width:15px}.list{display:grid;gap:9px}.person{padding:12px 13px}.name{font-weight:740;font-size:15px;color:#164e9e;text-align:left;letter-spacing:-.16px;max-width:100%;line-height:1.28;overflow-wrap:anywhere}.meta{font-size:12px;color:var(--m);margin-top:4px}.person .row{align-items:center;gap:6px}.identity{flex:1}\n.status{flex:none;min-height:35px;font-size:12.5px;gap:5px;padding:7px 9px;border-radius:10px}.status svg{width:15px;height:15px;stroke-width:2.4}\n.open{background:#fff0ef;color:#af2e32;border-color:#ffd3d1}.active{background:#fff6df;color:#905308;border-color:#f5deaa}.closed{background:#e6f7ee;color:#0c7350;border-color:#c3ead8}\n.tools{display:flex;align-items:center;gap:7px;margin-top:10px}.tools button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;border-radius:9px;font-size:12px;background:#f6f9fe;border:1px solid #dee7f4;padding:5px 9px;font-weight:640;color:#264f8e;flex:1}.tools svg{height:16px;width:16px}.tools .wa{color:#0a7450;background:#eefaf5;border-color:#d7eee5}.tools .more{color:#1859aa}\n.last{margin-top:8px;color:#4f6382;font-size:12px;overflow-wrap:anywhere}.last b{color:#2e496a}.last .dt{color:#60728b;margin-left:2px}\n.final{margin-top:12px}.final .btn{width:100%;min-height:44px;font-size:14px}.final .hint{text-align:center;margin-top:5px}.done{background:#e7f7f0;border:1px solid #bce6d2;border-radius:13px;padding:12px;color:#10644b}.done .muted{color:#2b705c;margin-top:4px}.done button{margin-top:10px;color:var(--t)}\n.foot{display:flex;align-items:center;justify-content:space-between;margin-top:9px;gap:6px;color:var(--m);font-size:11px}.foot button{font-size:11.5px}\n.empty{text-align:center;padding:28px 14px}.empty svg{width:26px;height:26px;color:var(--p);margin-bottom:10px}.empty p{margin-top:6px}\n@media(min-width:800px){.layout{display:grid;grid-template-columns:340px 1fr;gap:20px;align-items:start}.wrap{padding-inline:22px}.left{position:sticky;top:18px}.right{margin-top:-3px}.person{padding:15px}.tools{max-width:400px}.tools button{min-height:38px}main{padding-top:26px}main>h1{margin-bottom:20px}.foot{margin-top:22px}}\n@media(max-width:355px){.wrap{padding-inline:9px}.box{padding:11px}.pick{font-size:13px}.tools{gap:4px}.tools button{padding:5px;font-size:11.5px}.chips button{padding:4px 6px;font-size:11px}.status{font-size:11.5px;padding:7px}.brand{font-size:14px}.below .muted,.below .link{font-size:10.8px}}\n\n\ndialog{border:none;padding:0;margin:auto auto 0;width:min(100%,480px);max-width:100%;max-height:96dvh;overflow:auto;background:white;border-radius:24px 24px 0 0;box-shadow:0 -12px 40px #10274f22;color:var(--t);overscroll-behavior:contain}dialog::backdrop{background:#10284972;backdrop-filter:blur(2px)}body:has(dialog[open]){overflow:hidden}\n.sheet{padding:12px 18px calc(17px + env(safe-area-inset-bottom))}.handle{width:38px;margin:0 auto 9px;border-radius:12px;background:#d9e2ef;height:4px}.sheet h2{font-size:19px;letter-spacing:-.55px}.x{width:34px;height:34px;border-radius:50%;color:#456184;display:grid;place-items:center;background:#f2f5fa;flex-shrink:0}.sheet h3{font-size:15px}.who{margin:12px 0;padding:12px 13px;background:#eff5ff;border-radius:12px}.who h3{color:#194b94}.who .meta{color:#405e80;font-size:12px}.field{display:block;margin-top:13px}label .label,.label{font-weight:680;font-size:13px;margin-bottom:5px}\nselect,textarea,input[type=datetime-local]{display:block;width:100%;min-width:0;max-width:100%;padding:10px 11px;background:#fff;border:1px solid #c8d6e9;border-radius:11px;min-height:44px;font-size:16px;line-height:1.35}textarea{resize:vertical;min-height:88px}textarea::placeholder{color:#687d9a;font-size:14px}.selbox{display:block;position:relative}.selbox select{appearance:none;-webkit-appearance:none;padding-right:29px;text-overflow:ellipsis}.selbox svg{position:absolute;pointer-events:none;right:10px;top:13px;color:#395b8c}\n.notice{padding:11px;background:#edf4fe;border-radius:11px;color:#234f8e;font-size:12.5px;margin:12px 0 0;line-height:1.5}.notice svg{margin-right:5px}.sheet .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:15px}.sheet .btn{min-height:44px}.actions .btn{padding:7px 5px}.hist{margin-top:14px;border-top:1px solid #e0e8f4;padding-top:10px;font-size:12.5px}.hist summary{cursor:pointer;font-weight:670;color:#1d529e}.item{padding:8px 0}.item+.item{border-top:1px solid #e5ecf6}.item p,.text{font-size:13px;line-height:1.55;margin-top:5px;overflow-wrap:anywhere;white-space:pre-line}.item .meta{font-size:11.6px;margin:4px 0 1px}.copy{margin-top:11px;white-space:pre-line;color:#385778;background:#f4f7fc;border:1px solid var(--b);border-radius:12px;padding:12px 13px;font-size:13px;line-height:1.6;overflow-wrap:anywhere}\n.error{color:#ab2f24;font-size:13px;font-weight:630;margin-top:8px}.error:empty{display:none}.sheet h2+div{flex-shrink:0}.stack{display:grid;gap:7px;margin-top:12px}.stack button{justify-content:flex-start;gap:10px;font-size:14px;text-align:left}.sheet p.hint{margin-top:8px}.sheet ul{margin:6px 0 0;padding-left:16px}.sheet details summary{line-height:24px}.pad{margin-top:13px}.successIcon{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;color:#117453;background:#e4f8ee}.small{font-size:12px}.sign{background:#fff3dd;color:#865615}.sign svg{width:16px}.cap{font-weight:700;letter-spacing:.3px;font-size:11px;color:#536b8c;text-transform:uppercase}\n@media(min-width:610px){dialog{margin:auto;border-radius:20px;max-height:95dvh}.sheet{padding:21px 22px}.handle{display:none}}\n\n.wrap{padding:4px 0 16px}.left,.right,.layout,.who,.box{min-width:0}.name,.item,.who,.muted,.meta{overflow-wrap:anywhere}\n.tools button:disabled{opacity:.55}.nj-msg{margin:8px 0}.list article:target{outline:2px solid var(--p)}\n@media(min-width:800px){.layout{grid-template-columns:minmax(246px,39%) minmax(0,1fr)}}\n@media(max-width:960px){.layout{display:block}.left{position:static}.right{margin-top:10px}}\n@media(max-width:410px){.chips button,.toolbar button{font-size:12px;padding-inline:7px}.tools button{font-size:12px;padding-inline:6px}.tools{gap:4px}.box{padding:10px}.toolbar{flex-wrap:wrap}}\n</style><main class=\"wrap\"><h1>Absences non justifiées</h1><div class=\"layout\">\n<section class=\"left\"><div class=\"box calendar\">\n<div class=\"daynav\"><button id=\"prev\" class=\"arrow\" aria-label=\"Shift précédent\"></button><label class=\"pick\"><span id=\"dateIcon\"></span><span id=\"dateLabel\"></span><input id=\"date\" type=\"date\" aria-label=\"Choisir un shift passé\"  min=\"2000-01-01\"></label><button id=\"next\" class=\"arrow\" aria-label=\"Shift suivant\"></button></div>\n<div class=\"dys shd\" id=\"days\" aria-label=\"Calendrier des shifts\"></div>\n<div class=\"row below\"><span id=\"period\" class=\"muted\"></span><button class=\"link\" id=\"today\">Shift en cours</button></div>\n</div><div class=\"summary\" aria-live=\"polite\" id=\"stats\"></div></section>\n<section class=\"right\"><div id=\"tools\" class=\"toolbar\"></div><div role=\"status\" id=\"njInfo\"></div><div id=\"list\" class=\"list\"></div><div id=\"total\" class=\"final\"></div>\n</section></div></main><dialog id=\"sheet\" aria-labelledby=\"title\"><div class=\"sheet\" id=\"panel\"></div></dialog>";
+const ico={
+left:'<path d="m15 6-6 6 6 6"/>',right:'<path d="m9 6 6 6-6 6"/>',down:'<path d="m6 9 6 6 6-6"/>',
+date:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v5m10-5v5M3 11h18m-14 4h2m3 0h2m3 0h.5M7 18h2m3 0h2"/>',
+clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',check:'<path d="m5 12 4 4L19 6"/>',
+x:'<path d="M6 6l12 12M18 6 6 18"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.15"/>',
+filter:'<path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+tel:'<path d="M6 3H4.8A2 2 0 0 0 3 5.2C3.9 13.7 10.3 20 18.7 21a2 2 0 0 0 2.3-2v-3.2c0-.8-.6-1.5-1.4-1.6l-3.7-.9c-.7-.1-1.1.1-1.6.5L13 15.2c-2-.9-3.6-2.5-4.5-4.5L10 9c.4-.5.6-1 .4-1.6l-1-3A1.9 1.9 0 0 0 7.6 3Z"/>',
+wa:'<path d="m3 21 1.3-4.8a9 9 0 1 1 3.6 3.6Z"/><path d="M9.4 8.1c-.7-.3-1.5.8-1 2.1.8 2.4 3.2 4.5 5.3 5.1 1.5.4 2.3-.5 2.1-1.2l-2-1-1 .8a8 8 0 0 1-2.6-2.6l.7-1.1Z"/>',
+msg:'<path d="M6 18H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H12l-6 4Z"/><path d="M7 9h10M7 13h7"/>',
+note:'<rect x="5" y="4" width="14" height="17" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1" fill="white"/><path d="M9 11h6m-6 4h5"/>',
+lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/>'};
+const icon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ico[k]}</svg>`;
+const e=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;");
+const now=ymd(shiftStart()), start=NJDAY&&NJDAY<=now?NJDAY:now, day=d=>new Date(d+'T08:00:00Z'), shift=(d,k)=>new Date(+day(d)+k*864e5).toISOString().slice(0,10);
+const fmt=(d,o)=>day(d).toLocaleDateString('fr-FR',{timeZone:'UTC',...o}), short=d=>fmt(d,{day:'2-digit',month:'2-digit'}), long=d=>fmt(d,{day:'numeric',month:'long',year:'numeric'});
+const actions=['Appelé','Convoqué','Reçu en entretien','Entendu','Mesure notifiée','Autre action'];
+const results=['Contact établi','Injoignable','Convocation transmise','Entretien réalisé','Justificatif reçu','Absence justifiée','Absence non justifiée','Mesure notifiée','Autre résultat'];
+
+let records={},selected=start,show='all',group='',drafts={},counts={},busy=false,seq=0;
+const writable=()=>!!current()?.can_write&&!VUE;
+$('date').max=now;
+const time=t=>t?new Date(t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'UTC'}).replace(/,? (\d\d):/,' à $1 h '):'';
+const current=()=>records[selected], rows=()=>current()?.rows||[], pending=()=>rows().filter(a=>!a.done).length;
+const key=a=>selected+'/'+a.id;
+const phase=a=>a.done?'closed':a.logs.length?'active':'open';
+const labels={closed:'Clôturé',open:'À suivre',active:'En cours'};
+const escNote=o=>`<p>${e(o.n)}</p>`;
+function drawDay(){
+ $('date').value=selected;$('dateLabel').textContent=long(selected);$('next').disabled=selected===now;$('prev').disabled=selected==='2000-01-01';$('today').disabled=selected===now;$('today').textContent=selected===now?'En cours':'Shift en cours';
+ $('period').innerHTML=icon('clock')+short(selected)+' 08 h → '+short(shift(selected,1))+' 08 h';
+ const days=$('days');
+ days.innerHTML=Array.from({length:15},(_,i)=>shift(selected,i-7)).filter(d=>d<=now&&d>='2000-01-01').map(d=>{
+  const left=counts[d]||0;
+  const wd=['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'][day(d).getUTCDay()];
+  return `<button class="dy ${d===selected?'on':''} ${d===now?'td':''}" data-date="${d}" aria-pressed="${d===selected}" aria-label="${long(d)} · Équipe ${garde(day(d))} · ${left} à traiter">${d===now?'Auj.':wd}<b>${d.slice(8)}</b><small>Éq. ${garde(day(d))}</small>${left?`<i>${left}</i>`:''}</button>`
+ }).join('');
+ const active=days.querySelector('.on');days.scrollLeft=active.offsetLeft-(days.clientWidth-active.offsetWidth)/2
+}
+
+function renderData(data){
+ if(!data||!Array.isArray(data.rows))throw Error('Données indisponibles');
+ counts=data.counts||{};
+ for(const a of data.rows){
+  a.team=equipeNomLong(a.team);
+  if(a.legacy)a.logs.push(a.legacy);
+  a.logs.sort((x,y)=>new Date(x.time)-new Date(y.time));
+  a.logs.forEach(o=>o.time=time(o.time));
+  a.closedAt=time(a.closedAt)
+ }
+ if(data.closed)data.closed=[time(data.closed),data.closedBy].filter(Boolean).join(' · ');
+ records={[selected]:data};draw();
+ if(NJFOCUS){
+  const b=$('a'+NJFOCUS);NJFOCUS='';
+  if(b){b.scrollIntoView({block:'center'});b.click()}
+ }
+}
+async function move(d){
+ if(!d||d>now||d<'2000-01-01'||isNaN(day(d)))return drawDay();
+ if(busy)return;
+ const v=++seq;selected=NJDAY=d;group='';show='all';records={};drawDay();
+ for(const k of ['list','tools','stats','total'])$(k).innerHTML='';
+ $('njInfo').textContent='Chargement du shift…';
+ try{
+  const {data,error}=await sb.rpc('nj_suivi_lire',{p_jour:d});
+  if(v!==seq||!host.isConnected)return;
+  if(error)throw error;
+  $('njInfo').textContent='';renderData(data)
+ }catch(err){
+  if(v!==seq||!host.isConnected)return;
+  $('njInfo').innerHTML='<p class="error">Lecture impossible. Vérifiez votre connexion ou votre accès.</p><button class="link" id="retry">Réessayer</button>';
+  $('retry').onclick=()=>move(d)
+ }
+}
+$('dateIcon').innerHTML=icon('date');$('prev').innerHTML=icon('left');$('next').innerHTML=icon('right');
+$('date').onchange=ev=>move(ev.target.value);$('prev').onclick=()=>move(shift(selected,-1));$('next').onclick=()=>move(shift(selected,1));$('today').onclick=()=>move(now);
+$('days').onclick=ev=>{const el=ev.target.closest('[data-date]');if(el)move(el.dataset.date)};
+
+
+function who(a){
+ return `<div class="who"><h3>${e(a.name)}</h3><div class="meta">Mat. ${e(a.id)} · ${e(a.team)} · Shift du ${short(selected)}</div></div>`
+}
+function contacts(a){
+ const button=(m,i,t)=>`<button class="${m}" data-person="${e(a.id)}" data-c="${m}" ${phone(a)?"":"disabled"} aria-label="${t} · ${e(a.name)}">${icon(i)}${t}</button>`;
+ return `<div class="tools">${button('tel','tel','Appeler')}${button('msg','msg','Message')}${button('wa','wa','WhatsApp')}</div>`
+}
+function card(a){
+ const last=a.logs.at(-1),state=phase(a);
+ return `<article class="box person">
+ <div class="row"><div class="identity"><button data-person="${e(a.id)}" data-c="agent" class="name">${e(a.name)}</button><div class="meta">Mat. ${e(a.id)} · ${e(a.team)}</div></div>
+ <button class="status ${state}" data-person="${e(a.id)}" id="a${e(a.id)}" aria-label="${labels[state]} · ${e(a.name)}">${a.done?icon('check'):''}${labels[state]}${icon('right')}</button></div>
+ ${last?`<div class="last"><b>${e(last.a)}</b> · ${e(last.r)} <span class="dt">· ${e(last.time.split(' à ').at(-1))}</span></div>`:''}
+ ${a.done?`<button class="link" data-person="${e(a.id)}">Voir le compte rendu ${icon('right')}</button>`:contacts(a)}
+ </article>`
+}
+function draw(){
+ drawDay();
+ const list=rows(),n=list.length,l=pending(),done=n-l,finished=current()?.closed;
+ const visible=list.filter(a=>(show==='all'||(show==='open'?!a.done:a.done))&&(!group||group===a.team));
+ $('stats').innerHTML=!n?'':`<div class="row"><h2>${n} absence${n>1?'s':''}</h2><div class="count">${done} cas clôturé${done>1?"s":""} sur ${n}</div></div><div class="track"><span style="width:${done/n*100}%"></span></div>`;
+ $('tools').innerHTML=n&&!finished?`<div class="chips">${[['all','Tous'],['open','À traiter'],['done','Clôturés']].map(([v,k])=>`<button data-show="${v}" class="${show===v?'sel':''}" aria-pressed="${show===v}">${k} ${v==='all'?n:v==='open'?l:done}</button>`).join('')}</div><button id="filter" class="filter flex">${icon('filter')}${group?'Filtré':'Équipe'}</button>`:'';
+ const empty=(title,note)=>`<div class="box empty">${icon('date')}<h3>${title}</h3><p class="hint">${note}</p></div>`;
+
+ $('list').innerHTML= !current().available?empty('Aucun appel enregistré','Sélectionnez un autre shift.') : !n?empty('Aucune absence non justifiée','L’appel de ce shift ne signale aucun cas à traiter.') :
+  (group?`<button class="link" id="removeFilter">${e(group)} · Effacer le filtre ×</button>`:'')+(visible.map(card).join('')||empty('Aucun cas dans cette sélection','Affichez tous les cas ou choisissez une autre équipe.'));
+ $('total').innerHTML=!current().available?'':finished?`<div class="done"><div class="flex">${icon('check')}<b>Tâche clôturée · Shift du ${short(selected)}</b></div><div class="muted">${e(finished)}</div><button class="btn full" id="review">${icon('note')}Consulter le bilan du shift</button></div>`:
+ !writable()?'<p class="hint">Consultation en lecture seule</p>':`<button class="btn primary" id="finish" ${l?'disabled':''}>${icon(l?'lock':'check')} Clôturer la tâche du shift</button><p class="hint">${l?(l===1?'Il reste 1 cas à traiter.':'Il reste '+l+' cas à traiter.')+(show!=='all'||group?' Tous les cas du shift comptent.':''):'Shift du '+short(selected)+' · '+(n?'Tous les cas sont clôturés.':'Aucun cas à traiter.')}</p>`;
+}
+$('tools').onclick=ev=>{
+ const b=ev.target.closest('button');if(!b)return;
+ if(b.id==='filter'){
+  modal('Filtrer par équipe',`<div class="stack">${['',...new Set(rows().map(a=>a.team))].map(g=>`<button class="btn ${group===g?'primary':''}" data-g="${e(g)}">${e(g||'Toutes les équipes')}</button>`).join('')}</div>`);
+  $('panel').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{group=b.dataset.g;hide();draw()})
+ }else{show=b.dataset.show;draw()}
+};
+$('list').onclick=ev=>{
+ if(ev.target.closest('#removeFilter')){group='';draw();return}
+ const b=ev.target.closest('[data-person]');if(!b)return;const a=rows().find(x=>x.id===b.dataset.person);
+ if(b.dataset.c==='agent')return profile(a);
+ if(b.dataset.c)return contact(a,b.dataset.c);
+ if(a.done||!writable())return report(a);
+ edit(a);
+};
+function modal(title,html){
+ $('panel').innerHTML=`<div class="handle"></div><div class="row"><h2 id="title">${e(title)}</h2><button class="x" id="dismiss" aria-label="Fermer">${icon('x')}</button></div>`+html;
+ $('dismiss').onclick=hide;
+ if(!$('sheet').open)$('sheet').showModal();
+ $('sheet').scrollTop=0;$('dismiss').focus({preventScroll:true})
+}
+function hide(){if(!busy)$('sheet').close()}
+const btn=(id,title,primary=false)=>`<button class="btn ${primary?'primary':''}" id="${id}">${title}</button>`;
+const pair=(x,y)=>`<div class="actions">${btn('back',x)}${btn('go',y,true)}</div>`;
+
+function profile(a){
+ if(AG.some(x=>x.matricule===a.id))return fiche(a.id);
+ modal('Fiche de l’agent',who(a)+'<p class="hint">Fiche historique. Cet agent ne figure plus dans l’annuaire actif.</p>')
+}
+function phone(a){
+ const raw=String(a.tel||'').replace(/[^0-9]/g,'');
+ return /^(?:00222|222)?\d{8}$/.test(raw)?'222'+dg(raw):'';
+}
+function contact(a,ch,msg=''){
+ const p=phone(a);if(!p)return;
+ if(ch==='wa')window.open('https://wa.me/'+p+(msg?'?text='+encodeURIComponent(msg):''),'_blank','noopener,noreferrer');
+ else if(ch==='tel')location.href='tel:+'+p;
+ else location.href='sms:+'+p+(msg?(/iPad|iPhone|iPod/.test(navigator.userAgent)?'&':'?')+'body='+encodeURIComponent(msg):'');
+}
+const field=(label,id,options,v)=>`<label class="field"><span class="label">${label}</span><span class="selbox"><select id="${id}"><option value="">Choisir…</option>${options.map(o=>`<option value="${e(o)}" ${o===v?'selected':''}>${e(o)}</option>`).join('')}</select>${icon('down')}</span></label>`;
+const displayLog=o=>`<div class="item"><b>${e(o.a)} · ${e(o.r)}</b><div class="meta">${e(o.time)} · ${e(o.by)}</div>${o.appointment?`<p>Rendez-vous le ${e(readDate(o.appointment))}</p>`:''}${o.measure?`<p>Mesure · ${e(o.measure)}</p>`:''}${escNote(o)}</div>`;
+const readDate=s=>s?s.slice(0,10).split('-').reverse().join('/')+' à '+s.slice(11,16).replace(':',' h '):'';
+const measures=['Demande d’explication','Avertissement verbal','Avertissement écrit','Mise à pied','Autre mesure déjà décidée'];
+function edit(a){
+ let d=drafts[key(a)]||{},logs=a.logs;
+ modal('Actualiser le suivi',who(a)+
+ field('Action effectuée','action',actions,d.a)+
+ `<div id="when" hidden><label class="field"><span class="label">Date et heure de convocation</span><input type="datetime-local" id="appointment" value="${e(d.appointment)}"></label></div>
+ <div id="which" hidden>${field('Mesure déjà décidée','measure',measures,d.measure)}</div>
+ ${field('Résultat','result',results,d.r)}
+ <label class="field"><span class="label">Compte rendu</span><textarea id="note" maxlength="3000" rows="3" placeholder="Ex. Deux appels sans réponse. Rappeler demain à 9 h.">${e(d.n)}</textarea></label>
+ <div id="alert"></div><div id="prepare"></div>
+ ${logs.length?`<details class="hist"><summary>Historique du shift (${logs.length})</summary>${[...logs].reverse().map(displayLog).join('')}</details>`:''}
+ <div class="error" id="error" role="alert"></div>
+ <div class="actions">${btn('save','Enregistrer le suivi') }${btn('closeCase','Clôturer le cas',true)}</div>
+ <p class="hint">Enregistrer le suivi laisse le cas ouvert pour une relance.</p>`);
+ function read(){
+  const v=$('action').value;
+  return {a:v,r:$('result').value,n:$('note').value,appointment:v==='Convoqué'?$('appointment').value:'',measure:v==='Mesure notifiée'?$('measure').value:''}
+ }
+ function update(){
+   const x=read();drafts[key(a)]=x;$('error').textContent='';
+   $('when').hidden=x.a!=='Convoqué';$('which').hidden=x.a!=='Mesure notifiée';
+   const txt=x.r==='Absence justifiée'?'Ce résultat consigne une justification déjà validée. L’appel ne change pas.':x.r==='Injoignable'?'Vous pouvez noter la prochaine relance dans le compte rendu.':'';
+   $('alert').innerHTML=txt?`<div class="notice">${icon('info')}${txt}</div>`:'';
+   $('prepare').innerHTML=['Convoqué','Mesure notifiée'].includes(x.a)?`<button class="link pad" id="preview">${icon('msg')} Préparer ${x.a==='Convoqué'?'la convocation':'la notification'} ${icon('right')}</button>`:'';
+   if($('preview'))$('preview').onclick=()=>{
+      const latest=read();if(!specific(latest))return;
+      preview(a,latest)
+   };
+ }
+ function fail(msg,id){$('error').textContent=msg;$(id).focus();return false}
+ function specific(x){
+   if(x.a==='Convoqué'&&!x.appointment)return fail('Précisez la date et l’heure de la convocation.','appointment');
+   if(x.a==='Mesure notifiée'&&!x.measure)return fail('Choisissez la mesure déjà décidée.','measure');return true
+ }
+ function submit(close){
+   const x=read();if(!x.a)return fail('Choisissez une action.','action');if(!specific(x))return;
+   if(!x.r)return fail('Choisissez le résultat de cette action.','result');
+   if(!x.n.trim())return fail('Ajoutez un court compte rendu.','note');
+   x.n=x.n.trim();drafts[key(a)]=x;
+   if(close)return confirmCase(a,x);
+   record(a,x,false)
+ }
+ for(let id of ['action','result','appointment','measure'])$(id).onchange=update;
+ $('note').oninput=()=>{drafts[key(a)]=read();$('error').textContent=''};
+ $('save').onclick=()=>submit(false);$('closeCase').onclick=()=>submit(true);update()
+}
+
+
+function preview(a,x){
+ const invite=x.a==='Convoqué';
+ const body=invite?'Vous êtes convié(e) au bureau des ressources humaines le '+readDate(x.appointment)+' au sujet de votre absence au shift du '+short(selected)+'. Merci de confirmer votre disponibilité.':'Concernant votre absence au shift du '+short(selected)+', la mesure suivante vous est communiquée par les RH.\n\n'+x.measure+'\n\nMerci de prendre contact avec les RH pour consulter le document officiel.';
+
+ modal(invite?'Convocation':'Notification de mesure',who(a)+`<label class="field"><span class="label">Message à l’agent</span><textarea rows="7" id="letter">${e('Bonjour '+a.name+',\n\n'+body)}</textarea></label>
+ <p class="hint">Le compte rendu reste interne. Confirmez vous-même l’envoi dans la messagerie.</p>
+ ${phone(a)?pair('SMS','WhatsApp'):'<p class="error">Téléphone indisponible. Vous pouvez copier le texte.</p>'}
+ <div class="stack">${btn('resume','Revenir au suivi')}</div>`);
+ $('resume').onclick=()=>edit(a);
+ for(const [id,ch] of [['back','msg'],['go','wa']])if($(id))$(id).onclick=()=>{
+  const msg=$('letter').value.trim();if(!msg)return $('letter').focus();
+  contact(a,ch,msg)
+ }
+}
+$('sheet').oncancel=ev=>{if(busy)ev.preventDefault()};
+async function record(a,x,done){
+ if(busy||a?.done||current().closed||!writable())return;
+ busy=true;
+ const panel=$('panel'),dis=[...panel.querySelectorAll('button,input,select,textarea')].filter(el=>!el.disabled);
+ panel.querySelector('#saveErr')?.remove();dis.forEach(el=>el.disabled=true);
+ try{
+  const {data,error}=await sb.rpc('nj_suivi_ecrire',{p_jour:selected,p_matricule:a?.id||null,p_action:x,p_clore:done,p_version:current().version});
+  if(error)throw error;
+  PSD=null;
+  if(!host.isConnected)return;
+  if(a)delete drafts[key(a)];
+  if(!a||done&&show==='open'&&!data.rows.some(y=>!y.done)){show='all';group=''}
+  busy=false;hide();renderData(data);
+  $('njInfo').innerHTML='<p class="nj-msg" style="color:#107452">'+(!a?'Bilan enregistré.':done?'Cas clôturé.':'Suivi enregistré.')+'</p>';
+  if(!pending())$('finish')?.scrollIntoView({block:'nearest'})
+ }catch(err){
+  dis.forEach(el=>el.disabled=false);
+  const warn=document.createElement('div');warn.id='saveErr';warn.className='error';warn.setAttribute('role','alert');
+  warn.innerHTML=(err.code==='P0001'?e(err.message):'Enregistrement non confirmé. Vérifiez avant de réessayer.')+' <button class="link" id="refresh">Actualiser le shift</button>';
+  panel.appendChild(warn);warn.scrollIntoView({block:'nearest'});$('refresh').onclick=()=>{hide();move(selected)};
+ }finally{busy=false}
+}
+function confirmCase(a,x){
+ modal('Clôturer ce cas ?',who(a)+`<div class="item"><b>${e(x.a)} · ${e(x.r)}</b>${x.appointment?`<p>Convocation le ${e(readDate(x.appointment))}</p>`:''}${x.measure?`<p>${e(x.measure)}</p>`:''}${escNote(x)}</div>
+ <div class="notice">${icon('info')}Seul le suivi du ${short(selected)} sera clôturé. Le compte rendu restera consultable et la présence enregistrée à l’appel restera inchangée.</div>${pair('Modifier','Confirmer la clôture')}`);
+ $('back').onclick=()=>edit(a);$('go').onclick=()=>record(a,x,true)
+}
+function report(a){
+ modal('Compte rendu',who(a)+`<div class="done flex">${icon('check')}<b>${a.done?e(['Cas clôturé',a.closedAt,a.closedBy].filter(Boolean).join(' · ')):'En attente · Lecture seule'}</b></div><div class="hist"><h3>Actions effectuées</h3>${[...a.logs].reverse().map(displayLog).join('')}</div><div class="stack">${btn('back','Fermer')}</div>`);
+ $('back').onclick=hide
+}
+function summary(ask){
+ const n=rows().length;
+ modal(ask?'Clôturer la tâche ?':'Bilan du shift',`<div class="who"><h3>Shift du ${long(selected)}</h3><div class="meta">${n?n+' cas sur '+n+' clôturés':'Aucun cas à traiter'}</div></div>
+ ${rows().map(a=>`<div class="item"><div class="row"><b>${e(a.name)}</b><span class="successIcon">${icon('check')}</span></div><div class="meta">${e(a.team)} · ${a.logs.length} action${a.logs.length>1?'s':''}</div>${ask?`<p>${e(a.logs.at(-1).a)} · ${e(a.logs.at(-1).r)}</p>`:a.logs.map(displayLog).join('')}</div>`).join('')}
+ ${ask?`<div class="notice">${icon('info')}Le bilan sera conservé en lecture seule. Les autres shifts resteront inchangés.</div>${pair('Retour','Clôturer la tâche')}`:`<div class="done pad"><b>Tâche clôturée · ${e(current().closed)}</b><div class="muted">Suivi RH · Lecture seule</div></div><div class="stack">${btn('back','Fermer')}</div>`}`);
+ $('back').onclick=hide;if(ask)$('go').onclick=()=>{
+   if(!current()||pending()||current().closed)return;
+   record(null,null,true)
+ }
+}
+$('total').onclick=ev=>{const b=ev.target.closest('button');if(b?.id==='finish'&&writable()&&current()&&!pending())summary(true);if(b?.id==='review')summary(false)};
+
+move(start);
 }
 document.addEventListener("change", e => { const k = e.target.dataset?.sf; if (k) { SF[k] = e.target.value; draw(); } });
 
@@ -1803,7 +2054,7 @@ async function presPaie() {
 }
 V.pres = async () => {
   if (PM == "conges") return presConges();
-  if (PM == "nj" && NAVH[NAVH.length - 1] != "pres") PM = PMB || "suivi";
+  if (PM == "nj" && NAVH[NAVH.length - 1] != "pres") PM = PMB;
   if (PM == "nj") return presNJ();
   if (PM == "suivi") return presSuivi();
   const since = ymd(Date.now() - 30 * 864e5);
@@ -1819,7 +2070,7 @@ V.pres = async () => {
   const apv = await apRevue(SJ, rp).catch(() => "");
   const asD=asCan()?tShift(AS_TEAM,0):null, asRecord=asD?await asRead(ymd(asD.s)).catch(()=>null):null;
   const ifc = NNIR.includes(ME.role) ? await infosCard().catch(() => "") : "";
-  return head("Suivi présence", `Situation en temps réel — ${dmy(new Date())} ${hm(new Date())}`, `<div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn" data-a="pmode" data-v="conges">🌴 Congés</button><button class="btn w" data-a="pmode" data-v="suivi">📌 Situations à suivre</button><button class="btn p" data-p="eff">Mettre à jour (annuaire)</button></div>`)
+  return head("Suivi présence", `Situation en temps réel — ${dmy(new Date())} ${hm(new Date())}`, `<div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn" data-a="pmode" data-v="conges">🌴 Congés</button><button class="btn w" data-a="pmode" data-v="suivi">📌 Situations à suivre</button><button class="btn" data-a="pnj">Absences non justifiées</button><button class="btn p" data-p="eff">Mettre à jour (annuaire)</button></div>`)
     + ifc + apv + `<div class="m">Touchez une équipe pour le détail (présents, absents, rapports de situation) et les shifts précédents.</div><div class="g">${TEQ.map(x => x[0]).sort((a, b) => tShift(b, 0).on - tShift(a, 0).on).map(cd).join("")}${asD?asCard(ymd(asD.s),asRecord):""}${supCard(SJ[ymd(shiftStart())] || {})}</div>${(mi || []).length ? `<div class="card" style="border-left:4px solid #d97706"><b>⚠ Matricule(s) déclaré(s) dans un rapport mais absent(s) de l’annuaire (7 jours)</b><div class="m">Ces absences ne sont pas comptabilisées tant que l’agent n’est pas ajouté à l’annuaire ou que le matricule n’est pas corrigé dans la liste du formulaire.</div>${mi.map(x => `<div class="li"><div><b>${E(x.matricule)}</b> <span class="m">${x.service == "bagages" ? "Manutention" : "Nettoyage"} · ${E(x.champ)}</span></div><span class="m">${dmy(x.recu_le)} ${hm(x.recu_le)}</span></div>`).join("")}</div>` : ""}
 <div class="card sc"><h2>Absents du jour</h2><table><tr><th>Agent</th><th>Équipe</th><th>Statut</th><th>Justification</th></tr>${ab.map(a => `<tr><td><span class="lk" data-a="fiche" data-m="${E(a.matricule)}">${E(a.nom)}</span> <span class="m">${E(a.matricule)}</span></td><td>${E(equipeNomLong(a.equipe))}</td><td><span class="bd ${ST[a.matricule].statut == "nj" ? "bad" : "info"}">${SL[ST[a.matricule].statut]}</span></td><td>${E(JU(ST[a.matricule].justification)) || "—"}</td></tr>`).join("") || `<tr><td colspan="4" class="m">Aucune absence saisie aujourd’hui.</td></tr>`}</table></div>
 <div class="card sc"><h2>Historique des journées saisies (30 jours)</h2><table><tr><th>Date</th><th>Non justifiées</th><th>Justifiées</th><th>Congés</th><th>Mises à pied</th></tr>${Object.entries(hist).map(([d, c]) => `<tr><td>${dmy(d)}</td><td>${c.nj}</td><td>${c.j}</td><td>${c.c}</td><td>${c.mp}</td></tr>`).join("") || `<tr><td colspan="5" class="m">L’historique se constitue au fil des saisies.</td></tr>`}</table></div>
@@ -3193,8 +3444,7 @@ const ACT = {
   async suisave() { const m = FC.a.matricule, o = { matricule: m, etat: $("#fxs").value, note: $("#fxn").value.trim() || null, maj: new Date().toISOString(), par_nom: ME.nom }; const { data, error } = await sb.from("suivi_absences").upsert(o).select().single(); if (error) return toast("Refusé : " + error.message); FC.sv = data; if (PSD) PSD.sui[m] = data; toast("Suivi enregistré"); ficheDraw("suivi"); if (NAV == "pres" && PM == "suivi") draw(); },
   pmode(b) { PM = b.dataset.v || ""; draw(); },
   sfet(b) { SF.et = b.dataset.v || ""; draw(); setTimeout(() => document.querySelector("#mn .sc")?.scrollIntoView({ behavior: "smooth", block: "start" }), 300); },
-  pnj() { PMB = PM; PM = "nj"; NAVH.push("pres"); try { history.pushState({ eps: NAVH.length }, ""); } catch (e) { } draw(); },
-  njp(b) { NJP = b.dataset.v; draw(); },
+  pnj(b) { NJDAY=b?.dataset.day || ""; NJFOCUS=b?.dataset.mat || ""; PMB = PM; PM = "nj"; NAVH.push("pres"); try { history.pushState({ eps: NAVH.length }, ""); } catch (e) { } draw(); },
   sf(b) { SF[b.dataset.k] = b.dataset.v; if (b.dataset.k == "dp") { SF.g = ""; SF.sv = ""; } draw(); },
   tday(b) { TD = +b.dataset.i; draw(); },
   tfl(b) { TFL = b.dataset.v; draw(); },
@@ -6144,7 +6394,7 @@ Object.assign(ACT, {
 /* ---------- « Voir comme » : compte du responsable des opérations uniquement, en lecture seule ---------- */
 const VUE_UID = "ecb07109-40c1-48d8-bf91-50166dea6212", VUE_ROLES = ["direction", "coordinateur_ops", "responsable_ops", "responsable_rh", "assistante_rh", "approvisionnement", "responsable_technique", "responsable_comptabilite", "approvisionnement", "superviseur_principal", "superviseur_nettoyage", "superviseur_bagages", "chef_nettoyage", "chef_bagages"];
 /* calculs en lecture seule (vérifiés : aucune écriture en base) autorisés pendant « Voir comme » */
-const VUE_RPC_LECTURE = ["collaborateurs", "mon_profil", "matricules_inconnus", "analyser_chevauchements", "vapid_public", "paie_periode", "situation_paie", "renforts_shifts", "salaire_base", "stats_vols", "eval_enc_stats", "conso_analyse", "conges_sans_decision_liste", "msg_liste", "msg_contacts", "msg_annuaire", "msg_membres", "msg_lu_par", "appel_absences", "agent_matricule_suivant", "equipe_alerte", "taches_synthese", "alertes_synthese"];
+const VUE_RPC_LECTURE = ["nj_suivi_lire", "collaborateurs", "mon_profil", "matricules_inconnus", "analyser_chevauchements", "vapid_public", "paie_periode", "situation_paie", "renforts_shifts", "salaire_base", "stats_vols", "eval_enc_stats", "conso_analyse", "conges_sans_decision_liste", "msg_liste", "msg_contacts", "msg_annuaire", "msg_membres", "msg_lu_par", "appel_absences", "agent_matricule_suivant", "equipe_alerte", "taches_synthese", "alertes_synthese"];
 let VUE = null, ME0 = null, UID0 = null;
 const vueMsg = () => "Lecture seule : vous consultez le compte de " + (VUE ? VUE.nom : "");
 const vueErr = () => ({ data: null, error: { message: vueMsg() } });
@@ -6343,7 +6593,7 @@ function pgSlide(mn, snap, dir, from) { if (!snap) return; const w = mn.clientWi
 function pgTitre(t) { const h = $("#ht"); if (!h || h.textContent == t) { if (h) h.textContent = t; return; } h.textContent = t; if (!pgRM() && h.animate) h.animate([{ opacity: 0, transform: "translateX(18px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: PGE }); }
 let PGFROM = 0, PGNOANIM = false;
 async function navGo(p) { if (p == NAV) return draw(); NAVDIR = "f"; NAVH.push(NAV); if (NAVH.length > 30) NAVH.shift(); NAV = p; SXA = null; try { history.pushState({ eps: NAVH.length }, ""); } catch (e) { } return draw(); }
-function navBack() { if (!NAVH.length) return; const p = NAVH.pop(); if (p == "eff" && NAV == "eff" && EQS.length) EQS.pop(); if (p == "prof" && NAV == "prof") PRI = false; if (p == "pres" && NAV == "pres" && PM == "nj") PM = PMB || "suivi"; if (p == "disc" && NAV == "disc") DSEC = ""; if (p == "arc" && NAV == "arc") ARK = ""; NAV = p; NAVDIR = "b"; SXA = null; draw(); }
+function navBack() { if (!NAVH.length) return; const p = NAVH.pop(); if (p == "eff" && NAV == "eff" && EQS.length) EQS.pop(); if (p == "prof" && NAV == "prof") PRI = false; if (p == "pres" && NAV == "pres" && PM == "nj") PM = PMB; if (p == "disc" && NAV == "disc") DSEC = ""; if (p == "arc" && NAV == "arc") ARK = ""; NAV = p; NAVDIR = "b"; SXA = null; draw(); }
 addEventListener("popstate", () => { if ($("#md")?.classList.contains("on")) { mdClose(); return; } if (NAVH.length) navBack(); });
 const backBar = () => NAVH.length ? `<div class="row" style="justify-content:flex-start;margin:0 0 10px"><button type="button" class="btn" data-a="navback" style="font-weight:700">← Retour · ${E(PL(NAVH[NAVH.length - 1]))}</button></div>` : "";
 Object.assign(ACT, { sxgo(b) { navGo(b.dataset.k); }, navback() { if (history.state && history.state.eps) history.back(); else navBack(); } });
@@ -6351,6 +6601,8 @@ function sxCards(h, only, sauf) {
   return Object.keys(SXH).filter(k => sxHost(k) == h && (!only || only.includes(k)) && (!sauf || !sauf.includes(k))).map(k => { const o = SXOPEN.has(k); return `<section class="sx"><button class="sxh" data-a="sxgo" data-k="${k}">${ic(IC[k] ? k : "ir")}<span>${SXL[k] || P[k][1]}</span><i class="nbd" data-b="${k}"></i><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></section>`; }).join("");
 }
 function post(root) {
+  const njHost=root.querySelector("#epsNjHost");
+  if(njHost&&NAV==="pres"&&PM==="nj"&&!njHost.shadowRoot)mountNj(njHost);
   lab(root); if (root.querySelector("#sl")) sigList(); if (root.querySelector("#irl")) irList(); if (root.querySelector("#mpage") && !root.querySelector("#mpage").children.length) { try { msgBulle(); msgRender(); } catch (e) { } }
   if (NAVY) { const y = NAVY; NAVY = 0; setTimeout(() => scrollTo(0, y), 60); }
   root.querySelectorAll(".shd .dy.on").forEach(b => { const p = b.parentElement; p.scrollLeft = b.offsetLeft - p.clientWidth / 2 + b.offsetWidth / 2; }); setB();
@@ -6405,7 +6657,7 @@ async function shell() {
   SHOWN = ""; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i), m = k && k.match(/^vc_(\w+)_(.+)$/); if (m && m[2] == UID && !VC[m[1]]) VC[m[1]] = localStorage.getItem(k); } } catch (e) { }
   BOOT = Promise.all([loadAG(), loadST(), loadAL(), loadCFG().catch(() => { })]); BOOT.catch(() => { }); setInterval(() => { loadST(); loadAL(); }, 60000);
   sb.channel("live").on("postgres_changes", { event: "*", schema: "public", table: "alertes" }, p => { if (p.eventType == "INSERT") window.__alN = 1; clearTimeout(window.__alT); window.__alT = setTimeout(async () => { await loadAL(); if (window.__alN) { window.__alN = 0; toast("Nouvelle alerte"); } if ((NAV == "alertes" || NAV == "shift") && !document.querySelector("#md.on")) draw(2); }, 2500); })
-    .on("postgres_changes", { event: "*", schema: "public", table: "statuts_jour" }, () => { /* plusieurs lignes modifiées d’un coup (synchronisation) : un seul rechargement, 2,5 s après la dernière */ clearTimeout(window.__stT); window.__stT = setTimeout(async () => { await loadST(); if (document.querySelector("#md.on")) return; if (["shift", "pres"].includes(NAV)) draw(2); else if (NAV == "eff" && $("#el") && !document.activeElement?.dataset?.s) setEl(); }, 2500); }).subscribe();
+    .on("postgres_changes", { event: "*", schema: "public", table: "statuts_jour" }, () => { /* plusieurs lignes modifiées d’un coup (synchronisation) : un seul rechargement, 2,5 s après la dernière */ clearTimeout(window.__stT); window.__stT = setTimeout(async () => { await loadST(); if (document.querySelector("#md.on") || (NAV=="pres" && PM=="nj")) return; if (["shift", "pres"].includes(NAV)) draw(2); else if (NAV == "eff" && $("#el") && !document.activeElement?.dataset?.s) setEl(); }, 2500); }).subscribe();
   draw(); ntInit(); msgInit().catch(() => { }); setTimeout(ntDemande, 1500);
 }
 Object.assign(ACT, {
