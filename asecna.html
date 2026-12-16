@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://gkvavxjwcdyicvqgqzut.supabase.co; style-src 'unsafe-inline'; script-src 'sha256-Xur1AN03jLyYg5aIq0m9T4FDf519/hpsJ1KEjWzdEg8='; base-uri 'none'; form-action 'none'">
+<title>EPS Ops · ASECNA</title>
+<style>
+:root{color:#13294f;background:#eaf1fc;font:15px/1.43 system-ui,-apple-system,sans-serif;--blue:#245fba;--line:#d0ddef;--muted:#526a88}*{box-sizing:border-box}
+body,p,h1,h2{margin:0}header{background:#2057a5;color:white}header div,main{margin:auto;max-width:760px;padding:15px}
+header div,.row,.tabs{display:flex;gap:9px;justify-content:space-between;align-items:center}header span{font-size:13px;color:#d4e8ff}
+h1{font-size:22px;letter-spacing:-.55px}h2{font-size:17px}small,.hint{color:var(--muted);font-size:13px}p{margin:8px 0}
+section{border:1px solid var(--line);border-radius:17px;box-shadow:0 2px 6px #25466a10;background:white;margin:12px 0;padding:15px}
+button,select,input,textarea{font:inherit;border:1px solid #bbcee7;border-radius:11px;background:white;color:inherit;min-height:42px;padding:9px}
+button{cursor:pointer;color:#1c53a7;font-weight:700;font-size:14px;line-height:1.3}button:disabled{opacity:.6}button.primary,.tabs button.on{background:var(--blue);color:white;border-color:var(--blue)}
+.tabs button,.row>*{min-width:0}.tabs button{flex:1}.wide{width:100%;margin-top:10px}
+select,input,textarea{width:100%;font-size:16px;min-width:0}label{display:block;font-size:13px;font-weight:650;margin:10px 0 3px}
+label input,label select{margin-top:4px;font-weight:450}.muted{color:var(--muted)}.task{color:#166d51;background:#e1f5ed;padding:6px 10px;border-radius:9px;font-size:13px;font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:13px;table-layout:fixed}th,td{padding:9px 4px;text-align:left;overflow-wrap:anywhere;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-size:12px}tbody tr:last-child td{border-bottom:none}
+.entry{border-top:1px solid var(--line);margin-top:13px;padding:11px 0 2px}.entry small{display:block}.entry select{margin-top:7px}.qty{display:grid;grid-template-columns:42px 1fr 42px;gap:4px}.qty input{text-align:center;padding-inline:1px}
+.split{display:grid;grid-template-columns:1.2fr 1fr;gap:10px}#msg{position:sticky;top:5px;font-size:14px;color:#902d18;background:#fff2df;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:10px;padding:10px;z-index:3}#msg:empty{display:none}#msg.good{background:#daeee6;color:#115b45}
+nav{margin:15px 0 12px}.link{color:var(--muted);border:none;background:none;font-size:12px;text-decoration:underline}.remove{border:0;font-size:13px;color:#a43225}.full{padding:14px 0 35px}.tight{margin-top:10px}
+@media(min-width:540px){.entry .fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.entry .fields select{margin:0}.tabs button{font-size:15px}}
+@media(max-width:375px){main{padding:12px}section{padding:12px}.tabs button{font-size:13px;padding-inline:5px}.split{gap:5px}.qty{grid-template-columns:34px 1fr 34px}}
+@page{size:A4 portrait;margin:13mm}
+@media print{body,:root{background:#fff;color:#13294f}header{color:#13294f;border-bottom:2px solid var(--blue)}header span{color:#13294f}button,nav,.tabs,.hideprint,#msg{display:none!important}section{border:0;padding:0;box-shadow:none}tr{break-inside:avoid}th{background:#245fba;color:#fff;print-color-adjust:exact}main{max-width:none;padding:8px 0}td{font-size:11pt}}
+</style></head>
+<body><header><div><b>EPS OPS</b><span>Nettoyage · ASECNA</span></div></header>
+<main><div id="msg" role="alert"></div><div id="app">Chargement…</div></main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),safe=x=>String(x??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+const root=$("app"),storeKey="eps.asecna.device.v1",api="https://gkvavxjwcdyicvqgqzut.supabase.co/rest/v1/rpc/asecna_espace",pk="sb_publishable_zrClb2fGhN8rmOp4w3a9kw_LN9t2eqU";
+const date=x=>new Date(x).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"});
+let invite=location.hash.slice(1),session="",data=null,page="appel",point=null,items=[],idEB="",motif="",urgent=false,busy=false,review=false;
+if(location.hash)history.replaceState(null,"",location.pathname);
+function notice(m="",ok=false){$("msg").textContent=m;$("msg").className=ok?"good":""}
+const button=(k,n,c="")=>`<button type="button" class="${c}" id="${k}">${n}</button>`;
+const init=()=>{root.innerHTML=`<section><h1>Espace ASECNA</h1><p>Appel de l’équipe et expressions de besoin pour le magasin Aéroport.</p>${invite?`<p>Activez uniquement sur votre appareil personnel. Ce lien fonctionne une seule fois et autorise cet appareil pour 30 jours.</p>${button("activate","Activer sur cet appareil","primary wide")}`:'<p class="hint">Utilisez votre lien personnel fourni par la direction pour activer cet appareil.</p>'}</section>`;
+ if($("activate"))$("activate").onclick=()=>run("activer")};
+async function run(action,payload={}){
+ if(busy)return;
+ busy=true;root.inert=true;notice("Chargement…",true);
+ try{
+ const first=action==="activer";
+ if(first){localStorage.setItem("eps.as.test","1");localStorage.removeItem("eps.as.test")}
+ const send=async(op,d)=>{const r=await fetch(api,{method:"POST",headers:{apikey:pk,"Content-Type":"application/json"},body:JSON.stringify({p_cle:op==="activer"?invite:session,p_action:op,p_data:d}),cache:"no-store",credentials:"omit"});
+ const v=await r.json();if(!r.ok)throw Error(v.code==="P0001"?v.message:"Opération non confirmée. Actualisez la page.");return v};
+ let v=await send(action,payload);
+ if(first){session=v.session;localStorage.setItem(storeKey,session);invite="";v=await send("lire",{})}
+ if(action==="deconnexion"){session="";localStorage.removeItem(storeKey);data=null;point=null;items=[];notice();init();return}
+ if(data?.jour!==v.jour||v.fait)point=null;
+ data=v;
+ if(action==="besoin"){items=[];idEB="";motif="";urgent=false;review=false}
+ notice(action==="besoin"?"Demande transmise · "+v.ref:action==="appel"?"Appel validé. La situation est disponible.":"",true);
+ render();scrollTo(0,0)
+ }catch(err){
+  const message=err.message||"Erreur de connexion.";
+  if(/Accès (expiré|invalide|indisponible)/.test(message)){if(!invite){session="";localStorage.removeItem(storeKey)}invite="";data=null;init()}
+  if(!data&&session){root.innerHTML=button("retry","Réessayer","wide");$("retry").onclick=()=>run("lire")}
+  notice(message);
+ }finally{busy=false;root.inert=false}
+}
+function render(){
+ root.innerHTML=`<div class="row hideprint"><div><h2>${safe(data.nom)}</h2><small>Chef d’équipe · ASECNA</small></div>${button('sync','Actualiser','link')}</div>
+ <nav class="tabs">${button('as','Appel et présence',page==='appel'?'on':'')}${button('eb','Expressions de besoin',page==='eb'?'on':'')}</nav>
+ <div id="work"></div><div class="full hideprint"><p class="hint">Accès limité à votre équipe et à ses demandes.</p>${button("logout","Déconnecter cet appareil","link")}</div>`;
+ $("sync").onclick=()=>run("lire");
+ $("as").onclick=()=>{notice();page="appel";render()};
+ $("eb").onclick=()=>{notice();page="eb";render()};
+ $("logout").onclick=()=>{if(confirm("Déconnecter cet appareil ? Un nouveau lien de la direction sera nécessaire."))run("deconnexion")};
+ page==="appel"?attendance():needs()
+}
+const labels={p:'Présent',r:'Retard',j:'Absence justifiée',nj:'Absence non justifiée',c:'Congé',mp:'Mise à pied',repos:'Repos'};
+function attendance(){
+ const top=`<h1>Situation du staff</h1><p>${date(data.jour)} · 08 h – 16 h</p>`;
+ if(data.fait){
+ $("work").innerHTML=`<section>${top}<span class="task">${data.presents} / ${data.lignes.length} présents</span><p class="hint">Validé par ${safe(data.par)} à ${data.fait.slice(11,16)} UTC</p>
+ <table><thead><tr><th style="width:18%">Mat.</th><th style="width:46%">Nom et prénom</th><th>Situation</th></tr></thead><tbody>${data.lignes.map(a=>`<tr><td>${safe(a.m)}</td><td>${safe(a.n)}<br><small>${safe(a.z)}</small></td><td>${safe(a.jt==="Repos"?"Repos":labels[a.s])} ${safe(a.h)}</td></tr>`).join("")}</tbody></table>
+ ${button("print","Imprimer ou enregistrer en PDF","primary wide")}</section>`;
+ $("print").onclick=()=>window.print();return
+ }
+ if(!data.ouvert||!data.equipe?.length){$("work").innerHTML=`<section>${top}<p>Appel disponible du lundi au vendredi, de 08 h à 16 h.</p></section>`;return}
+ if(!point)point=data.equipe.map(x=>({...x,plan:x.s,mo:x.s==="j"?"Permission":"",h:""}));
+ $("work").innerHTML=`<section>${top}<p class="hint">Échéance à 08 h 30 · ${point.length} agents</p>
+ ${button("all","Présents sauf absences prévues","wide")}<div id="list"></div><p id="sum" class="tight"></p>${button("submit","Valider l’appel","wide primary")}</section>`;
+ const sum=()=>{$("sum").textContent=point.filter(x=>x.s==="p"||x.s==="r").length+" présents · "+point.filter(x=>!x.s).length+" à pointer"};
+ $("list").innerHTML=point.map((a,i)=>`<div class="entry"><div class="fields"><div><b>${safe(a.n)}</b><small>${safe(a.m)} · ${safe(a.z)}</small></div>
+ <select id="s${i}" aria-label="Présence de ${safe(a.n)}"><option value="">Choisir la situation</option>${Object.keys(labels).filter(k=>k!=="mp"||a.plan==="mp").map(k=>`<option value="${k}" ${k===a.s?'selected':''}>${labels[k]}</option>`).join("")}</select></div><div id="opt${i}"></div></div>`).join("");
+ point.forEach((a,i)=>{
+  function extra(){
+   $("opt"+i).innerHTML=a.s==="r"?`<label>Heure d’arrivée<input type="time" value="${safe(a.h)}" id="h${i}"></label>`:a.s==="j"?`<label>Justificatif<input maxlength="150" id="j${i}" value="${safe(a.mo)}"></label>`:"";
+   if($("h"+i))$("h"+i).oninput=ev=>a.h=ev.target.value;
+   if($("j"+i))$("j"+i).oninput=ev=>a.mo=ev.target.value;sum()
+  }
+  $("s"+i).onchange=ev=>{a.s=ev.target.value;extra()};extra()
+ });
+ $("all").onclick=()=>{point.forEach(a=>{if(!a.s)a.s="p"});attendance()};
+ $("submit").onclick=()=>{
+  const invalid=point.find(a=>!a.s||a.s==="r"&&!a.h||a.s==="j"&&!a.mo.trim());
+  if(invalid)return notice("Complétez la situation de "+invalid.n+".");
+  const alertes=point.filter(a=>a.plan&&["p","r"].includes(a.s));
+  if(alertes.length&&!confirm("Présence malgré une absence prévue pour "+alertes.map(x=>x.n).join(", ")+". Confirmer ?"))return;
+  if(confirm($("sum").textContent+". Valider définitivement cet appel ?"))run("appel",{jour:data.jour,lignes:point.map(a=>({m:a.m,s:a.s==="repos"?"j":a.s,mo:a.s==="repos"?"Repos":a.s==="j"?a.mo:null,h:a.s==="r"?a.h:null,presence_confirmee:alertes.includes(a)?labels[a.plan]:null}))})
+ }
+}
+const units=["Unité","Lot","Boîte","Paquet","Sac","Sachet","Carton","Bouteille","Bidon","Rouleau","Paire","L","mL","kg","g","m"];
+const empty=()=>({article:"",q:"1",unite:"Unité",obs:""});
+function needs(){
+ if(!items.length){items=[empty()];idEB=crypto.randomUUID()}
+ const title='<h1>Expression de besoin</h1><p class="hint">ASECNA → Magasin Aéroport</p>';
+ if(review){
+ $("work").innerHTML=`<section>${title}<p>${urgent?"Urgente":"Normale"} · ${safe(motif)}</p><table><tr><th>Article</th><th>Quantité</th><th>Observation</th></tr>${items.map(x=>`<tr><td>${safe(x.article)}</td><td>${safe(x.q)} ${safe(x.unite)}</td><td>${safe(x.obs)}</td></tr>`).join("")}</table>
+ ${button("edit","Modifier","wide")}${button("send","Confirmer et transmettre","wide primary")}</section>`;
+ $("edit").onclick=()=>{review=false;needs()};
+ $("send").onclick=()=>run("besoin",{id:idEB,lignes:items,motif,urgence:urgent?'urgente':'normale'});return
+ }
+ const old=Object.groupBy?Object.groupBy(data.demandes,x=>x.groupe):data.demandes.reduce((o,x)=>{(o[x.groupe]??=[]).push(x);return o},{});
+ $("work").innerHTML=`<section>${title}<label>Motif<input maxlength="500" id="why" value="${safe(motif)}"></label><label>Priorité<select id="urg"><option>Normale</option><option ${urgent?'selected':''}>Urgente</option></select></label>
+ ${items.map((x,i)=>`<div class="entry"><div class="row"><b>Article ${i+1}</b>${items.length>1?button("rm"+i,"Retirer","remove"):""}</div>
+ <label>Désignation<input id="a${i}" value="${safe(x.article)}" maxlength="140"></label>
+ <div class="split"><label>Quantité<div class="qty">${button("dec"+i,"−")}<input type="number" inputmode="decimal" id="q${i}" min="0.001" step="0.001" value="${safe(x.q)}">${button("inc"+i,"+")}</div></label>
+ <label>Unité<select id="u${i}">${units.map(u=>`<option ${u===x.unite?'selected':''}>${u}</option>`).join("")}</select></label></div>
+ <label>Observation<input id="o${i}" maxlength="250" value="${safe(x.obs)}"></label></div>`).join("")}
+ ${items.length<40?button('plus','＋ Ajouter un article','wide'):''}${button('check','Vérifier la demande','primary wide')}</section>
+ <section><h2>Mes demandes récentes</h2>${Object.entries(old).map(([g,list])=>`<details class="entry"><summary>${safe(g)} · ${date(list[0].created_at)}</summary>${list.map(x=>`<p>${safe(x.article_libre)} · ${safe(x.quantite)} ${safe(x.unite)}<br><small>${safe(({demande:'En attente',approuve:'Approuvé',refuse:'Refusé',servi:'Servi'})[x.statut]||x.statut)}</small></p>`).join("")}</details>`).join("")||'<p class="hint">Aucune demande transmise.</p>'}</section>`;
+ $("why").oninput=x=>motif=x.target.value;$("urg").onchange=x=>urgent=x.target.selectedIndex===1;
+ items.forEach((x,i)=>{
+  for(const [k,n] of Object.entries({a:"article",q:"q",u:"unite",o:"obs"}))$(k+i).oninput=event=>x[n]=event.target.value;
+  for(const [k,d] of [["dec",-1],["inc",1]])$(k+i).onclick=()=>{$("q"+i).value=x.q=String(Math.round(Math.max(0,(+x.q||0)+d)*1000)/1000)};
+  if($("rm"+i))$("rm"+i).onclick=()=>{items.splice(i,1);needs()}
+ });
+ if($("plus"))$("plus").onclick=()=>{items.push(empty());needs();$("a"+(items.length-1)).focus()};
+ $("check").onclick=()=>{if(items.some(x=>!x.article.trim()||!Number(x.q)||+x.q<0||!/^\d{1,8}(\.\d{1,3})?$/.test(x.q)))return notice("Vérifiez la désignation et la quantité de chaque article.");notice();review=true;needs();scrollTo(0,0)}
+}
+if(self===top){try{session=localStorage.getItem(storeKey)||""}catch(e){}if(invite||!session)init();else run("lire")}
+</script></body></html>

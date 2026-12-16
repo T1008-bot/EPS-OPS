@@ -380,7 +380,12 @@ input[type=date],input[type=time]{min-width:0;max-width:100%}
 <style>
 .rxTabs,.rxShare,.rxDest,.rx2,.rx3{display:flex;gap:8px;align-items:center}.rxTabs{flex-wrap:wrap;margin:6px 0}.rxTabs .btn{font-size:13px;padding:9px 11px}.rxLine{display:block;width:100%;border:1px solid var(--b);border-radius:14px;background:white;padding:13px;margin:9px 0;color:inherit;font:inherit;overflow-wrap:anywhere;text-align:left}.rxLine[data-openbon]{cursor:pointer}.rxLine .row{gap:6px;flex-wrap:wrap}.rxLine .m{margin:5px 0}.rxLine .bd{white-space:normal}.rxBox,.rxLine,.rxStats{font-size:14px}.rxShare{justify-content:space-between;padding:8px;background:#eef5ff;margin-top:5px;border-radius:7px;color:#173f80}.rxInfo{font-size:13px;margin:8px 0}.rxInfo summary{cursor:pointer;overflow-wrap:anywhere;color:var(--p);font-weight:bold;padding:7px 1px}.rxInfo input,.rxInfo select,.rxPart select,.rxPart input,.rxNew input,.rxNew select{min-width:0;max-width:100%;width:100%;font-size:15px;margin:4px 0}.rx2,.rx3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.rx2>*{min-width:0}.rx3{grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0}.rx3>div{padding:9px;border-radius:10px;color:#1a4381;background:#edf5ff;font-size:12px;overflow-wrap:anywhere}.rx3 b{font-size:18px;display:block}.rxLine .rxQty .stp{width:100%;max-width:185px;margin:4px 0}.rxLine .rxQty .stp input{min-width:0;width:100%;font-size:16px}.rxPart{border-top:1px solid var(--b);padding:6px 0}.rxDest{display:grid;grid-template-columns:minmax(0,1fr) minmax(56px,21%) 27px;gap:5px}.rxPart select,.rxPart input{padding:9px 6px;text-overflow:ellipsis}.rxPart .rxRemove{background:#fff;border:0;color:#9c3424;font-size:17px;padding:2px;cursor:pointer}.rxPart:only-child .rxRemove{visibility:hidden}.rxWho{padding:0 4px;background:#f3f7fd;border-radius:8px}.rxWho label{margin-top:3px;padding-top:4px;font-size:12px}.rxNew [hidden],.rxLine [hidden],#rxMvPeriod[hidden],#rxAug[hidden],#rxPeriod[hidden],.uns[hidden],#rxMore[hidden]{display:none!important}.rxChooseUnit{padding:7px 2px!important;min-width:0!important;width:100%;font-size:13px!important;max-width:100%}.rxEdit .btn{font-size:13px;padding:8px}.rxEdit .rxBalance{font-size:12px}.rxEdit .rxTip{font-size:12px}.rxEdit label{font-size:13px}.rxNew,.rxLine,.rxEdit .row{max-width:100%;min-width:0}.rxLine .rxN{font-weight:700;text-align:center}.rxDest .rxMode{font-size:14px}.rxNew label,.rx2 label{display:block}.rxQty label{margin:0}.rxLine .rxQty{grid-template-columns:minmax(0,1fr) minmax(130px,48%)}.rxLine .rxQty .stpb{flex-shrink:0}.rxLine .rxQty>div{font-size:13px}.rxCred{margin:8px 0;color:#075c4e;background:#e8f9f3;border-radius:10px;padding:11px;font-size:13px}.rxChooseUnit+input{display:none}.rxInline{margin:6px 0 8px}.rxLine .rxDetail{font-size:13px}.rxLine .rxEdit small{font-size:12px}.rxEdit .rxParts{margin-bottom:4px}.rxLine .row{display:flex;justify-content:space-between}@media(max-width:365px){.rxDest select{font-size:13px}.rx2 input[type=date]{font-size:12px;min-width:0!important;padding-inline:2px}.rxLine{padding:10px}.rxPart .rxN{padding-inline:1px}}
 </style>
-</head>
+<style>
+.epact{display:flex;align-items:stretch;gap:8px;margin:11px 0;flex-wrap:wrap}.epact.dual{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+.epact>*{flex:1;min-width:0}.epact .btn{width:100%;min-height:46px;margin:0;white-space:normal;padding:9px 7px;font-size:14px;line-height:1.32;justify-content:center}
+.epact .epwait{color:#855400;background:#fff5df;border-color:#eacb93}.epact div>.row{flex-wrap:wrap}
+.eps265>div{flex-wrap:wrap}.eps265>div>span.m{white-space:normal!important;overflow:visible!important;font-size:13px!important}.eps265>div>span:last-child{margin-left:auto}#epTypes .btn{justify-content:center;min-width:0;font-size:13px;padding:10px 5px}#epWhy[hidden]{display:none}
+</style></head>
 <body>
 <div id="app"></div>
 <script>/* mesure de l’ouverture (journal perf_journal) */ window.__PM = {}; window.__mk = function (k) { try { if (!(k in __PM)) __PM[k] = Math.round(performance.now()); } catch (e) { } }; __mk("splash");
@@ -571,7 +576,7 @@ const siteOk = a => { const m = MSITE(); return !m || (m == "aino" ? !a.site || 
 const magOk = x => { const m = MSITE(); return !m || (m == "aino" ? ["aino_nett", "aino_manut", "asecna"].includes(x.site) : x.site == m); };
 /* onglets d'une équipe d'un autre site : uniquement ce qui concerne son site */
 const accSite = L => { const m = MSITE(); return !m || m == "aino" ? L : L.filter(p => ["tach", "mag", "magb", "mags", "magc", "maga", "rh", "eff", "pres", "disc", "prof", "msg"].includes(p)); };
-async function loadAG() { const { data } = await sb.from("agents").select("*").eq("actif", true).order("matricule"); AG = (data || []).filter(siteOk); NNI = {}; if (NNIR.includes(ME.role)) { const r = await sb.from("agents_nni").select("matricule,nni,a_confirmer"); (r.data || []).forEach(x => NNI[x.matricule] = x); } }
+async function loadAG() { const { data } = await sb.from("agents").select("*").eq("actif", true).order("matricule"); AG = (data || []).filter(siteOk); asRoster=epsIsmail()?(data||[]).filter(a=>a.equipe===AS_TEAM&&a.site==='asecna'):[]; NNI = {}; if (NNIR.includes(ME.role)) { const r = await sb.from("agents_nni").select("matricule,nni,a_confirmer"); (r.data || []).forEach(x => NNI[x.matricule] = x); } }
 const BC = { alertes: 0, pres: 0, msg: 0 };
 function setB() { document.querySelectorAll(".nbd").forEach(el => { const n = BC[el.dataset.b] || 0; el.textContent = n > 99 ? "99+" : n || ""; }); const b = $("#bc"); if (b) b.textContent = (typeof NTU != "undefined" && NTU) ? (NTU > 99 ? "99+" : NTU) : ""; }
 async function loadST() { const { data } = await sb.from("statuts_jour").select("matricule,statut,justification").eq("jour", ymd(shiftStart())); ST = {}; (data || []).forEach(r => ST[r.matricule] = r); await loadRA(); }
@@ -583,7 +588,7 @@ const PSVW = ["direction", "responsable_ops", "coordinateur_ops", "superviseur_p
 function psvCard() {
   /* dernier pointage de la personne, tous shifts confondus (cas d’un shift qui continue) */
   const last = MYPS, on = last && last.type == "prise", jsNow = ymd(shiftStart()), suite = on && last.jour_shift < jsNow, lieu = p => p.sur_site == null ? "position indisponible" : p.sur_site ? `sur le site (${Math.round(p.distance_m)} m)` : `hors site (${(p.distance_m / 1000).toFixed(1)} km)`;
-  const me = PSR.includes(ME.role) ? `<div style="margin-top:8px"><b>📍 ${on ? (suite ? "Toujours en service depuis le shift du " + dmy(last.jour_shift + "T08:00:00Z") : "En service") + (last.supplementaire ? " · shift supplémentaire" : "") : last ? "Service terminé" : "Service non pris"}</b><div class="m">${last ? `${last.type == "prise" ? "Pris" : "Quitté"} le ${dmy(last.le)} à ${hm(new Date(last.le))} · ${lieu(last)}` : "Marquez votre arrivée à l’aéroport : les minuteurs de 30 min des tâches de début de shift démarrent à la première prise de service."}</div></div>
+  const me = PSR.includes(ME.role) ? `<div style="margin-top:8px"><b>📍 ${on ? (suite ? "Toujours en service depuis le shift du " + dmy(last.jour_shift + "T08:00:00Z") : "En service") + (last.supplementaire ? " · shift supplémentaire" : "") : last ? "Service terminé" : "Service non pris"}</b><div class="m">${last ? `${last.type == "prise" ? "Pris" : "Quitté"} le ${dmy(last.le)} à ${hm(new Date(last.le))} · ${lieu(last)}` : "Marquez votre arrivée à l’aéroport : les échéances de début de shift restent fixes."}</div></div>
 ` : "", btns = PSR.includes(ME.role) ? `<button type="button" class="btn ${on ? "" : "p"}" data-a="psvch" data-s="${suite ? 1 : ""}" style="white-space:normal;line-height:1.2;padding-left:6px;padding-right:6px">📍 Arrivée / départ</button>` : "";
   const PSVs = PSV.filter(p => !svcRole() || ["superviseur_principal", "direction", "responsable_ops", "coordinateur_ops"].includes(p.role) || (svcRole() == "N" ? /nettoy/i.test(p.service || "") : !/nettoy/i.test(p.service || ""))), PR = [...new Set(PSVs.map(p => p.user_id))].map(u => { const L = PSVs.filter(p => p.user_id == u), d = L[L.length - 1], a = L.filter(p => p.type == "prise")[0]; return d.type == "prise" ? { ...d, a } : null; }).filter(Boolean),
     all = PSVW.includes(ME.role) ? `<div class="card"><div class="row"><h2>👥 Encadrement présent</h2><button type="button" class="btn" data-a="psvhist">🕘 Historique</button></div>${PR.map(x => `<div class="li"><div><b>${E(x.nom)}</b> <span class="m">${E(x.role == "superviseur_principal" && /^[ÉE]quipe/.test(x.equipe || "") ? "Superviseur nettoyage" : RL[x.role] || x.role)}${x.equipe ? " · " + E(x.equipe) : ""}</span></div><div class="m" style="text-align:right">depuis ${hm(new Date(x.le))} · ${x.sur_site == null ? "position indisponible" : "📍 " + lieu(x)}</div></div>`).join("") || '<div class="m">Personne n’a encore pris son service sur ce shift.</div>'}</div>` : "";
@@ -628,20 +633,16 @@ async function loadRA() {
     sb.from("rapports_staff").select("recu_le,brut").eq("categorie", "dispatching").gte("recu_le", new Date(t0 - 2 * H).toISOString()),
     sb.from("prises_service").select("user_id,nom,role,service,equipe,type,le,distance_m,sur_site").eq("jour_shift", ymd(s)).order("le").then(r => (PSV = r.data || [], r), () => ({ data: [] })),
     UID ? sb.from("prises_service").select("type,le,jour_shift,distance_m,sur_site,supplementaire").eq("user_id", UID).order("le", { ascending: false }).limit(1).then(r => (MYPS = (r.data || [])[0] || null, r), () => ({ data: [] })) : null]);
-  /* minuteur : 1re prise de service du service (chef d'équipe ou superviseur) ; à défaut, horaire standard */
-  const arr = sv => { const x = PSV.find(p => p.type == "prise" && p.service == (sv == "bagages" ? "manutention" : sv)); return x ? new Date(x.le).getTime() : null; };
-  const rap = (a, n0) => `rappel n°${Math.floor((now - a) / (30 * 60000))}${n0}`;
+  /* Échéances de présence et dispatching à 10h30, indépendantes de la prise de service. */
   const rows = (data || []).filter(r => gnum(r.groupe) == String(g)), has = (sv, a, b) => rows.some(r => { const t = new Date(T(r.cree_le)).getTime(); return r.service == sv && t >= t0 + a * H && t < t0 + b * H; });
   RA = [];
   [["nettoyage", "Nettoyage N" + g], ["bagages", "Manutention M" + g]].forEach(([sv, nom]) => {
-    const a = arr(sv);
-    if (a ? now >= a + 30 * 60000 && !has(sv, -3, 8) : now >= t0 + 2 * H && !has(sv, -3, 8)) RA.push({ sv, nom, t: a ? `⏱ Rapport de situation ${nom} non reçu — à remettre 30 min après la prise de service (${hm(new Date(a))}) : ${rap(a, "")}${now >= a + 60 * 60000 ? " — relancez le chef d’équipe" : ""}` : `⏱ Rapport de situation ${nom} (à remettre avant 10h00) non reçu — rappel n°${Math.floor((now - t0 - 2 * H) / H) + 1} (toutes les 60 min) : relancer le chef d’équipe` });
+    if (now > t0+2.5*H && !has(sv,-3,8)) RA.push({sv,nom,t:`⚠ Rapport de situation ${nom} non reçu · échéance 10h30 · rappel n°${1+Math.floor((now-t0-2.5*H)/H)}`});
     if (now >= t0 + 9 * H && !has(sv, 8, 16)) RA.push({ sv, nom, t: now >= t0 + 9.5 * H ? `⚠ Rapport de situation ${nom} (17h–17h30) non reçu — en RETARD, 2e rappel : relancer le chef d’équipe` : `Rappel : rapport de situation ${nom} à remettre entre 17h00 et 17h30 (même sans renfort)` });
   });
-  /* Staff Dispatching nettoyage : attendu avant 09h00, alerte à partir de 09h30 puis toutes les 60 min */
+  /* Staff Dispatching · échéance 10h30 */
   const dOk = (dsp || []).some(r => { const a = (r.brut && r.brut.answers) || {}, gr = Object.values(a).find(x => /groupe en service/i.test(x.text || "")); return !gr || gnum(gr.answer) == String(g); });
-  const an = arr("nettoyage");
-  if (an ? now >= an + 30 * 60000 && !dOk : now >= t0 + 1.5 * H && !dOk) RA.push({ sv: "nettoyage", nom: "Nettoyage N" + g, m: `Staff Dispatching Nettoyage N${g} non soumis`, t: an ? `⏱ Staff Dispatching Nettoyage N${g} non soumis — attendu 30 min après la prise de service (${hm(new Date(an))}) : ${rap(an, "")}${now >= an + 60 * 60000 ? " — relancez le chef d’équipe" : ""}` : `⏱ Staff Dispatching Nettoyage N${g} (attendu avant 09h00) non soumis — rappel n°${Math.floor((now - t0 - 1.5 * H) / H) + 1} : relancer le chef d’équipe` });
+  if (now>t0+2.5*H&&!dOk) RA.push({sv:"nettoyage",nom:"Nettoyage N"+g,m:`Staff Dispatching Nettoyage N${g} non soumis`,t:`Staff Dispatching Nettoyage N${g} non soumis · échéance 10h30 · rappel n°${1+Math.floor((now-t0-2.5*H)/H)}`});
   const nj = Object.entries(ST).filter(([m, r]) => r.statut == "nj" && AG.some(a => a.matricule == m && onDuty(a))).length;
   BC.pres = RA.length + nj; setB();
 }
@@ -880,13 +881,15 @@ V.shift = async () => { if (!SANSAPP) SANSAPP = await sb.rpc("noms_sans_acces_ap
   const EN = encL("N", g, "nettoyage"), E4 = h4 ? encL("N", 4, "nettoyage") : null, comm = E4 ? [...E4.sup.L, ...E4.ch.L].filter(n => [...EN.sup.L, ...EN.ch.L].some(x => nomEq(x, n))) : [];
   const open = AL.filter(a => (a.statut == "ouverte" || a.statut == "prise_en_charge") && pourMoi(a.titre));
   const jfH = (e, soir) => { const sv = /^Manut/.test(e) ? "bagages" : "nettoyage", d = e.replace(/\D/g, ""), L = (rp || []).filter(r => r.service == sv && gnum(r.groupe) == d && Date.parse(T(r.cree_le)) >= s.getTime() && Date.parse(T(r.cree_le)) < en.getTime()).filter(r => (new Date(T(r.cree_le)).getUTCHours() >= 15) == !!soir); return L.length ? hm(new Date(T(L[0].cree_le))) : ""; };
-  const [TBH, apc] = await Promise.all([TBP, SHV || !PD ? {} : apCard(jfH).catch(() => ({}))]);
+  const [TBH, apc] = await Promise.all([TBP, SHV ? {} : apCard(jfH).catch(() => ({c:'<div class="card m">Appel indisponible. Actualisez la page.</div>'}))]);
+  const epsHead=SHV?"":(epsDeux()?`<div class="card"><h2>Tâches de nettoyage du jour</h2><div class="row" style="gap:8px"><button class="btn p" style="border-radius:24px;flex:1" data-a="epsJour" data-v="g">N${g} · De garde</button><button class="btn" style="border-radius:24px;flex:1" data-a="epsJour" data-v="4">N4 · Journée</button></div></div>`:"")+
+   (ME.role==="direction"&&!VUE?'<div class="card"><button type="button" class="btn" data-a="epsAdmin">Accès limité · ASECNA</button></div>':"");
   const PV = psvCard(), AB = (!(ACC[ME.role] || []).includes("sig") ? "" : `<button class="btn w" data-a="sxgo" data-k="sig" style="white-space:normal;line-height:1.2;padding-left:6px;padding-right:6px">Signalement / Tâche</button>`) + PV.btns;
   /* Présence & dispatching : appel, prises de service, renforts, absences, zones */
   if (PD) return `${PV.all}${raCards(RA.filter(x => pourMoi(x.t)))}${apc.r || ""}${apc.c || ""}${interditsCard()}${sxCards("shift", ["zon"])}` || `<div class="card m">Rien à afficher pour l’instant.</div>`;
   /* Vue du shift : bloc personnel, calendrier, encadrement, effectifs, alertes */
   return (SHV ? "" : occBanniere()) + `<div class="card"><div><h2 style="font-size:18px">${E(ME.nom)}</h2><div class="m">${(ME.poste || RL[ME.role]) || ""}</div></div>${PV.me}${AB ? `<div class="acts">${AB}</div>` : ""}</div>
-<div class="card"><div class="row" style="flex-wrap:wrap;gap:6px"><div><h2>${shLab(SHV, s)}</h2>${SHV < 0 ? `<div class="m">Shift à venir : affichage prévisionnel</div>` : ""}</div><div class="shn"><button class="btn" data-a="shv" data-i="${SHV + 1}" aria-label="Shift précédent">‹</button><input type="date" id="shd" value="${ymd(s)}" aria-label="Choisir la date du shift"><button class="btn" data-a="shv" data-i="${SHV - 1}" aria-label="Shift suivant">›</button>${SHV ? `<button class="btn p" data-a="shv" data-i="0">Shift en cours</button>` : ""}</div></div><div class="dys shd">${shStrip()}</div><div style="margin-top:8px"><b>${dmy(s)} ${hm(s)} → ${dmy(en)} ${hm(en)}</b> · <b>${svcRole() == "M" ? "M" + g : "N" + g + (svcRole() == "N" ? "" : " + M" + g)}</b></div>${svcRole() == "M" ? "" : `<div class="m">${dmy(s)} 08h → 16h · Équipe 4 ${SHV ? "" : h4 ? '<span class="bd ok">en service</span>' : '<span class="bd bad">hors service</span>'}</div>`}
+${epsHead}${apc.c||""}<div class="card"><div class="row" style="flex-wrap:wrap;gap:6px"><div><h2>${shLab(SHV, s)}</h2>${SHV < 0 ? `<div class="m">Shift à venir : affichage prévisionnel</div>` : ""}</div><div class="shn"><button class="btn" data-a="shv" data-i="${SHV + 1}" aria-label="Shift précédent">‹</button><input type="date" id="shd" value="${ymd(s)}" aria-label="Choisir la date du shift"><button class="btn" data-a="shv" data-i="${SHV - 1}" aria-label="Shift suivant">›</button>${SHV ? `<button class="btn p" data-a="shv" data-i="0">Shift en cours</button>` : ""}</div></div><div class="dys shd">${shStrip()}</div><div style="margin-top:8px"><b>${dmy(s)} ${hm(s)} → ${dmy(en)} ${hm(en)}</b> · <b>${svcRole() == "M" ? "M" + g : "N" + g + (svcRole() == "N" ? "" : " + M" + g)}</b></div>${svcRole() == "M" ? "" : `<div class="m">${dmy(s)} 08h → 16h · Équipe 4 ${SHV ? "" : h4 ? '<span class="bd ok">en service</span>' : '<span class="bd bad">hors service</span>'}</div>`}
 <div class="li"><div><div class="m">Superviseur principal</div><b>${E(nl((rp || []).find(r => r.sup_principal)?.sup_principal)) || "—"}</b></div></div>
 ${svcRole() == "N" ? "" : encBloc("M", g, rb, "bagages")}
 ${svcRole() == "M" ? "" : encBloc("N", g, rn, "nettoyage", null, EN, comm.length ? { D: { sup: { L: [] }, ch: { L: [] } }, aussi: comm, tag: "N4" } : null)}${svcRole() == "M" || !h4 ? "" : encBloc("N", 4, last("nettoyage", "Groupe 4"), "nettoyage", "Nettoyage · N4 (08h–16h)", E4, { D: EN, de: "N" + g })}</div>
@@ -2158,7 +2161,12 @@ h1{text-align:center;font-size:16px;margin:14px 0 4px;color:#072448}.ob{text-ali
 table.in{width:100%;border-collapse:collapse;margin:8px 0 14px}table.in td{border:1px solid #bbb;padding:5px 8px}table.in td:first-child{width:28%;background:#f1f4f9;font-weight:700}
 p{margin:0 0 10px;text-align:justify}.bx p{margin:6px 0 0}.bx{border:1px solid #888;min-height:70px;padding:6px 8px;margin:10px 0}table.two{width:100%;border-collapse:collapse;margin-top:14px}table.two td{width:50%;vertical-align:top;border:1px solid #bbb;padding:8px}
 .ft{margin-top:14px;font-size:10.5px;color:#555;border-top:1px solid #ccc;padding-top:6px}.wm{position:fixed;top:40%;left:12%;font-size:90px;color:#e11d4818;transform:rotate(-25deg);font-weight:800;pointer-events:none}
-.pb{position:fixed;top:8px;right:8px}@media print{.pb{display:none}}</style></head><body>${draft ? '<div class="wm">PROJET</div>' : ""}<button class="pb" onclick="print()">Imprimer / PDF</button>
+.pb{position:fixed;top:8px;right:8px}@media print{.pb{display:none}}</style><style>
+.epact{display:flex;align-items:stretch;gap:8px;margin:11px 0;flex-wrap:wrap}.epact.dual{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+.epact>*{flex:1;min-width:0}.epact .btn{width:100%;min-height:46px;margin:0;white-space:normal;padding:9px 7px;font-size:14px;line-height:1.32;justify-content:center}
+.epact .epwait{color:#855400;background:#fff5df;border-color:#eacb93}.epact div>.row{flex-wrap:wrap}
+.eps265>div{flex-wrap:wrap}.eps265>div>span.m{white-space:normal!important;overflow:visible!important;font-size:13px!important}.eps265>div>span:last-child{margin-left:auto}#epTypes .btn{justify-content:center;min-width:0;font-size:13px;padding:10px 5px}#epWhy[hidden]{display:none}
+</style></head><body>${draft ? '<div class="wm">PROJET</div>' : ""}<button class="pb" onclick="print()">Imprimer / PDF</button>
 <div class="hd"><b>EPS.SARL | OPÉRATIONS</b><span>DOCUMENT DISCIPLINAIRE<br>${E(d.ref)}</span></div>
 <div class="dt">Fait à Nouakchott, le ${dt}</div><h1>${map ? "NOTIFICATION DE MISE À PIED DISCIPLINAIRE" : avt ? "LETTRE D’AVERTISSEMENT DISCIPLINAIRE" : "DEMANDE D’EXPLICATION"}</h1><div class="ob">${E(d.objet)}</div>
 <table class="in"><tr><td>À</td><td>${E(d.civilite)} ${E(a.nom)} - Matricule n° ${E(d.matricule)}</td></tr><tr><td>Fonction</td><td>${E(fonc)} - ${E(eq)}</td></tr><tr><td>Affectation</td><td>${E(d.affectation || a.service || "")}</td></tr><tr><td>Référence</td><td>${E(d.ref)}</td></tr></table>
@@ -2319,7 +2327,12 @@ function magStockTab(R, m, SE, cat, VF = new Set()) { let c0 = null;
     return (c != c0 ? (c0 = c, `<tr class="mc"><td colspan="4">${E(c)}</td></tr>`) : "") + `<tr data-a="mart" data-i="${r.article_id}" data-m="${m}"><td>${E(r.article)}${cd ? `<div class="m">${E(cd)}</div>` : ""}</td><td class="n"><b>${q}</b> ${E(uPl(q, u))}</td><td class="n">${s ? s : "—"}</td><td>${VF.has(r.article_id) ? '<span class="bd warn">⚠ À vérifier</span>' : et}</td></tr>`; }).join("");
   return `<div class="card mtb" id="mstk"><h2>Stock actuel</h2><table><thead><tr><th>Article</th><th class="n">Stock</th><th class="n">Seuil</th><th>État</th></tr></thead><tbody>${tr || `<tr><td colspan="4" class="m">Aucun stock enregistré : commencez par un bilan (inventaire).</td></tr>`}</tbody></table></div>`; }
 function magPrint(t, sous, html, pied) { const w = window.open("", "_blank"); if (!w) return toast("Autorisez les fenêtres pour imprimer");
-  w.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${E(t)}</title><style>body{font:12.5px system-ui,Arial,sans-serif;color:#13294F;margin:22px}header{display:flex;align-items:center;gap:14px;border-bottom:2px solid #1B4890;padding-bottom:8px;margin-bottom:10px}header img{height:42px}h1{font-size:17px;margin:0}table{width:100%;border-collapse:collapse;margin-top:8px}th,td{border:1px solid #CBDAF0;padding:4px 6px;text-align:left}th{background:#E1ECFB}.n{text-align:right}tr.mc td{background:#E1ECFB;font-weight:700;text-transform:uppercase;font-size:11px}.bd{font-weight:700}.m{color:#5B6D8C;font-size:11px}button,.mchips{display:none}.sg{display:flex;gap:30px;margin-top:28px}.sg div{flex:1;border-top:1px solid #13294F;padding-top:4px}svg{max-height:110px}</style></head><body><header><img src="${LG_EPS}" alt="EPS"><div><h1>${E(t)}</h1><div class="m">${E(sous || "")} · imprimé le ${dmy(new Date())} à ${hm(new Date())} par ${E(ME.nom)}</div></div></header>${html}${pied ?? `<div class="sg"><div>Établi par</div><div>Visa du responsable</div></div>`}<script>onload=()=>print()<\/script></body></html>`); w.document.close(); }
+  w.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${E(t)}</title><style>body{font:12.5px system-ui,Arial,sans-serif;color:#13294F;margin:22px}header{display:flex;align-items:center;gap:14px;border-bottom:2px solid #1B4890;padding-bottom:8px;margin-bottom:10px}header img{height:42px}h1{font-size:17px;margin:0}table{width:100%;border-collapse:collapse;margin-top:8px}th,td{border:1px solid #CBDAF0;padding:4px 6px;text-align:left}th{background:#E1ECFB}.n{text-align:right}tr.mc td{background:#E1ECFB;font-weight:700;text-transform:uppercase;font-size:11px}.bd{font-weight:700}.m{color:#5B6D8C;font-size:11px}button,.mchips{display:none}.sg{display:flex;gap:30px;margin-top:28px}.sg div{flex:1;border-top:1px solid #13294F;padding-top:4px}svg{max-height:110px}</style><style>
+.epact{display:flex;align-items:stretch;gap:8px;margin:11px 0;flex-wrap:wrap}.epact.dual{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+.epact>*{flex:1;min-width:0}.epact .btn{width:100%;min-height:46px;margin:0;white-space:normal;padding:9px 7px;font-size:14px;line-height:1.32;justify-content:center}
+.epact .epwait{color:#855400;background:#fff5df;border-color:#eacb93}.epact div>.row{flex-wrap:wrap}
+.eps265>div{flex-wrap:wrap}.eps265>div>span.m{white-space:normal!important;overflow:visible!important;font-size:13px!important}.eps265>div>span:last-child{margin-left:auto}#epTypes .btn{justify-content:center;min-width:0;font-size:13px;padding:10px 5px}#epWhy[hidden]{display:none}
+</style></head><body><header><img src="${LG_EPS}" alt="EPS"><div><h1>${E(t)}</h1><div class="m">${E(sous || "")} · imprimé le ${dmy(new Date())} à ${hm(new Date())} par ${E(ME.nom)}</div></div></header>${html}${pied ?? `<div class="sg"><div>Établi par</div><div>Visa du responsable</div></div>`}<script>onload=()=>print()<\/script></body></html>`); w.document.close(); }
 /* historique d'un article dans un magasin */
 async function magArt() { if (!MART) return `<div class="card m">Choisissez un article dans le tableau du stock.</div>`; await magBase();
   const { a, m } = MART, art = AR.find(x => x.id == a) || {}, M = MG.find(x => x.id == m) || {}, [d1, d2] = mPer(), d2e = d2 > ymd(Date.now()) ? ymd(Date.now()) : d2;
@@ -2395,7 +2408,124 @@ queueMicrotask(() => Object.assign(ACT, {
       async v => { const { data, error } = await sb.rpc("besoin_corriger", { p_id: b.id, p_qte: +v.q, p_servie: +v.s, p_unite: v.u, p_obs: v.o, p_motif: v.m }); toast(error ? "Refusé : " + error.message : "Corrigé (" + data + ") : l’ancienne version est conservée, le demandeur est informé"); bRefresh(); }); }
 }));
 /* ---------- Tâches & planning ---------- */
-let TK = [], TD = 0, TFL = "";
+/* Tâches du shift et accès ASECNA */
+let asRoster=[],epsN4=false;
+const epsIsmail=()=>ME?.role==="superviseur_principal"&&String(ME.matricule)==="1101";
+const epsMalodo=()=>ME?.role==="chef_nettoyage"&&String(ME.matricule)==="1115";
+const epsDeux=()=>epsMalodo()||epsIsmail();
+const epsN4Codes=new Set(["n_parking_mosquee","n_collecte","n_ramassage_pm","n_gm_mosquee","n_gm_afroport","n_gm_annexes","n_ramassage_repos","n_controle_mosquee","n_megots","n_fod"]);
+function epsPartage(t){
+ if(!t||t.modele==="n_asecna_appel"||t.speciale)return false;
+ return epsN4Codes.has(t.modele)||((t.service==="nettoyage"||t.domaine==="N")&&!t.assigne_uid&&
+ (t.assigne_equipe==="Équipe 4"||t.cible==="Nettoyage N4"||/mosqu[ée]e|parking|devanture|trottoir|balayage|ramassage|m[ée]got|annexes?|b[âa]timents? administrati|\bfret\b/i.test([t.titre,t.lieu].join(" "))));
+}
+const epsAvecN4=t=>epsPartage(t)||epsMalodo()||t.assigne_equipe==="Équipe 4"||t.cible==="Nettoyage N4";
+const epsSoir=(d,h=16)=>Date.now()>=Date.parse(d+"T"+h+":00:00Z");
+const epsSoirT=t=>/^(?:n_)?situation_1700$/.test(t.modele||"");
+const epsVisible=t=>(!epsSoirT(t)||epsSoir(t.jour))&&(t.modele!=="n_asecna_appel"||asCan());
+const epsAttente=t=>!!(t.attente_le&&!["fait","annule"].includes(t.statut));
+const epsChoix=(t,f)=>f==="a_faire"?["a_faire","en_cours"].includes(t.statut):!f||t.statut===f;
+function epsOnglets(sel,items,filtre){
+ if(!epsDeux())return "";
+ const list=items.filter(t=>tSv(t)==="N"&&t.modele!==AS_MODEL&&epsChoix(t,filtre));
+ const n=list.filter(epsPartage).length;
+ const g=garde(new Date(sel+"T08:00:00Z"));
+ const b=(v,label,nb,on)=>`<button type="button" class="btn ${on?'p':''}" data-a="epsg" data-v="${v}" aria-pressed="${on}" style="flex:1;padding:10px 6px;border-radius:24px;white-space:normal;font-size:13px">${label} · ${nb}</button>`;
+ return `<div class="row" style="gap:7px;margin:10px 0">${b("g","N"+g+" · De garde",list.length,!epsN4)}${b("4","N4 · Journée",n,epsN4)}</div>`
+}
+function epsBtns(t,prim,B,plus){
+ const open=["a_faire","en_cours"].includes(t.statut);
+ const isOps=(["N","M"].includes(tSv(t))||["nettoyage","manutention"].includes(t.service))&&!t.speciale&&!TEE(t);
+ if(!isOps||!open)return `<div style="margin-top:8px">${prim}</div><div class="sec2">${B("tnote","💬 Question / info")}<button type="button" class="btn" id="tPl">⋯ Plus</button></div>`;
+ const wait=epsAttente(t);
+ const early=epsSoirT(t)&&!epsSoir(t.jour,17);
+ const main=wait?B("epsResume","Reprendre","p tbig"):early?'<div class="m">Ouverture à 17 h 00</div>':prim.replace(/>[^<>]*<\/button>$/,x=>t.statut==="a_faire"&&prim.indexOf("</button>")===prim.lastIndexOf("</button>")?">▶ Démarrer</button>":x);
+ const pause=wait?`<div class="card" style="margin:8px 0;background:#fff4de;color:#704509"><b>En attente · ${E(t.attente_motif)}</b><div>${E(t.attente_par)} · ${dmy(t.attente_le)} à ${hm(new Date(t.attente_le))}</div></div>`:"";
+ const both=!wait&&!early&&main.includes("<button");
+ return `${pause}<div class="epact ${both?'dual':''}"><div>${main}</div>${!wait&&!early?B("epsWait","Ⅱ Standby","epwait"):""}</div>${!wait&&plus?'<details style="margin-top:10px"><summary class="lk" style="font-size:12px">Autres actions</summary><div style="display:grid;gap:6px;margin:7px 0">'+plus+'</div></details>':''}`;
+}
+async function epsPost(t,button,nature,message,motif,attente){
+ if(!t||button.disabled)return;
+ button.disabled=true;
+ try{
+ const {error}=await sb.rpc("eps_action_tache",{p_id:t.id,p_nature:nature,p_message:message,p_motif:motif,p_attente:attente,p_version:t.attente_le||null});
+ if(error)throw error;
+ toast(nature==="reprise"?"Tâche reprise":attente?"Tâche en attente · notification enregistrée":"Message enregistré");
+ await ACT.tfiche({dataset:{i:t.id}});draw();
+ }catch(err){button.disabled=false;toast(err.message||"Enregistrement non confirmé. Actualisez la tâche.")}
+}
+function epsAttenteForm(t){
+ const motifs=["Matériel indisponible","Accès à la zone impossible","Effectif insuffisant","Autre intervention prioritaire","Attente de consignes","Autre motif"];
+ const types=[["justification","Justification"],["question","Question"],["clarification","Clarification"],["info","Information"]];
+ mdOpen(`<div class="row"><h2>Standby</h2><button type="button" class="btn" id="no">✕</button></div>
+ <div class="card" style="background:var(--pl);padding:11px"><b>${E(t.titre)}</b><div class="m">${E(t.cible)}${t.echeance?' · Échéance '+dmy(t.echeance)+' à '+hm(new Date(t.echeance)):''}</div></div>
+ <label>Nature du message</label><div id="epTypes" style="display:grid;grid-template-columns:1fr 1fr;gap:7px">${types.map(([v,n])=>`<button class="btn" type="button" data-kind="${v}">${n}</button>`).join("")}</div>
+ <div id="epWhy"><label for="epReason">Motif de l’attente</label><select id="epReason" style="width:100%"><option value="">Choisir un motif…</option>${motifs.map(m=>`<option>${E(m)}</option>`).join("")}</select></div>
+ <label for="epMsg">Message</label><textarea id="epMsg" rows="3" maxlength="1200" placeholder="Précisez la situation et la suite prévue."></textarea>
+ <label id="epCheck" style="align-items:center;gap:8px"><input type="checkbox" style="width:auto" id="epHold" checked>Mettre la tâche en attente</label>
+ <div class="card" id="epTarget" style="font-size:13px;background:var(--pl);padding:11px;margin-top:10px"></div><div id="epErr" role="alert" style="color:var(--red)"></div>
+ <div class="epact dual"><button class="btn" type="button" id="epBack">Retour</button><button class="btn p" type="button" id="epOK"></button></div>`);
+ const back=()=>ACT.tfiche({dataset:{i:t.id}});
+ $("#no").onclick=$("#epBack").onclick=back;
+ let kind="justification";
+ const update=()=>{
+  const hold=$("#epHold").checked;
+  $("#epTypes").querySelectorAll("button").forEach(b=>{b.classList.toggle("p",b.dataset.kind===kind);b.setAttribute("aria-pressed",String(b.dataset.kind===kind))});
+  $("#epCheck").style.display=kind==="justification"?"none":"flex";$("#epWhy").hidden=!hold;
+  $("#epOK").textContent=hold?"Mettre en attente":"Enregistrer";
+  $("#epTarget").textContent=hold?(t.test?"Tâche de test. Aucun envoi.":"L’équipe Opérations et tous les superviseurs "+(tSv(t)==="M"?"Manutention":"Nettoyage")+" seront avertis. La mise en attente restera dans l’historique."):"Le message sera enregistré dans les échanges. La tâche restera ouverte.";
+  $("#epErr").textContent="";
+ };
+ $("#epTypes").querySelectorAll("button").forEach(b=>b.onclick=()=>{kind=b.dataset.kind;$("#epHold").checked=kind==="justification";update()});
+ $("#epHold").onchange=update;$("#epReason").onchange=update;update();
+ $("#epOK").onclick=()=>{
+  const hold=$("#epHold").checked,m=$("#epMsg").value.trim(),r=$("#epReason").value;
+  if(hold&&!r){$("#epErr").textContent="Choisissez un motif.";$("#epReason").focus();return}
+  if(!m){$("#epErr").textContent="Ajoutez un message.";$("#epMsg").focus();return}
+  return epsPost(t,$("#epOK"),kind,m,hold?r:null,hold)
+ };
+}
+async function epsInvitation(action="etat"){
+ if(VUE||ME.role!=="direction")return;
+ if(action==="revoquer"&&!confirm("Désactiver l’accès ASECNA et invalider le lien en cours ?"))return;
+ if(action==="inviter"&&!confirm("Créer un lien personnel valable 24 h ? Le précédent lien inutilisé expirera. Le nouvel appareil remplacera l’ancien à l’activation."))return;
+ const {data:r,error}=await sb.rpc("asecna_direction",{p_action:action});
+ if(error||!r)return toast(error?.message||"Accès indisponible");
+ const lien=r.code?location.origin+"/asecna.html#"+r.code:"";
+ const quand=x=>dmy(x)+" à "+hm(new Date(x));
+ mdOpen(`<div class="row"><h2>Accès limité · ASECNA</h2><button class="btn" type="button" id="no">✕</button></div>
+ <div class="card"><b>${E(r.nom||'Compte indisponible')}</b><div class="m">Chef d’équipe · 1701</div><p>Appel et présence ASECNA uniquement. Expressions de besoin vers le magasin Aéroport.</p>
+ <b>${r.session?'Appareil actif jusqu’au '+quand(r.session):'Aucun appareil actif'}</b>${r.invitation?'<div class="m">Invitation valable jusqu’au '+quand(r.invitation)+'</div>':''}</div>
+ ${lien?'<p>Ce lien est personnel et à usage unique. Transmettez-le en privé à la cheffe d’équipe. Son appareil restera autorisé pendant 30 jours.</p><textarea readonly id="epLink" rows="3"></textarea><button class="btn p" type="button" id="epCopy">Copier le lien personnel</button>':r.nom?'<button class="btn p" type="button" id="epInvite">Créer le lien personnel</button>':''}
+ ${r.session||r.invitation?'<button type="button" class="btn" id="epStop" style="margin-top:10px">Révoquer l’accès</button>':''}`);
+ $("#no").onclick=()=>{if($("#epLink"))$("#epLink").value="";mdClose()};
+ if($("#epInvite"))$("#epInvite").onclick=()=>epsInvitation("inviter");
+ if($("#epStop"))$("#epStop").onclick=()=>epsInvitation("revoquer");
+ if(lien){$("#epLink").value=lien;$("#epCopy").onclick=async()=>{try{await navigator.clipboard.writeText(lien);toast("Lien copié")}catch(e){$("#epLink").select();toast("Sélectionnez Copier")}}}
+}
+queueMicrotask(()=>Object.assign(ACT,{
+ epsAdmin(){return epsInvitation()},
+ epsWait(b){return epsAttenteForm(TKX[b.dataset.i])},
+ epsResume(b){const t=TKX[b.dataset.i];return epsPost(t,b,"reprise","",null,false)},
+ epsg(b){epsN4=b.dataset.v==="4";if(epsIsmail())TSV="N";draw()},
+ epsJour(b){TC="shift";TD=0;TFL="a_faire";TSV="N";epsN4=b.dataset.v==="4";navGo("tach")}
+}));
+
+// Un écran laissé ouvert suit les changements de créneau sans déranger la saisie.
+function epsCreneau(){
+ const d=new Date(),m=60*d.getUTCHours()+d.getUTCMinutes();
+ return ymd(d)+"-"+[480,510,600,630,720,960,1020,1050].filter(n=>n<=m).length;
+}
+let epsCreneauLu=epsCreneau();
+function epsMajHeure(){
+ const c=epsCreneau();
+ if(epsCreneauLu===c||document.hidden||!ME||document.querySelector("#md.on")||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||""))return;
+ epsCreneauLu=c;
+ if(["shift","presd","tach"].includes(NAV)&&!SHV){APP=null;APT=0;draw(1)}
+}
+setInterval(epsMajHeure,10000);document.addEventListener("visibilitychange",epsMajHeure);
+
+let TK = [], TD = 0, TFL = "a_faire";
 const moisC = (ref = new Date()) => { const y = ref.getUTCFullYear(), m = ref.getUTCMonth(), d = ref.getUTCDate(), a = d >= 26 ? new Date(Date.UTC(y, m, 26)) : new Date(Date.UTC(y, m - 1, 26)), b = new Date(Date.UTC(a.getUTCFullYear(), a.getUTCMonth() + 1, 25)); return { d: ymd(a), f: ymd(b) }; };
 /* jour du shift (08h → 08h) : avant 08h, on reste sur le shift de la veille */
 const dstr = o => ymd(shiftStart().getTime() + o * 864e5), WD = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
@@ -2524,7 +2654,7 @@ function tPhotosAvant(id, after) { const t = TK.find(x => x.id == id) || TKX[id]
   $("#tpok").onclick = async () => { if (!F.length) return toast("Ajoutez au moins une photo, ou touchez « Plus tard »"); $("#tpok").disabled = true; try { await tUpPhotos(id, "avant", F, null, await tPos()); toast("Photos enregistrées"); fin(); } catch (e) { $("#tpok").disabled = false; toast("Refusé : " + (e.message || e)); } }; }
 const ANNEXES = ["Compagnie de gendarmerie", "Commissariat de police", "Infirmerie (point de santé)"];
 async function tCloture(id) { const t0 = TK.find(x => x.id == id) || TKX[id] || {}; if (t0.modele == "n_gm_annexes" && !(TKX[id] || t0).lieu) { toast("Choisissez d’abord le bâtiment annexe traité"); return ACT.tfiche({ dataset: { i: id } }); }
-  const t = TK.find(x => x.id == id) || TKX[id] || {}, ph0 = tPhy(t), it = TINT(t) || ph0, rem = TREM(t), ec = t.echeance ? new Date(t.echeance).getTime() : null, late = ec && Date.now() > ec;
+  const t = TKX[id] || TK.find(x => x.id == id) || {}, ph0 = tPhy(t), it = TINT(t) || ph0, rem = TREM(t), ec = t.echeance ? new Date(t.echeance).getTime() : null, late = ec && Date.now() > ec;
   /* photos avant / après : facultatives pour le moment (consigne du 08/12) */
   mdOpen(`<div class="row"><h2>${rem ? "Clôturer la remontée du shift" : "③ Compte rendu"}</h2><button type="button" class="btn" id="no">${TKX[id] ? "← Retour" : "✕"}</button></div><div class="m"><b>${E(t.titre || "")}</b>${ec ? ` · échéance ${dmy(ec)} ${hm(new Date(ec))} · <span class="bd ${late ? "bad" : "ok"}">${late ? "en retard" : "à l’heure"}</span>` : ""}</div>
 <label>${rem ? "Synthèse du shift (facultatif)" : "Compte rendu bref"}</label><textarea id="tcx" rows="4" placeholder="Ce qui a été fait, constaté, ce qui reste à faire… (dictée ou enregistrement vocal possibles)"></textarea>
@@ -2594,7 +2724,7 @@ V.tach = async (tb) => { const TBL = !!tb; await BOOT; await apLoad().catch(() =
   if (tk.error) throw tk.error; TK = tk.data || [];
   /* bureaux (comptabilité, approvisionnement, technique) : seulement leurs tâches et celles de leur service, pas celles des équipes */
   const BUR = { responsable_comptabilite: "Comptabilité", approvisionnement: "Approvisionnement", responsable_technique: "Technique" };
-  TK = TK.filter(t=>domOk(t)&&(t.modele!==AS_MODEL||asCan()));
+  TK = TK.filter(t=>domOk(t)&&epsVisible(t));
   const VL = BUR[ME.role] && ME.role != "responsable_technique" ? [] : (vl.data || []).filter(v => v.statut != "annule" && (v.source != "prevision" || v.confirme)), ids = VL.map(v => v.id); if (!TBL) await loadPMR(ids);
   const [ck, rp] = ids.length && !TBL ? await Promise.all([sb.from("alerte_checks").select("*").in("vol_id", ids), sb.from("rapports_staff").select("vol_id,categorie,pdf_url,recu_le,envoye_le,form_id").in("vol_id", ids)]) : [{ data: [] }, { data: [] }];
   const cabById = TBL ? {} : await CAB.byVol(ids);
@@ -2606,7 +2736,7 @@ V.tach = async (tb) => { const TBL = !!tb; await BOOT; await apLoad().catch(() =
     (rx || []).forEach(r => VL.forEach(v => { const k = v.id + "|" + r.categorie, t = new Date(r.envoye_le || r.recu_le).getTime(), ref = new Date(v.heure_reelle || v.heure_prevue).getTime(); if (!RP[k] && (r.numeros_vol || []).map(nv).includes(nv(v.numero)) && t > ref - 6 * H && t < ref + 24 * H) RP[k] = r; })); }
 
   if(!TBL)await CAB.reconcile(VL,cabById,RP);
-  const MGRV = ["direction", "responsable_ops", "coordinateur_ops"].includes(ME.role), ASGL = (ta.data || []).filter(domOk), nw = Date.now();
+  const MGRV = ["direction", "responsable_ops", "coordinateur_ops"].includes(ME.role), ASGL = (ta.data || []).filter(t=>domOk(t)&&epsVisible(t)), nw = Date.now();
   const dueOf = t => t.echeance ? new Date(t.echeance).getTime() : (() => { const m = String(t.heure || "").match(/(\d{1,2})\s*[h:]\s*(\d{0,2})/); return new Date(t.jour + "T00:00:00Z").getTime() + (m ? (+m[1] * 60 + (+m[2] || 0)) * 60000 : 24 * 3600000 - 1); })();
   const DS = {}; (pr.data || []).forEach(x => DS[x.id] = x.debut_suivi ? new Date(x.debut_suivi).getTime() : null);
   /* les retards antérieurs à la 1re connexion de la personne ne comptent pas (remise à zéro) */
@@ -2624,19 +2754,19 @@ V.tach = async (tb) => { const TBL = !!tb; await BOOT; await apLoad().catch(() =
   const vb = (k, l) => `<button class="btn ${TV == k ? "p" : ""}" data-a="tview" data-k="${k}">${l}</button>`;
   const vtabs = MGRV ? `<div class="card row" style="justify-content:flex-start;gap:6px;flex-wrap:wrap">${vb("jour", "Mes missions")}${vb("col", "Par collaborateur")}${vb("cat", "Par catégorie")}</div>` : "";
   const now = Date.now(), mine = SVN.includes(ME.role) ? "N" : SVM.includes(ME.role) ? "M" : TSV, cnt = {};
-  TK.forEach(t => { if ((t.statut == "a_faire" || t.statut == "en_cours") && !String(t.modele || "").startsWith("vol_fo:")) cnt[t.jour] = (cnt[t.jour] || 0) + 1; });
+  TK.forEach(t => { if ((!epsDeux()||!epsN4||epsPartage(t)) && (t.statut == "a_faire" || t.statut == "en_cours") && !String(t.modele || "").startsWith("vol_fo:")) cnt[t.jour] = (cnt[t.jour] || 0) + 1; });
   const dys = [-1, 0, 1, 2, 3, 4, 5, 6].map(o => { const d = dstr(o); return `<button class="dy ${o == TD ? "on" : ""}" data-a="tday" data-i="${o}">${o == 0 ? "Auj." : WD[new Date(d + "T00:00:00Z").getUTCDay()]}<b>${d.slice(8)}</b>${cnt[d] ? `<i>${cnt[d]}</i>` : ""}</button>`; }).join("");
   const ord = { en_cours: 0, a_faire: 1, fait: 2, annule: 3 }, PRK = ["n_appel", AS_MODEL, "appel", "n_pavillon", "n_situation_0930", "situation_0930", "n_materiel", "n_dispatch", "psm_ldm", "n_passerelles", "n_bureaux", "n_salles_repos", "n_grand_menage", "controle_epi", "n_situation_1700", "situation_1700", "rapports_vols", "rapports_wchr", "rapport_cargo", "remontee_incidents", "n_rapport_shift", "rapport_shift"], rk = t => { const i = PRK.indexOf(t.modele); return i >= 0 ? i : PRK.indexOf("rapports_vols") - 0.5; };
   /* tâche PSM / LDM d'un vol : visible à partir du décollage (heure sur le shift 08h → 08h) */
   const vis = t => { if (!String(t.modele || "").startsWith("psm:") || t.statut != "a_faire") return true; const m = String(t.heure || "").match(/(\d{1,2}):(\d{2})/); if (!m) return true; let mn = +m[1] * 60 + +m[2]; if (mn < 480) mn += 1440; return new Date(t.jour + "T00:00:00Z").getTime() + mn * 6e4 <= now; };
   const svOf = tSv;
   const VOLM = t => /^(psm:|vol_fo:|vol_cc:)/.test(t.modele || "") || ["psm_ldm", "rapports_vols", "rapports_wchr", "rapport_cargo"].includes(t.modele);
-  const L = TK.filter(t => t.jour == sel && !VOLM(t) && vis(t) && !tCachee(t) && !sitCache(t, sel) && (!TFL || t.statut == TFL) && (!mine || !svOf(t) || svOf(t) == mine)).sort((a, b) => rk(a) - rk(b) || String(a.heure || "99").localeCompare(String(b.heure || "99")));
+  const L = TK.filter(t => t.jour == sel && !VOLM(t) && vis(t) && (t.statut!=="annule"||!TFL) && !sitCache(t, sel) && epsChoix(t,TFL) && (!epsDeux()||!epsN4||epsPartage(t)) && (!mine || !svOf(t) || svOf(t) == mine)).sort((a, b) => rk(a) - rk(b) || String(a.heure || "99").localeCompare(String(b.heure || "99")));
   const fb = (v, l) => `<button class="btn ${TFL == v ? "p" : ""}" data-a="tfl" data-v="${v}">${l}</button>`;
   const sb2 = (v, l) => `<button class="btn ${TSV == v ? "p" : ""}" data-a="tsv" data-v="${v}">${l}</button>`;
-  const all = TK.filter(t => t.jour == sel && !VOLM(t) && t.statut != "annule" && vis(t) && (!mine || !svOf(t) || svOf(t) == mine)), fait = all.filter(t => t.statut == "fait").length;
+  const all = TK.filter(t => t.jour == sel && !VOLM(t) && t.statut != "annule" && vis(t) && (!mine || !svOf(t) || svOf(t) == mine)), n4scope=epsDeux()&&epsN4?all.filter(epsPartage):all, fait = n4scope.filter(t => t.statut == "fait").length;
   const row = t => { const ec = t.echeance ? new Date(t.echeance).getTime() : null, late = t.statut != "fait" && t.statut != "annule" && ec && ec < now, titre = ["rapport_shift","n_rapport_shift"].includes(t.modele) && shrDate(t.jour) ? "Rapport du shift du " + shmPeriod(t.jour) : t.titre;
-    return `<div class="tkr"><b class="lk" data-a="tfiche" data-i="${t.id}" style="display:block">${E(titre)}${tstB(t)}</b><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span class="m" style="font-size:14px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.heure ? "⏰ " + E(t.heure) : ""}${t.heure && (t.cible || t.assigne_nom) ? " · " : ""}<b style="color:var(--t)">${E(String(t.cible || t.assigne_nom || "").replace(/^Nettoyage\s+(\S+)$/, "$1 · Nett").replace(/^Manutention\s+(\S+)$/, "$1 · Manut"))}</b></span><span style="display:flex;gap:4px;align-items:center;flex-shrink:0">${/^⚠ Empêchement/.test(t.commentaire || "") && t.statut != "fait" ? '<span class="bd warn">Empêchement</span>' : ""}${late ? `<span class="bd bad">${TS[t.statut]} · en retard</span>` : `<span class="bd ${TB[t.statut]}">${TS[t.statut]}</span>`}<button class="btn ${t.statut == "fait" || t.statut == "annule" ? "" : "p"}" data-a="tfiche" data-i="${t.id}" style="padding:4px 10px;font-size:13px;min-height:0">Ouvrir</button></span></div></div>`; };
+    return `<div class="tkr eps265"><b class="lk" data-a="tfiche" data-i="${t.id}" style="display:block">${E(titre)}${tstB(t)}</b>${epsPartage(t)?`<span class="m" style="color:var(--p)">Partagée avec N4</span>`:""}<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span class="m" style="font-size:14px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.heure ? E(t.heure)+(ec?" – "+hm(new Date(ec))+(ymd(ec)>t.jour?" J+1":""):"") : ""}${t.heure && (t.cible || t.assigne_nom) ? " · " : ""}<b style="color:var(--t)">${E(String(t.cible || t.assigne_nom || "").replace(/^Nettoyage\s+(\S+)$/, "$1 · Nett").replace(/^Manutention\s+(\S+)$/, "$1 · Manut"))}</b></span><span style="display:flex;gap:4px;align-items:center;flex-shrink:0">${/^⚠ Empêchement/.test(t.commentaire || "") && t.statut != "fait" ? '<span class="bd warn">Empêchement</span>' : ""}${epsAttente(t)?`<span class="bd warn">En attente${late?" · retard":""}</span>`:epsSoirT(t)&&!epsSoir(t.jour,17)&&t.statut!=="fait"?`<span class="bd info">À venir</span>`:late ? `<span class="bd bad">${TS[t.statut]} · en retard</span>` : `<span class="bd ${TB[t.statut]}">${TS[t.statut]}</span>`}<button class="btn ${t.statut == "fait" || t.statut == "annule" ? "" : "p"}" data-a="tfiche" data-i="${t.id}" style="padding:4px 10px;font-size:13px;min-height:0">Ouvrir</button></span></div></div>`; };
   const fixe = SVN.includes(ME.role) ? "N" : SVM.includes(ME.role) ? "M" : "", fsv = fixe || TSV;
   const flight = v => { const mine = fsv;
     const A = v.sens == "A", ref = new Date(v.heure_reelle || v.heure_estimee || v.heure_prevue), it = [];
@@ -2673,8 +2803,8 @@ V.tach = async (tb) => { const TBL = !!tb; await BOOT; await apLoad().catch(() =
       + (done.length ? `<details class="card"><summary><b>Terminés (${done.length})</b></summary>${done.map(v => mini(v, "✓ tout est fait")).join("")}</details>` : ""); })() + (fsv ? await statsVolsCarte(sel, fsv, s0).catch(() => "") : "");
   const srm = SHRR.includes(ME.role) && fsv !== "N" ? shmShownDays(sel,new Date()).filter(j=>j<=dstr(0)).map(j=>`<button type="button" class="btn" data-a="tshiftrep" data-j="${E(j)}" data-sv="M">Rapport du shift du ${E(shmPeriod(j))}${j===dstr(0)?" · en cours":j===dstr(-1)?" · précédent":""}</button>`).join("") : "";
   const sr = srm + [dstr(0), dstr(-1)].flatMap((j,i) => TK.filter(t => t.jour === j && t.statut !== "annule" && t.modele === "n_rapport_shift" && fsv !== "M").map(t => `<button type="button" class="btn" data-a="tshiftrep" data-j="${E(j)}" data-sv="N">Rapport du shift du ${E(shmPeriod(j))} · Nettoyage</button>`)).join("");
-  return hd + sty + `<div class="dys">${dys}</div>` + svbar + (sr ? `<div class="card"><h2>Rapports de shift</h2><div class="m">Préparer pendant le shift ou reprendre après la relève.</div><div class="row" style="justify-content:flex-start;flex-wrap:wrap;gap:6px">${sr}</div></div>` : "") + `<div class="card row" style="justify-content:flex-start;gap:6px;flex-wrap:wrap">${fb("", "Toutes")}${fb("a_faire", "À faire")}${fb("en_cours", "En cours")}${fb("fait", "Faites")}</div>`
-    + `<div class="card"><div class="row"><h2>Tâches du shift</h2><span class="bd ${fait == all.length && all.length ? "ok" : "info"}" style="font-size:13px">${fait}/${all.length} faite${fait > 1 ? "s" : ""}</span></div>${L.map(row).join("") || `<div class="m">Aucune tâche ce jour-là.</div>`}</div>`
+  return hd + sty + `<div class="dys">${dys}</div>` + svbar + (fsv==="M"?"":epsOnglets(sel,all,TFL)) + (sr && !(epsDeux()&&epsN4) ? `<div class="card"><h2>Rapports de shift</h2><div class="m">Préparer pendant le shift ou reprendre après la relève.</div><div class="row" style="justify-content:flex-start;flex-wrap:wrap;gap:6px">${sr}</div></div>` : "") + `<div class="card row" style="justify-content:flex-start;gap:6px;flex-wrap:wrap">${fb("a_faire", "À faire · "+(n4scope.length-fait))}${fb("fait", "Déjà fait · "+fait)}${fb("", "Toutes")}</div>`
+    + `<div class="card"><div class="row"><h2>Tâches du shift</h2><span class="bd ${fait == n4scope.length && n4scope.length ? "ok" : "info"}" style="font-size:13px">${fait}/${n4scope.length} faite${fait > 1 ? "s" : ""}</span></div>${L.map(row).join("") || `<div class="m">Aucune tâche ce jour-là.</div>`}</div>`
     + await shiftResume(sel, s0, all, VL).catch(() => "");
 };
 
@@ -3012,6 +3142,11 @@ table{width:100%;border-collapse:collapse}td{border:1px solid #000;padding:4px 6
 .ph{display:flex;flex-wrap:wrap;gap:8px;padding:4px}.ph img{width:48%;max-height:300px;object-fit:cover}
 .sg td{text-align:center}.sg .bh{background:#95b3d7;font-weight:700;font-style:italic;font-size:13px}.sg .lb{text-align:left;width:15%}.sg .tall{height:70px}
 .wm{position:fixed;top:40%;left:14%;font-size:90px;color:#e11d4818;transform:rotate(-25deg);font-weight:800;pointer-events:none}.pb{position:fixed;top:6px;right:6px}@media print{.pb{display:none}}.nb{page-break-inside:avoid}
+</style><style>
+.epact{display:flex;align-items:stretch;gap:8px;margin:11px 0;flex-wrap:wrap}.epact.dual{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+.epact>*{flex:1;min-width:0}.epact .btn{width:100%;min-height:46px;margin:0;white-space:normal;padding:9px 7px;font-size:14px;line-height:1.32;justify-content:center}
+.epact .epwait{color:#855400;background:#fff5df;border-color:#eacb93}.epact div>.row{flex-wrap:wrap}
+.eps265>div{flex-wrap:wrap}.eps265>div>span.m{white-space:normal!important;overflow:visible!important;font-size:13px!important}.eps265>div>span:last-child{margin-left:auto}#epTypes .btn{justify-content:center;min-width:0;font-size:13px;padding:10px 5px}#epWhy[hidden]{display:none}
 </style></head><body>${draft ? '<div class="wm">DRAFT</div>' : ""}<button class="pb" onclick="print()">Print / PDF</button>
 <table class="hd"><tr><td style="width:30%"><img src="${LG_AFRO}"></td><td><div class="t1">EPS Prestation Services</div><div class="t2">Incident Report</div></td><td style="width:30%"><img src="${LG_EPS}"></td></tr></table><div class="sp"></div>
 <table class="in"><tr><td class="bl" style="font-weight:700;height:36px" colspan="1">IR No.:</td><td class="bl" colspan="3" style="font-weight:700">${E(r.numero || "(number assigned on approval)")}</td></tr>
@@ -3477,7 +3612,7 @@ const ACT = {
     await sb.rpc("tache_val", { p_id: id, p_val: { prepares: n } });
     const { error } = await sb.rpc("tache_cloturer", { p_id: id, p_texte: `${n} fauteuil(s) préparé(s)` + (L.length ? " · agents : " + L.map(a => a.m).join(", ") : "") }); if (error) return toast("Refusé : " + error.message); toast("Fauteuils prêts"); ACT.tfiche({ dataset: { i: id } }); },
   async faupart(b) { const { data } = await sb.from("fauteuils_situations").select("message,jour").eq("jour", b.dataset.j).order("saisi_le", { ascending: false }).limit(1).maybeSingle(); if (!data || !data.message) return toast("Aucune situation enregistrée pour ce jour : remplissez-la d’abord"); vmShare(String(data.message).replace(/\n*EPS[^\n]*$/i, "")); },
-  async tst(b) { const w = b.dataset.w, go = async c => { const { error } = await sb.rpc("tache_statut", { p_id: +b.dataset.i, p_statut: w, p_comm: c || null }); toast(error ? "Refusé : " + error.message : "Tâche : " + TS[w]); if (!error) { $("#md").classList.remove("on"); if (TFL && TFL != w) TFL = ""; } draw(); }; if (w == "annule") ask("Motif d’annulation", [{ k: "c", l: "Motif", r: 1 }], v => go(v.c)); else go(); },
+  async tst(b) { const w = b.dataset.w, go = async c => { const { error } = await sb.rpc("tache_statut", { p_id: +b.dataset.i, p_statut: w, p_comm: c || null }); toast(error ? "Refusé : " + error.message : "Tâche : " + TS[w]); if (!error) { $("#md").classList.remove("on"); if (TFL && TFL != w) TFL = "a_faire"; } draw(); }; if (w == "annule") ask("Motif d’annulation", [{ k: "c", l: "Motif", r: 1 }], v => go(v.c)); else go(); },
   temp(b) {
     const id = +b.dataset.i, t = TK.find(x => x.id == id);
     ask("Signaler un empêchement", [{ k: "x", l: "Empêchement ou contrainte (ce qui bloque, depuis quand, ce dont vous avez besoin)", t: "ta", r: 1 }], async v => {
@@ -3546,8 +3681,8 @@ const ACT = {
   tdem(b) { tInterv(+b.dataset.i); }, tinterv(b) { tInterv(+b.dataset.i); },
   tclo(b) { tCloture(+b.dataset.i); },
   async tanx(id, v) { const { error } = await sb.rpc("tache_lieu", { p_id: id, p_lieu: v }); if (error) return toast("Refusé : " + error.message); if (TKX[id]) { TKX[id].lieu = v; TKX[id].titre = "Grand ménage des bâtiments annexes — " + v; } toast("Bâtiment : " + v); },
-  async tgo(b) { const id = +b.dataset.i, t = TK.find(x => x.id == id) || (["rapport_shift","n_rapport_shift"].includes(TKX[id]?.modele) ? TKX[id] : null); const { error } = await sb.rpc("tache_statut", { p_id: id, p_statut: "en_cours", p_comm: null }); if (error) return toast("Refusé : " + error.message); if (t) { t.statut = "en_cours"; tEtapeOuvrir(t); } draw(); },
-  tetape(b) { const t = TK.find(x => x.id == +b.dataset.i) || (["rapport_shift","n_rapport_shift"].includes(TKX[+b.dataset.i]?.modele) ? TKX[+b.dataset.i] : null); if (t) tEtapeOuvrir(t); },
+  async tgo(b) { const id = +b.dataset.i, t = TKX[id] || TK.find(x=>x.id==id); const { error } = await sb.rpc("tache_statut", { p_id: id, p_statut: "en_cours", p_comm: null }); if (error) return toast("Refusé : " + error.message); if (t) { t.statut = "en_cours"; tEtapeOuvrir(t); } draw(); },
+  tetape(b) { const t=TKX[+b.dataset.i] || TK.find(x => x.id == +b.dataset.i); if (t) tEtapeOuvrir(t); },
   tgonav(b) { mdClose(); navGo(b.dataset.k); },
   tgoappel(b) { mdClose(); apOpen(b.dataset.e, b.dataset.m).catch(e => toast("Erreur : " + e.message)); },
   tremo(b) { tRemontee(+b.dataset.i); },
@@ -3557,7 +3692,7 @@ const ACT = {
   tvoir(b) { tVoir(+b.dataset.i); },
   async tfiche(b) {
     const id = +b.dataset.i, { data: t } = await sb.from("taches").select("*").eq("id", id).single();
-    if (!t) return toast("Tâche introuvable"); TKX[id] = t; if (t.speciale) return tsOuvrir(t);
+    if (!t||!epsVisible(t)) return toast("Tâche indisponible"); TKX[id] = t; if (t.speciale) return tsOuvrir(t);
     if(t.modele===AS_MODEL&&t.statut!=="annule"){
       if(!asCan())return toast("Situation indisponible pour ce compte.");
       if(t.statut==="fait"||asShift(t.jour))return asOpen(t.jour).catch(e=>toast(e.message));
@@ -3581,8 +3716,9 @@ const ACT = {
       : TINT(t) ? B("tinterv", "▶ Reprendre / clôturer l’intervention", "p tbig")
       : tEtape(t) ? B("tetape", "▶ Ouvrir l’étape", "p tbig")
       : B("tclo", "Passer au compte rendu ›", "p tbig");
-    const plus = [B("tnote", "💬 Question, information ou justification", "", ""),
-      ouv && !TMG.includes(ME.role) ? B("temp", "⚠️ Signaler un empêchement") : "",
+    const compact=["N","M"].includes(tSv(t))&&ouv&&!TEE(t);
+    const plus = [compact?"":B("tnote", "💬 Question, information ou justification", "", ""),
+      !compact && ouv && !TMG.includes(ME.role) ? B("temp", "⚠️ Signaler un empêchement") : "",
       t.statut == "en_cours" && String(t.modele || "").startsWith("psm:") ? B("tind", "🙅 Indisponible") : "",
       t.statut == "en_cours" && tEtape(t) ? B("tclo", "✓ Terminer avec un compte rendu") : "",
       t.statut == "fait" ? "" : B("tvoir", "🕘 Historique, photos et échanges"),
@@ -3596,17 +3732,16 @@ ${t.statut == "annule" ? "" : `<div class="tstps">${stp("①", sx > 1 ? "Démarr
 <div class="tkv"><span>Pour</span><b>${t.assigne_nom ? "👤 " + E(t.assigne_nom) : t.cible ? "👥 " + E(t.cible) : "—"}</b>${t.echeance || t.heure ? `<span>Échéance</span><b>${t.echeance ? dmy(t.echeance) + " " + hm(new Date(t.echeance)) : E(t.heure)}${rest != null ? ` · <span style="color:${rest < 0 ? "#e11d48" : "inherit"}">${rest < 0 ? "dépassée de " + dur(-rest) : "dans " + dur(rest)}</span>` : ""}</b>` : ""}${t.lieu ? `<span>Lieu</span><b>📍 ${E(t.lieu)}</b>` : ""}<span>Créée par</span><b>${E(t.cree_nom || "système")}</b><span>N°</span><b>${E(t.ref || "tâche système")} · jour ${fd(t.jour)}</b></div>
 ${t.description ? `<div class="tcons">${E(t.description)}</div>` : ""}${t.modele == "n_gm_annexes" ? `<div class="card" style="margin:6px 0;padding:10px"><b>🏢 Bâtiment annexe</b><select id="tAnx" ${ouv ? "" : "disabled"} style="width:100%;margin-top:6px"><option value="">— Choisir le bâtiment —</option>${ANNEXES.map(x => `<option ${t.lieu == x ? "selected" : ""}>${x}</option>`).join("")}</select><div class="m">${t.lieu ? "Proposé selon la rotation ; modifiable si besoin." : "À choisir : les deux premiers mercredis, puis la rotation propose le bâtiment automatiquement."}</div></div>` : ""}${t.commentaire ? `<div class="m">« ${E(t.commentaire)} »</div>` : ""}
 ${t.vu_le ? `<div class="m">👁 Vu le ${dmy(t.vu_le)} à ${hm(new Date(t.vu_le))}${t.vu_nom ? " par " + E(t.vu_nom) : ""}${ouv && ec ? " · rappels 30 min et 5 min avant l’échéance" : ""}</div>` : ouv && ec ? '<div class="m">⏰ Rappels 30 min et 5 min avant l’échéance</div>' : ""}${BLC}
-${t.statut == "en_cours" && phy ? `<div class="card" style="margin:6px 0;padding:10px"><div class="row"><b>📷 Photos avant (${nav0})</b>${B("tphav", "＋ Ajouter")}</div><div class="m">${nav0 ? "Les photos après pourront être ajoutées au compte rendu." : "Facultatives pour le moment."}</div></div>` : ""}
-${t.statut == "en_cours" && eq ? `<div class="card" style="margin:6px 0;padding:10px"><div class="row"><b>👥 Agents mobilisés${mob && mob.length ? " (" + mob.length + ")" : ""}</b>${B("tmob", mob && mob.length ? "Modifier" : "Choisir")}</div><div class="m">${mobTxt || (t.modele==="n_collecte"?"Collecte, voirie et renforts.":t.modele==="n_pavillon"?"Nettoyage 4 et agents du terminal.":"À choisir parmi les présents de " + E(apLab(eq)) + ".")}</div></div>` : ""}
-${vmBloc(t, ouv)}${apTache(t)}${bilTache(t)}${besTache(t)}${fauTache(t)}${daTache(t)}
+${t.statut == "en_cours" && !epsAttente(t) && phy ? `<div class="card" style="margin:6px 0;padding:10px"><div class="row"><b>📷 Photos avant (${nav0})</b>${B("tphav", "＋ Ajouter")}</div><div class="m">${nav0 ? "Les photos après pourront être ajoutées au compte rendu." : "Facultatives pour le moment."}</div></div>` : ""}
+${(t.statut == "en_cours" || (t.statut==="a_faire" && epsPartage(t))) && !epsAttente(t) && (eq||epsAvecN4(t)) ? `<div class="card" style="margin:6px 0;padding:10px"><div class="row"><b>👥 Agents mobilisés${mob && mob.length ? " (" + mob.length + ")" : ""}</b>${B("tmob", mob && mob.length ? "Modifier" : "Choisir")}</div><div class="m">${mobTxt || (t.modele==="n_collecte"?"Collecte, voirie et renforts.":t.modele==="n_pavillon"?"Nettoyage 4 et agents du terminal.":"À choisir parmi les présents de " + E(apLab(eq)) + ".")}</div></div>` : ""}
+${epsAttente(t)?"":vmBloc(t,ouv)+apTache(t)+bilTache(t)+besTache(t)+fauTache(t)+daTache(t)}
 ${TEE(t) ? "" : hdBloc(t, HD, t.statut != "annule" && (t.statut != "fait" || TMG.includes(ME.role)))}
-<div style="margin-top:8px">${prim}</div>${ouv && DISTM(t) && ec && Date.now() > ec ? `<div style="margin-top:6px">${B("tretard", "⏰ Signaler un retard", "w tbig")}</div>` : ""}
-<div class="sec2">${B("tnote", "💬 Question / info")}<button type="button" class="btn" id="tPl">⋯ Plus</button></div>
+${epsBtns(t,prim,B,plus)}
 <details style="margin-top:6px"><summary class="lk">Échanges (${(N || []).length})</summary>${(N || []).map(n => `<div class="li" style="align-items:flex-start"><div><b>${NT[n.type]}</b><div>${E(n.texte)}</div><div class="m">${E(n.auteur_nom || "")}</div></div><div class="m" style="white-space:nowrap">${dmy(n.created_at)} ${hm(new Date(n.created_at))}</div></div>`).join("") || '<div class="m">Aucun échange.</div>'}</details>
-<div id="tPlS" class="tsheet" hidden><div class="tsheetb"><div class="grab"></div>${plus}<button type="button" class="btn" id="tPlX">✕ Fermer</button></div></div>`;
+<div id="tPlS" class="tsheet" hidden><div class="tsheetb"><div class="grab"></div>${compact?"":plus}<button type="button" class="btn" id="tPlX">✕ Fermer</button></div></div>`;
     $("#no").onclick = () => $("#md").classList.remove("on"); $("#mf").onsubmit = ev => ev.preventDefault(); $("#md").classList.add("on");
     if ($("#tAnx")) $("#tAnx").onchange = e => { if (e.target.value) ACT.tanx(id, e.target.value); };
-    $("#tPl").onclick = () => { $("#tPlS").hidden = false; }; $("#tPlX").onclick = () => { $("#tPlS").hidden = true; }; $("#tPlS").onclick = e => { if (e.target.id == "tPlS") $("#tPlS").hidden = true; }; },
+    if($("#tPl"))$("#tPl").onclick = () => { $("#tPlS").hidden = false; }; $("#tPlX").onclick = () => { $("#tPlS").hidden = true; }; $("#tPlS").onclick = e => { if (e.target.id == "tPlS") $("#tPlS").hidden = true; }; },
   async tbdm(b) { const id = +b.dataset.i, v = ($("#tBdm").value || "").trim(); if (!v) return toast("Saisissez le n° BDM reçu"); b.disabled = true;
     const { error } = await sb.rpc("tache_bdm", { p_id: id, p_bdm: v }); b.disabled = false; if (error) return toast("Refusé : " + error.message); toast("N° BDM enregistré"); const t = TKX[id]; if (t) { t.bdm = v; t.bdm_le = new Date().toISOString(); t.bdm_nom = ME.nom; }
     if (t && t.speciale) tsOuvrir(t); else ACT.tfiche({ dataset: { i: id } }); },
@@ -3617,7 +3752,7 @@ ${TEE(t) ? "" : hdBloc(t, HD, t.statut != "annule" && (t.statut != "fait" || TMG
   thd(b) { const id = +b.dataset.i, t = TKX[id] || TK.find(x => x.id == id) || {}; SGN = { d: "externe", canal: "helpdesk", vols: [], ph: [], tache_id: id, t: [t.titre + ".", t.description || "", t.lieu ? "Lieu : " + t.lieu + "." : "", t.ref ? "Tâche " + t.ref + "." : ""].filter(Boolean).join(" ") }; mdOpen("<div></div>"); sgEtape1(); },
   tmob(b) { const id = +b.dataset.i, t = TKX[id] || TK.find(x => x.id == id) || {}, eq = tEq(t) || t.assigne_equipe, cur = new Set((t.agents_mobilises || []).map(a => a.m));
     const abs=a=>["nj","j","c","mp"].includes(ST[a.matricule]?.statut);
-    if (t.modele==="n_collecte"||t.modele==="n_pavillon")return n4Mobiliser(t,id,abs);
+    if (epsAvecN4(t)||t.modele==="n_collecte"||t.modele==="n_pavillon")return n4Mobiliser(t,id,abs);
     const L = AG.filter(a => a.equipe == eq && !enc(a)).sort((x, y) => String(x.matricule).localeCompare(String(y.matricule)));
     mdOpen(`<div class="row"><h2>👥 Agents mobilisés</h2><button type="button" class="btn" id="no">← Retour</button></div><div class="m">${E(t.titre || "")} · ${E(apLab(eq))} · absents grisés (d’après la présence du jour)</div>
 <div style="max-height:55vh;overflow:auto;margin:8px 0">${L.map(a => `<label class="li" style="justify-content:flex-start;gap:8px;${abs(a) ? "opacity:.45" : ""}"><input type="checkbox" data-mob="${E(a.matricule)}" ${cur.has(a.matricule) ? "checked" : ""} ${abs(a) ? "disabled" : ""} style="width:auto"><span>${E(a.matricule)} ${E(a.nom)}</span>${abs(a) ? `<span class="m">${SL[ST[a.matricule].statut] || "absent"}</span>` : ""}</label>`).join("") || '<div class="m">Aucun agent dans l’annuaire pour cette équipe.</div>'}</div>
@@ -3627,7 +3762,7 @@ ${TEE(t) ? "" : hdBloc(t, HD, t.statut != "annule" && (t.statut != "fait" || TMG
     $("#mbOk").onclick = async () => { const v = [...document.querySelectorAll("[data-mob]:checked")].map(x => { const a = AG.find(g => g.matricule == x.dataset.mob) || {}; return { m: x.dataset.mob, n: a.nom || "" }; });
       const { error } = await sb.rpc("tache_agents", { p_id: id, p_agents: v }); if (error) return toast("Refusé : " + error.message); toast(v.length + " agent(s) mobilisé(s)"); back(); }; },
   tnote(b) { const id = +b.dataset.i; ask("Ajouter un message sur la tâche", [{ k: "t", l: "Nature", o: [["info", "Information / avancement"], ["clarification", "Question : information manquante ou clarification"], ["justification", "Justification (retard ou obstacle)"]] }, { k: "x", l: "Message (dictée possible)", t: "ta", r: 1 }], async v => { const { error } = await sb.from("taches_notes").insert({ tache_id: id, type: v.t, texte: v.x.trim(), auteur_nom: ME.nom }); toast(error ? "Refusé : " + error.message : "Message enregistré"); await draw(); ACT.tfiche({ dataset: { i: id } }); }); },
-  tsv(b) { TSV = b.dataset.v; TVF = ""; draw(); }, tvf(b) { TVF = b.dataset.v; draw(); }, tcard(b) { TC = b.dataset.k; if (TC != "miss") TV = "jour"; NAV == "tach" ? draw() : navGo("tach"); },
+  tsv(b) { epsN4=false; TSV = b.dataset.v; TVF = ""; draw(); }, tvf(b) { TVF = b.dataset.v; draw(); }, tcard(b) { TC = b.dataset.k; if(TC==="shift"){TFL="a_faire";TD=0;epsN4=false;} if (TC != "miss") TV = "jour"; NAV == "tach" ? draw() : navGo("tach"); },
   async chk(b) { const v = b.dataset.v, k = b.dataset.k, r = b.dataset.u ? await sb.from("alerte_checks").delete().eq("vol_id", v).eq("item", k) : await sb.from("alerte_checks").insert({ vol_id: v, item: k, fait_nom: ME.nom, fait_par: UID, etat: b.dataset.e || "fait" }); if (r.error) toast("Refusé : " + r.error.message); draw(); },
   async fichehtml(vid, vol, jambes) {
     const v=vol || (await sb.from("vols").select("*").eq("id", vid).maybeSingle()).data;
@@ -3832,7 +3967,8 @@ function zSig() {
 /* rapport Jotform « Staff Dispatching » du shift affiché : secteurs → agents */
 function zJot() {
   const g = zGarde(ZJ), L = (ZJR || []).filter(r => { const a = (r.brut && r.brut.answers) || {}, gr = Object.values(a).find(x => /groupe en service/i.test(x.text || "")); return !gr || gnum(gr.answer) == String(g); });
-  if (!L.length) return `<div class="card" style="border-left:4px solid var(--red)"><div class="row" style="flex-wrap:wrap;gap:8px"><b>⚠ Staff Dispatching Nettoyage N${g} non soumis pour ce shift (attendu avant 09h00)</b>${RLC.includes(ME.role) && ZJ == zjCur() ? `<button type="button" class="btn w" data-a="relance" data-s="nettoyage" data-n="Nettoyage N${g}" data-m="Staff Dispatching Nettoyage N${g} non soumis">🔔 Relancer le chef d’équipe</button>` : ""}</div></div>`;
+  if(!L.length&&Date.now()<=Date.parse((ZJ||zjCur())+"T10:30:00Z"))return `<div class="card m">Staff Dispatching Nettoyage N${g} · attendu à 10h30</div>`;
+  if (!L.length) return `<div class="card" style="border-left:4px solid var(--red)"><div class="row" style="flex-wrap:wrap;gap:8px"><b>⚠ Staff Dispatching Nettoyage N${g} non soumis pour ce shift (échéance 10h30)</b>${RLC.includes(ME.role) && ZJ == zjCur() ? `<button type="button" class="btn w" data-a="relance" data-s="nettoyage" data-n="Nettoyage N${g}" data-m="Staff Dispatching Nettoyage N${g} non soumis">🔔 Relancer le chef d’équipe</button>` : ""}</div></div>`;
   const r = L[0], A = (r.brut && r.brut.answers) || {}, val = x => { let v = x && x.answer; if (typeof v == "string") { try { v = JSON.parse(v); } catch (e) { } } return v; };
   const txt = re => { const x = Object.values(A).find(y => re.test(y.text || "")); const v = val(x); return Array.isArray(v) ? v.filter(Boolean).join(", ") : v && typeof v == "object" ? (v.first || "") : v || ""; };
   const sec = Object.entries(A).sort((a, b) => +a[0] - +b[0]).map(([, x]) => [x.text, val(x)]).filter(([, v]) => Array.isArray(v) && v.some(Array.isArray)).map(([t, v]) => [t, v.map(row => row.map(c => String(c || "").trim()).filter(Boolean).join(" ")).filter(Boolean)]).filter(([, n]) => n.length);
@@ -3965,7 +4101,12 @@ async function eeDoc(id) { const w = window.open("", "_blank"); if (!w) return t
   const [s1, s2] = await Promise.all([stURL(e.sig_eval), stURL(e.sig_evalue)]), N = e.notes || {}, C = eeCalc(N, e.bonus), L = v => E(v || "");
   const dom = EVG.map((g, gi) => `<h3>${gi + 1}. ${E(g.t)} — ${g.max} points</h3><p class="d">${E(g.d)}</p><table><tr><th>Critère d’évaluation</th><th>Éléments constatés / commentaires</th><th>Max.</th><th>Note</th></tr>${g.c.map((c, i) => { const x = N[g.k + "." + i] || {}; return `<tr><td>${E(c[0])}</td><td>${L(x.o)}</td><td class="c">${n1(c[1])}</td><td class="c">${x.p != null ? n1(c[1] * x.p / 100) : ""}</td></tr>`; }).join("")}<tr class="t"><td colspan="2">SOUS-TOTAL — ${E(g.t.toUpperCase())}</td><td class="c">${g.max}</td><td class="c">${n1(C.dom[gi].s)}</td></tr></table>`).join("");
   const sg = (t, nom, d, u) => `<td><b>${t}</b><br>Nom : ${L(nom)}<br>Date : ${d ? dmy(d) : ""}<br>Signature :<br>${u ? `<img src="${u}" style="height:55px;max-width:200px">` : ""}</td>`;
-  w.document.open(); w.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>EVAL - ${L(e.nom)} - ${L(e.libelle || e.campagne)}</title><style>@page{size:A4;margin:14mm}body{font:11.5px/1.45 Arial,sans-serif;color:#111;max-width:780px;margin:0 auto;padding:14px}h1{font-size:15px;text-align:center;color:#072448;margin:4px 0}h2{font-size:12px;text-align:center;margin:0 0 10px}h3{font-size:12.5px;color:#072448;margin:14px 0 2px}.d{margin:0 0 4px;color:#444}table{width:100%;border-collapse:collapse;margin:4px 0}td,th{border:1px solid #999;padding:4px 6px;vertical-align:top}th{background:#e8edf5}.c{text-align:center;width:50px}.t td{background:#f1f4f9;font-weight:700}.hd{display:flex;justify-content:space-between;border-bottom:3px solid #072448;padding-bottom:6px;margin-bottom:8px}.pb{position:fixed;top:8px;right:8px}@media print{.pb{display:none}}</style></head><body><button class="pb" onclick="print()">Imprimer / PDF</button>
+  w.document.open(); w.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>EVAL - ${L(e.nom)} - ${L(e.libelle || e.campagne)}</title><style>@page{size:A4;margin:14mm}body{font:11.5px/1.45 Arial,sans-serif;color:#111;max-width:780px;margin:0 auto;padding:14px}h1{font-size:15px;text-align:center;color:#072448;margin:4px 0}h2{font-size:12px;text-align:center;margin:0 0 10px}h3{font-size:12.5px;color:#072448;margin:14px 0 2px}.d{margin:0 0 4px;color:#444}table{width:100%;border-collapse:collapse;margin:4px 0}td,th{border:1px solid #999;padding:4px 6px;vertical-align:top}th{background:#e8edf5}.c{text-align:center;width:50px}.t td{background:#f1f4f9;font-weight:700}.hd{display:flex;justify-content:space-between;border-bottom:3px solid #072448;padding-bottom:6px;margin-bottom:8px}.pb{position:fixed;top:8px;right:8px}@media print{.pb{display:none}}</style><style>
+.epact{display:flex;align-items:stretch;gap:8px;margin:11px 0;flex-wrap:wrap}.epact.dual{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+.epact>*{flex:1;min-width:0}.epact .btn{width:100%;min-height:46px;margin:0;white-space:normal;padding:9px 7px;font-size:14px;line-height:1.32;justify-content:center}
+.epact .epwait{color:#855400;background:#fff5df;border-color:#eacb93}.epact div>.row{flex-wrap:wrap}
+.eps265>div{flex-wrap:wrap}.eps265>div>span.m{white-space:normal!important;overflow:visible!important;font-size:13px!important}.eps265>div>span:last-child{margin-left:auto}#epTypes .btn{justify-content:center;min-width:0;font-size:13px;padding:10px 5px}#epWhy[hidden]{display:none}
+</style></head><body><button class="pb" onclick="print()">Imprimer / PDF</button>
 <div class="hd"><b>EPS | DIRECTION DES RESSOURCES HUMAINES</b><span>${L(e.libelle || e.campagne)}</span></div><h1>GRILLE D’ÉVALUATION INDIVIDUELLE</h1><h2>KPI DU PERSONNEL D’ENCADREMENT (CHEFS D’ÉQUIPE ET SUPERVISEURS) — NOTE SUR 100</h2>
 <table><tr><th>Nom et prénom</th><td>${L(e.nom)}</td><th>Matricule</th><td>${L(e.matricule)}</td></tr><tr><th>Fonction / Service</th><td>${L(e.fonction)} / ${L(e.equipe)}</td><th>Période évaluée</th><td>Du ${fd(e.debut)} au ${fd(e.fin)}</td></tr><tr><th>Évaluateur</th><td>${L(e.evaluateur_nom)}${e.evaluateur_fonction ? " (" + L(e.evaluateur_fonction) + ")" : ""}</td><th>Date d’évaluation</th><td>${e.soumis_le ? dmy(e.soumis_le) : ""}</td></tr></table>
 ${dom}
@@ -4100,7 +4241,12 @@ async function crOpen(id, tbl = "comptes_rendus") { const { data: c } = await sb
   mdOpen(`<div class="row"><h2>📋 ${E(c.titre)}</h2><button type="button" class="btn" id="no">✕</button></div><div class="m">Établi le ${dmy(c.cree_le)} à ${hm(new Date(c.cree_le))} · listes et heures calculées par l’application, synthèse et analyse par l’IA (${E(c.ia || "")})</div>
 <div class="card" style="margin:6px 0;padding:8px 10px;border-left:4px solid var(--p);white-space:pre-line"><b>En bref</b>\n${E(c.resume || "")}</div><div style="white-space:pre-line;font-size:14px;line-height:1.5">${tx}</div>
 <div class="row" style="justify-content:flex-end;gap:6px"><button type="button" class="btn" id="crp">🖨 Imprimer / PDF</button><button type="button" class="btn" id="no2">Fermer</button></div>`);
-  $("#no").onclick = $("#no2").onclick = mdClose; $("#crp").onclick = () => { const w = window.open("", "_blank"); if (!w) return; w.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${E(c.titre)}</title><style>body{font:12px/1.5 Arial,sans-serif;max-width:780px;margin:0 auto;padding:16px;white-space:pre-line}h1{font-size:16px;color:#072448}b{color:#072448}</style></head><body><h1>EPS OPS — ${E(c.titre)}</h1><div><b>En bref</b>\n${E(c.resume || "")}</div>\n${tx}</body></html>`); w.document.close(); setTimeout(() => w.print(), 400); }; }
+  $("#no").onclick = $("#no2").onclick = mdClose; $("#crp").onclick = () => { const w = window.open("", "_blank"); if (!w) return; w.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${E(c.titre)}</title><style>body{font:12px/1.5 Arial,sans-serif;max-width:780px;margin:0 auto;padding:16px;white-space:pre-line}h1{font-size:16px;color:#072448}b{color:#072448}</style><style>
+.epact{display:flex;align-items:stretch;gap:8px;margin:11px 0;flex-wrap:wrap}.epact.dual{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+.epact>*{flex:1;min-width:0}.epact .btn{width:100%;min-height:46px;margin:0;white-space:normal;padding:9px 7px;font-size:14px;line-height:1.32;justify-content:center}
+.epact .epwait{color:#855400;background:#fff5df;border-color:#eacb93}.epact div>.row{flex-wrap:wrap}
+.eps265>div{flex-wrap:wrap}.eps265>div>span.m{white-space:normal!important;overflow:visible!important;font-size:13px!important}.eps265>div>span:last-child{margin-left:auto}#epTypes .btn{justify-content:center;min-width:0;font-size:13px;padding:10px 5px}#epWhy[hidden]{display:none}
+</style></head><body><h1>EPS OPS — ${E(c.titre)}</h1><div><b>En bref</b>\n${E(c.resume || "")}</div>\n${tx}</body></html>`); w.document.close(); setTimeout(() => w.print(), 400); }; }
 Object.assign(ACT, { rfopen(b) { crOpen(+b.dataset.i, "rapports_financiers"); }, async rfgen(b) { b.disabled = true; b.textContent = "Rédaction par l’IA…"; const { data, error } = await sb.functions.invoke("rapport-financier", { body: { notifier: false } }); if (error || data?.erreur) { b.disabled = false; b.textContent = "↻ Établir maintenant"; return toast("Échec : " + (data?.erreur || error.message)); } toast("Rapport établi"); draw(); }, cropen(b) { crOpen(+b.dataset.i); }, crf(b) { CRF = b.dataset.v; draw(); },
   async crgen(b) { const t = b.dataset.t; const { error } = await sb.rpc("cr_demander", { p_type: t, p_date: null, p_notifier: false }); toast(error ? "Refusé : " + error.message : "Compte rendu en cours d’établissement (environ 1 min) : actualisez ensuite"); } });
 /* ===== Journal des modifications (audit) : responsable des opérations et direction ===== */
@@ -4570,7 +4716,12 @@ ${canR ? `<div class="svt" style="margin-top:8px">4 · Réception sur le site</d
 function dotImprimer(d) {
   const dest = dotMag(d.dest_id)?.nom || "", w = window.open("", "_blank"); if (!w) return toast("Autorisez les fenêtres pour imprimer");
   const sg = (t, p, n, l) => `<td style="width:33%;vertical-align:top"><b>${t}</b><br>${p ? `<img src="${p}" style="max-height:70px">` : "<br><br><br>"}<br><small>${E(n || "")}${l ? " · " + E(String(l).slice(0, 16).replace("T", " ")) : ""}</small></td>`;
-  w.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Bon de dotation - ${E(dest.replace(/^Magasin – /, ""))} - ${E(d.numero)}</title><style>body{font:13px system-ui,sans-serif;color:#13294F;margin:24px}h1{font-size:18px;margin:0}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #CBDAF0;padding:5px 7px;text-align:left}.r{text-align:right}</style></head><body>
+  w.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Bon de dotation - ${E(dest.replace(/^Magasin – /, ""))} - ${E(d.numero)}</title><style>body{font:13px system-ui,sans-serif;color:#13294F;margin:24px}h1{font-size:18px;margin:0}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #CBDAF0;padding:5px 7px;text-align:left}.r{text-align:right}</style><style>
+.epact{display:flex;align-items:stretch;gap:8px;margin:11px 0;flex-wrap:wrap}.epact.dual{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+.epact>*{flex:1;min-width:0}.epact .btn{width:100%;min-height:46px;margin:0;white-space:normal;padding:9px 7px;font-size:14px;line-height:1.32;justify-content:center}
+.epact .epwait{color:#855400;background:#fff5df;border-color:#eacb93}.epact div>.row{flex-wrap:wrap}
+.eps265>div{flex-wrap:wrap}.eps265>div>span.m{white-space:normal!important;overflow:visible!important;font-size:13px!important}.eps265>div>span:last-child{margin-left:auto}#epTypes .btn{justify-content:center;min-width:0;font-size:13px;padding:10px 5px}#epWhy[hidden]{display:none}
+</style></head><body>
 <h1>${d.recu_le?"Bon de réception":"Bon de dotation"} ${E(d.numero)}</h1><div>${E(d.nature)} · préparé le ${fd(d.jour)} par ${E(d.cree_nom || "")}</div>
 <table><tr><th>Expéditeur</th><td>${E(dotMag(d.source_id)?.nom || "")}</td><th>Destinataire</th><td>${E(dest)}</td></tr><tr><th>Mois couvert</th><td>${E(d.mois || "—")}</td><th>Effectif servi</th><td>${d.effectif ?? "—"}</td></tr></table>
 <table><tr><th>Article</th><th>Unité</th><th class="r">Demandé</th><th class="r">Accordé</th><th class="r">Reçu</th></tr>${(d.lignes || []).map(l => { const a = dotArt(l.a) || {}; return `<tr><td>${E(rxName(l))}</td><td>${E(rxUnit(l))}</td><td class="r">${l.dem}</td><td class="r">${l.acc}</td><td class="r">${l.rec ?? ""}</td></tr>`; }).join("")}</table>
@@ -4898,7 +5049,7 @@ queueMicrotask(() => Object.assign(ACT, {
 Object.assign(ACT, { mvsaisir(b) { mvSaisir(+b.dataset.m, b.dataset.s); }, async bilan(b) { if (!MG.length) { const { data } = await sb.from("magasins").select("*"); MG = data || []; } bilanForm(+b.dataset.m, b.dataset.t ? +b.dataset.t : null); }, bilvoir(b) { bilanVoir(+b.dataset.i); }, seuils(b) { seuilsForm(+b.dataset.m); } });
 /* ---------- Résumé du shift (observations, instances, retards), journal, statistiques de vol ---------- */
 const SITM = t => /(^|_)situation_(0930|1700)$/.test(t.modele || "");
-const sitCache = (t, sel) => SITM(t) && ((t.statut == "fait" && TFL != "fait") || (/1700$/.test(t.modele) && t.statut != "fait" && sel == dstr(0) && new Date().getUTCHours() < 17));
+const sitCache = t=>!epsVisible(t);
 let SHRX = null;
 async function shiftResume(sel, s0, all, VL) {
   const now = Date.now(), s1 = s0.getTime() + 24 * H, prev = new Date(s0.getTime() - 24 * H).toISOString();
@@ -6590,9 +6741,9 @@ function pgSlide(mn, snap, dir, from) { if (!snap) return; const w = mn.clientWi
   else { snap.style.zIndex = 0; mn.style.zIndex = 1; mn.style.boxShadow = "-8px 0 24px rgba(6,16,42,.18)"; mn.animate([{ transform: `translateX(${w}px)` }, { transform: "none" }], { duration: d, easing: PGE });
     snap.animate([{ transform: "none", filter: "none" }, { transform: `translateX(${-w / 3}px)`, filter: "brightness(.82)" }], { duration: d, easing: PGE, fill: "forwards" }); }
   setTimeout(() => { snap.remove(); mn.style.boxShadow = ""; mn.style.zIndex = ""; }, d + 30); }
-function pgTitre(t) { const h = $("#ht"); if (!h || h.textContent == t) { if (h) h.textContent = t; return; } h.textContent = t; if (!pgRM() && h.animate) h.animate([{ opacity: 0, transform: "translateX(18px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: PGE }); }
+function pgTitre(t) { const h = $("#ht"); if(h&&matchMedia("(max-width: 760px)").matches&&!$("header")?.classList.contains("st")){h.textContent=t;return} if (!h || h.textContent == t) { if (h) h.textContent = t; return; } h.textContent = t; if (!pgRM() && h.animate) h.animate([{ opacity: 0, transform: "translateX(18px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: PGE }); }
 let PGFROM = 0, PGNOANIM = false;
-async function navGo(p) { if (p == NAV) return draw(); NAVDIR = "f"; NAVH.push(NAV); if (NAVH.length > 30) NAVH.shift(); NAV = p; SXA = null; try { history.pushState({ eps: NAVH.length }, ""); } catch (e) { } return draw(); }
+async function navGo(p) { if(p==="tach")TFL="a_faire"; if (p == NAV) return draw(); NAVDIR = "f"; NAVH.push(NAV); if (NAVH.length > 30) NAVH.shift(); NAV = p; SXA = null; try { history.pushState({ eps: NAVH.length }, ""); } catch (e) { } return draw(); }
 function navBack() { if (!NAVH.length) return; const p = NAVH.pop(); if (p == "eff" && NAV == "eff" && EQS.length) EQS.pop(); if (p == "prof" && NAV == "prof") PRI = false; if (p == "pres" && NAV == "pres" && PM == "nj") PM = PMB; if (p == "disc" && NAV == "disc") DSEC = ""; if (p == "arc" && NAV == "arc") ARK = ""; NAV = p; NAVDIR = "b"; SXA = null; draw(); }
 addEventListener("popstate", () => { if ($("#md")?.classList.contains("on")) { mdClose(); return; } if (NAVH.length) navBack(); });
 const backBar = () => NAVH.length ? `<div class="row" style="justify-content:flex-start;margin:0 0 10px"><button type="button" class="btn" data-a="navback" style="font-weight:700">← Retour · ${E(PL(NAVH[NAVH.length - 1]))}</button></div>` : "";
@@ -6638,10 +6789,10 @@ async function draw(m) { try { occApply(); } catch (e) { }
   $("#rgn").onclick = () => { navClose(); ACT.rgl(); };
   const g = ++DG, ref = NAV, mn = $("#mn"); navEcrit();
   /* affichage immédiat de la dernière version connue de la page, puis actualisation */
-  if (SHOWN != NAV) { if (PGNOANIM) mn.getAnimations().forEach(a => a.cancel()); const sn = NAVDIR && SHOWN && !PGNOANIM ? pgSnap(mn) : null; mn.innerHTML = backBar() + (VC[NAV] || LDG); if (VC[NAV]) { post(mn); __mk("cache_affiche"); } mn.scrollTop = 0; SHOWN = NAV; if (sn) pgSlide(mn, sn, NAVDIR, PGFROM); else if (NAVDIR && !PGNOANIM) { if (VC[NAV]) pgAnim(mn); else PANIM = NAV; } NAVDIR = ""; PGFROM = 0; PGNOANIM = false; }
+  if (SHOWN != NAV) { if (["shift","presd","tach"].includes(NAV)) delete VC[NAV]; if (PGNOANIM) mn.getAnimations().forEach(a => a.cancel()); const sn = NAVDIR && SHOWN && !PGNOANIM ? pgSnap(mn) : null; mn.innerHTML = backBar() + (VC[NAV] || LDG); if (VC[NAV]) { post(mn); __mk("cache_affiche"); } mn.scrollTop = 0; SHOWN = NAV; if (sn) pgSlide(mn, sn, NAVDIR, PGFROM); else if (NAVDIR && !PGNOANIM) { if (VC[NAV]) pgAnim(mn); else PANIM = NAV; } NAVDIR = ""; PGFROM = 0; PGNOANIM = false; }
   const keys = [], sp = [];
   document.body.classList.add("ldg");
-  let h; try { h = await (NAV == "shift" ? V.shift() : BOOT.then(() => V[NAV]())); VC[ref] = h; if (!(ref == "shift" && SHV) && h.length < 300000 && !VUE) try { localStorage.setItem("vc_" + ref + "_" + UID, h); } catch (e) { try { localStorage.removeItem("vc_" + ref + "_" + UID); } catch (x) { } } } catch (e) { h = `<div class="al">Erreur : ${E(e.message)}</div>`; }
+  let h; try { h = await (NAV == "shift" ? V.shift() : BOOT.then(() => V[NAV]())); VC[ref] = h; if (!["shift","presd","tach"].includes(ref) && h.length < 300000 && !VUE) try { localStorage.setItem("vc_" + ref + "_" + UID, h); } catch (e) { try { localStorage.removeItem("vc_" + ref + "_" + UID); } catch (x) { } } } catch (e) { h = `<div class="al">Erreur : ${E(e.message)}</div>`; }
   if (g != DG) return;
   mn.innerHTML = backBar() + h; post(mn); if (PANIM == ref) { PANIM = ""; NAVDIR = NAVDIR || "f"; pgAnim(mn); NAVDIR = ""; } sxScroll(); if (!window.__perfOk) { __mk("page_" + ref); setTimeout(perfEnvoi, 300); }
   await Promise.all(keys.map((k, i) => sp[i].then(x => { if (g == DG) sxPut(k, x); })));
@@ -6744,13 +6895,14 @@ const apJour = () => ymd(shiftStart());
 const apGet = (e, mo, jour) => { const r = APL.find(x => x.equipe == e && (!jour || x.jour == jour)); if (!r) return null;
   if (mo == "soir") return r.soir_fait_le ? { ...r, moment: "soir", lignes: r.soir_lignes || [], renforts: r.soir_renforts || [], presents: r.soir_presents, fait_le: r.soir_fait_le, fait_nom: r.soir_fait_nom, fait_par: r.soir_fait_par, lat: r.soir_lat } : null;
   return r.fait_nom ? { ...r, moment: "matin" } : null; };
-const apMo = mo => mo == "soir" ? "de 17h" : "de 08h";
+const apMo = mo => mo == "soir" ? "de 17h" : "de 08h30";
 const hhmm = () => new Date().toISOString().slice(11, 16);
 /* équipes appelables sur le shift en cours, selon le service et l’équipe du compte */
 /* ASECNA : situation interne unique du matin. Les identités restent dans l'annuaire. */
 const AS_TEAM="ASECNA Nettoyage", AS_MODEL="n_asecna_appel";
-const asPeople=()=>AG.filter(a=>a.equipe===AS_TEAM&&a.site==='asecna'&&!enc(a)).sort((a,b)=>Number(/^chef/i.test(b.fonction||""))-Number(/^chef/i.test(a.fonction||""))||String(a.matricule).localeCompare(String(b.matricule),"fr",{numeric:true}));
-const asCan=()=>APON&&(!MSITE()||MSITE()==="asecna")&&APW.includes(ME.role)&&apVis(AS_TEAM)&&asPeople().length>0;
+const asPeople=()=>(epsIsmail()?asRoster:AG).filter(a=>a.equipe===AS_TEAM&&a.site==='asecna'&&!enc(a)).sort((a,b)=>Number(/^chef/i.test(b.fonction||""))-Number(/^chef/i.test(a.fonction||""))||String(a.matricule).localeCompare(String(b.matricule),"fr",{numeric:true}));
+const asCan=()=>APON&&epsIsmail()&&asPeople().length>0;
+const dayAsVisible=day=>{const wd=new Date(day+"T08:00:00Z").getUTCDay();return wd>=1&&wd<=5};
 const asShift=day=>day===ymd(Date.now())&&eqEtat(AS_TEAM).on;
 const asLabels={p:"Présent",r:"Retard",j:"Abs. justifiée",nj:"Abs. injustifiée",c:"Congé",mp:"Mise à pied",repos:"Repos"};
 const asZone=g=>g.zone||g.service||"";
@@ -6930,7 +7082,7 @@ function apTeams() {
   let L = ["Équipe " + g, ...(wd >= 1 && wd <= 5 ? ["Équipe 4"] : []), "Manutention " + g];
   if (svcRole() == "N") L = L.filter(e => apSv(e) == "N"); if (svcRole() == "M") L = L.filter(e => apSv(e) == "M");
   const mine = AG.find(a => a.matricule == ME.matricule);
-  if (/^chef_/.test(ME.role) && mine && L.includes(mine.equipe)) L = [mine.equipe];
+  if (ME.role==="chef_bagages" && mine && L.includes(mine.equipe)) L = [mine.equipe];
   return L;
 }
 let APP = null, APT = 0;
@@ -6949,12 +7101,12 @@ async function apLoadAB() {
 async function apCard(jf) {
   if (!APON || !APW.includes(ME.role)) return {};
   await apLoad();
-  const s = shiftStart(), T0 = apTeams(), late = Date.now() >= s.getTime() + 75 * 60000, ok = t => `<span class="bd ok">${t}</span>`, ko = t => `<span class="bd bad">${t}</span>`, wt = t => `<span class="bd warn">${t}</span>`;
-  const row = (e, soir) => { const a = apGet(e, soir ? "soir" : "matin"), j = jf ? jf(e, soir) : "", tard = soir ? Date.now() >= s.getTime() + 9.5 * H : late;
-    return `<div style="font-weight:800;${soir ? "padding-left:10px;font-weight:600;color:var(--m)" : ""}">${soir ? "↳ 17h" : E(apLab(e).replace(/^Nettoyage /, "").replace(/^Manutention /, ""))}</div><div>${a ? `<span data-a="apvoir" data-e="${E(e)}"${soir ? ' data-m="soir"' : ""} style="cursor:pointer">${ok("fait " + hm(a.fait_le))}</span>` : `<span data-a="apnew" data-e="${E(e)}"${soir ? ' data-m="soir"' : ""} style="cursor:pointer">${tard ? ko("non fait ›") : wt("à faire ›")}</span>`}</div><div>${j ? ok("faite " + j) : tard ? ko("non reçue") : wt("attendue")}</div>`; };
-  const asBox=asCan()&&asShift(apJour())?asCard(apJour(),apGet(AS_TEAM,"matin",apJour())):"";
+  const s = shiftStart(), T0 = apTeams(), late = Date.now() > s.getTime() + 150 * 60000, ok = t => `<span class="bd ok">${t}</span>`, ko = t => `<span class="bd bad">${t}</span>`, wt = t => `<span class="bd warn">${t}</span>`;
+  const row = (e, soir) => { const a = apGet(e, soir ? "soir" : "matin"), j = jf ? jf(e, soir) : "", tard = soir ? Date.now() > s.getTime() + 9.5 * H : late;
+    return `<div style="font-weight:800;${soir ? "padding-left:10px;font-weight:600;color:var(--m)" : ""}">${soir ? "↳ 17h" : E(apLab(e).replace(/^Nettoyage /, "").replace(/^Manutention /, ""))}</div><div>${soir&&!epsSoir(apJour(),17)&&!a ? wt("À 17h00") : a ? `<span data-a="apvoir" data-e="${E(e)}"${soir ? ' data-m="soir"' : ""} style="cursor:pointer">${ok("fait " + hm(a.fait_le))}</span>` : `<span data-a="apnew" data-e="${E(e)}"${soir ? ' data-m="soir"' : ""} style="cursor:pointer">${tard ? ko("non fait ›") : wt("à faire ›")}</span>`}</div><div>${j ? ok("faite " + j) : tard ? ko("non reçue") : wt("attendue")}</div>`; };
+  const asBox=asCan()&&dayAsVisible(apJour())?asCard(apJour(),apGet(AS_TEAM,"matin",apJour())):"";
   const eqs = new Set(T0), R = APR.map(x => ({ ...x, a: AG.find(g => g.matricule == x.matricule) })).filter(x => x.a && (eqs.has(x.a.equipe) || (!x.retard_a_confirmer && apVis(x.a.equipe))));
-  return { c: `<div class="card"><div class="row"><h2>📋 Appel & situation du staff</h2><span class="m">${dmy(s)} · 08h → 08h</span></div><div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:6px 10px;align-items:center;margin-top:6px;font-size:13px"><div class="m">Équipe</div><div class="m">Appel (appli)</div><div class="m">Situation (Jotform)</div>${T0.map(e => row(e) + (e == "Équipe 4" ? "" : row(e, 1))).join("")}</div><div class="m" style="margin-top:6px">Une situation Jotform faite suffit, mais un appel non fait reste signalé. Touchez un badge pour faire ou voir l’appel.</div></div>${asBox}`, r: "" };
+  return { c: `<div class="card"><div class="row"><h2>📋 Appel & situation du staff</h2><span class="m">${dmy(s)} · 08h → 08h</span></div><div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:6px 10px;align-items:center;margin-top:6px;font-size:13px"><div class="m">Équipe</div><div class="m">Appel (appli)</div><div class="m">Situation (Jotform)</div>${T0.map(e => row(e) + (e == "Équipe 4" || !epsSoir(apJour()) ? "" : row(e, 1))).join("")}</div><div class="m" style="margin-top:6px">Appel du matin · 08h30 – 10h30. Touchez une pastille pour faire ou consulter l’appel.</div></div>${asBox}`, r: "" };
 }
 const telB = a => a && a.tel ? `<a class="btn" href="tel:${E(String(a.tel).replace(/\s/g, ""))}" style="padding:5px 9px" title="Appeler">📞</a><a class="btn" href="https://wa.me/222${dg(a.tel)}" target="_blank" rel="noopener" style="padding:5px 9px;background:#25D366;border-color:#25D366;color:#fff" title="WhatsApp">💬</a>` : '<span class="m">pas de n°</span>';
 const RTI = { present: "Présent — erreur d’appel", retard: "Retard non justifié", absent: "Absence confirmée", justifie: "Retard autorisé (non compté)" }, RTS = { rh: "Information RH", de: "Demande d’explication", av: "Avertissement verbal", autre: "Autre mesure", conv: "Convocation au bureau", sans: "Sans suite" };
@@ -7030,7 +7182,7 @@ const apDE = x => { const a = AG.find(g => g.matricule == x.matricule) || {}, d 
   denewOpen({ m: x.matricule, date: x.jour, objet: (av ? "Avertissement verbal – " : "") + (x.retard_issue == "absent" ? "Absence" : "Retard") + " – Shift du " + d + "/" + x.jour.slice(0, 4),
     faits: `Il a été constaté que, lors du shift du ${d}, ${x.retard_issue == "absent" ? "vous ne vous êtes pas présenté(e) à votre poste" : `vous vous êtes présenté(e) à votre poste en retard${x.retard_heure ? ", à " + String(x.retard_heure).replace(":", "h") : ""}, l’appel de l’équipe ${apLab(a.equipe || "")} ayant eu lieu à 08h00`}.${x.retard_issue == "justifie" ? ` Motif invoqué : ${x.retard_motif || ""} (${x.retard_autorise_par || ""}).` : ""}`,
     done: id => sb.rpc("retard_de_lier", { p_jour: x.jour, p_matricule: x.matricule, p_de: id }).then(() => apLoad()) }); };
-const apVis = e => { if (svcRole() && apSv(e) != svcRole()) return false; const mine = AG.find(a => a.matricule == ME.matricule); return !(/^chef_/.test(ME.role) && mine && mine.equipe != e); };
+const apVis = e => { if(e===AS_TEAM)return asCan(); if (ME.role==="chef_nettoyage"&&/^Équipe [1234]$/.test(e))return true; if (svcRole() && apSv(e) != svcRole()) return false; const mine = AG.find(a => a.matricule == ME.matricule); return !(/^chef_/.test(ME.role) && mine && mine.equipe != e); };
 /* --- fenêtre d’appel --- */
 const apLk = m => (APX.lock || {})[m];
 const apPresencePrevue = (etat, matricule, motif) => ({s:"p",presence_confirmee:motif||etat.lock[matricule]});
@@ -7062,6 +7214,8 @@ function apRenConf() {
 async function apOpen(e, mo) {
   if(e===AS_TEAM)return mo==="soir"?toast("ASECNA · Un seul appel à 08h00"):asOpen(ymd(Date.now()));
   mo = mo == "soir" ? "soir" : "matin";
+  if (!apVis(e)||!apTeams().includes(e))return toast("Équipe hors du shift ou accès indisponible.");
+  if(mo==="soir"&&(!epsSoir(apJour(),17)||e==="Équipe 4"))return toast("L’appel du soir ouvre à 17h00 pour la garde.");
   if (!APW.includes(ME.role)) return toast("Réservé aux chefs d’équipe, superviseurs et responsables");
   await apLoad(1);
   const jour=apJour(), old = apGet(e, mo), base = old || (mo == "soir" ? apGet(e, "matin") : null);
@@ -7142,7 +7296,7 @@ async function apSave() {
   b.textContent = "Enregistrement…";
   const { error } = await sb.rpc(APX.mo == "soir" ? "appel_soir_enregistrer" : "appel_enregistrer", { p_jour: appel.jour, p_equipe: e, p_lignes: lignes, p_renforts: APX.ren, p_lat: pos ? pos.latitude : null, p_lon: pos ? pos.longitude : null, p_prec: pos ? pos.accuracy : null, p_sup: sup, p_chefs: chefs });
   if (error) { b.disabled = false; b.textContent = "Valider l’appel"; return toast("Refusé : " + error.message); }
-  await apLoad(); toast("Appel " + apMo(APX.mo) + " enregistré"); apVoir(e, APX.mo); draw(2);
+  await apLoad(1); toast("Appel " + apMo(APX.mo) + " enregistré"); apVoir(e, APX.mo); draw(2);
 }
 /* --- lien Jotform prérempli (même information que l’appel) --- */
 function apURL(a) {
@@ -7327,7 +7481,7 @@ ${NT.length ? `<div style="margin-top:8px;display:grid;gap:4px">${NT.map(t => `<
 const apTache = t => { if (!APON || !APW.includes(ME.role) || !/appel/i.test(t.modele || "") || t.statut == "annule") return "";
   const m = String(t.cible || "").match(/(Nettoyage|Manutention)\s*[NM]?\s*(\d)/i); if (!m) return ""; const e = (/^Manut/i.test(m[1]) ? "Manutention " : "Équipe ") + m[2];
   const a = apGet(e, "matin", t.jour);
-  if (t.jour != apJour()) return `<div class="m" style="margin-top:6px">📋 L’appel de ${apLab(e)} s’ouvre pendant le shift du ${dmy(t.jour + "T08:00:00Z")} (à partir de 08h00).</div>`;
+  if (t.jour != apJour()) return `<div class="m" style="margin-top:6px">📋 L’appel de ${apLab(e)} s’ouvre pendant le shift du ${dmy(t.jour + "T08:00:00Z")} (à partir de 08h30).</div>`;
   return `<div style="margin-top:6px">${a ? `<div class="card" style="padding:10px;margin-bottom:6px"><div class="row"><b>Après l’appel</b><span class="bd ok">Fait ${hm(a.fait_le)}</span></div><div class="m">Appel ${apLab(e)} : ${a.presents}/${a.effectif} présents${(a.renforts || []).length ? " · +" + a.renforts.length + " renfort(s)" : ""} · fait par ${E(a.fait_nom || "")}${a.lat != null ? " · 📍 position relevée" : ""}</div></div>` : ""}${a ? `<button type="button" class="btn" data-a="apvoir" data-e="${E(e)}">📋 Voir l’appel de ${apLab(e)} (${a.presents}/${a.effectif})</button> ` : ""}<button type="button" class="btn p" data-a="apnew" data-e="${E(e)}">📋 ${a ? "Modifier" : "Faire"} l’appel de ${apLab(e)}</button><div class="m">${t.statut == "fait" ? "Tâche close." : "À la validation de l’appel, la tâche passe automatiquement à « Fait », même en retard."}</div></div>`; };
 Object.assign(ACT, {
   paiem(b) { PAIE = { a: +b.dataset.a2, m: +b.dataset.m }; CPY = false; draw(); },
@@ -7867,6 +8021,10 @@ function n4Choices(task,ag,actuel){
    add("Collecte et voirie",list(n4,4));
    add("Autres postes de Nettoyage 4",n4.filter(a=>n4Section(a)!==4));
    add("Équipe de garde · N"+active,ag.filter(a=>a.equipe==="Équipe "+active&&a.actif!==false&&!enc(a)));
+ }else if(task.modele!=="n_pavillon"){
+   add("Nettoyage 4",n4);
+   const cible=tEq(task)||task.assigne_equipe||"Équipe "+garde(new Date((task.jour||apJour())+"T08:00:00Z"));
+   add(equipeNomLong(cible),ag.filter(a=>a.equipe===cible&&a.actif!==false&&!enc(a)));
  }else{
    add("Nettoyage 4",[-1,0,1,2,3,4,5,6,7].flatMap(k=>list(n4,k)));
    add("Terminal",term.sort((a,b)=>Number(b.equipe.endsWith(active))-Number(a.equipe.endsWith(active))||a.equipe.localeCompare(b.equipe)||String(a.matricule).localeCompare(String(b.matricule))));
@@ -7886,7 +8044,7 @@ function n4Mobiliser(t,id,absent){
  let tab=0, filter=0, term=[], saving=false;
  mdOpen(`<div id="nm4">
  <div class="row"><h2>Agents mobilisés</h2><button type="button" class="btn" id="no">← Retour</button></div>
- <div class="m">${E(t.titre||"")} · ${pav?"Nettoyage 4 et agents du terminal":"Collecte, voirie et renforts"}</div>
+ <div class="m">${E(t.titre||"")} · ${pav?"Nettoyage 4 et agents du terminal":t.modele==="n_collecte"?"Collecte, voirie et renforts":"Nettoyage 4 et équipe de garde"}</div>
  <div class="n4tabs" id="n4groups"></div><div class="n4tabs" id="n4filters"></div>
  <input type="search" id="n4search" aria-label="Rechercher un agent" placeholder="Nom, matricule ou poste">
  <div class="row"><small id="n4total"></small><button type="button" id="mbAll"></button></div>
