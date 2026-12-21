@@ -222,6 +222,52 @@ V.vols = async () => {`);
        "  if (!ok.includes(NAV)) NAV = ok[0];\n  volSuiviVue();\n  if (!m && SXA");
   edit("white-space:nowrap\">Trier par <select data-vtri=\"${w}\" style=\"width:auto;",
        "white-space:nowrap;max-width:100%\">Trier par <select data-vtri=\"${w}\" style=\"width:auto;min-width:0;");
+  // v271 — PSM par mouvement et détail des chevauchements à la demande.
+  html=html.replace('</head>', '<style>\n'+fs.readFileSync(path.join(patch,'psm-vols.css'),'utf8')+'\n</style></head>');
+  edit('const volMessageAttendu = ',fs.readFileSync(path.join(patch,'psm-vols.js'),'utf8')+'\nconst volMessageAttendu = ');
+  edit("{ data: ov }] = await Promise.all([",
+       "{ data: ov,error: ovErreur }] = await Promise.all([");
+  between('    + vregBtn() + `<div class="card sc"><h2>Chevauchements détectés</h2>', '<div class="card sc"><div class="row" style="flex-wrap:wrap;gap:8px"><h2>Programme (', '    + vregBtn() + boutonChevauchements(ov,ovErreur,L,RW.map(w=>w.r.map(v=>v.id))) + `\n');
+  edit("  msgadd(b) { const vid = b?.dataset?.i; ask(",
+       "  ovDetails() { detailsChevauchements(); },\n  pmEdit(b) { return pmOuvrir(b.dataset.i,b.dataset.msg); },\n  msgadd(b) { return pmChoisir(b?.dataset?.i); },\n  msgColler(b) { const vid=b?.dataset?.i; ask(");
+  edit("  async msgman(b) { const vid = b.dataset.i, k = b.dataset.k || \"PSM\",",
+       "  msgman(b) { return (b.dataset.k||\"PSM\")===\"PSM\"?pmOuvrir(b.dataset.i):ACT.msgTexte(b); },\n  async msgTexte(b) { const vid = b.dataset.i, k = b.dataset.k || \"PSM\",");
+  edit("    const [{data:M0},{data:ALC}]=await Promise.all([messages.or(filtre),allocation.or(filtre)]);",
+       "    const [{data:M0,error:msgErreur},{data:ALC}]=await Promise.all([messages.or(filtre),allocation.or(filtre)]);\n    if(msgErreur)return toast(\"Lecture des messages impossible. Réessayez.\");");
+  edit("    window.MCB=blocs;",
+       "    window.MCB=blocs;\n    if(g===\"PSM\" && blocs.some(x=>x.L.some(pmEditable)||!x.L.length) && !blocs.some(x=>vCargo(x.v)))return pmPanneau(blocs,M0,b.dataset);");
+  edit("  if (k !== \"PSM\") return ldmTexte(k,v,L,allocation);",
+       "  if (k !== \"PSM\") return ldmTexte(k,v,L,allocation);\n  if(L.length===1 && pmChiffres(L[0]))return pmTexte(v,L[0],allocation);");
+  edit("  if (m.type == \"PSM\") { const ss =",
+       "  if (m.type == \"PSM\" && pmChiffres(m)) return pmResume(pmLire(m));\n  if (m.type == \"PSM\") { const ss =");
+  edit("➕ Ajouter le ${k} (texte ou photo)",
+       "➕ Ajouter le ${k}${k===\"PSM\"?\"\":\" (texte ou photo)\"}");
+  edit("data-a=\"msgadd\" data-i=\"${v.id}\">+ Ajouter un message (coller)",
+       "data-a=\"msgColler\" data-i=\"${v.id}\">+ Ajouter un message (coller)");
+  edit("'+g+(aucun?\" ∅\":\"\")+'</span>';",
+       "'+g+(aucun?\" ∅\":g===\"PSM\"&&ml.some(list=>list.some(pmChiffres))?\" ✎\":\"\")+'</span>';");
+  edit("${k == \"PSM\" ? (PSMC[v.id]",
+       "${k === \"PSM\" && L.length===1 && pmChiffres(L[0]) ? pmPartager(v,L[0],AL0) : k == \"PSM\" ? (PSMC[v.id]");
+  edit("Aucun ${k} pour ce vol</button></div>` : \"\"}</div>`; }).join(\"\")}",
+       "Aucun ${k} pour ce vol</button></div>` : \"\"}${k===\"PSM\"?pmActionsFiche(v,ML.filter(m=>m.type===\"PSM\"&&(!m.parse?.aucun||!L.length)),AL0):\"\"}</div>`; }).join(\"\")}");
+  edit("const psm = x => { if (!x) return null; const L = (M || []).filter(m => m.vol_id == x.id); if (!L.length) return null; const pax = [];",
+       "const psm = x => { if (!x) return null; const L = (M || []).filter(m => m.vol_id == x.id); if (!L.length) return null;\n    const manuel=L.find(pmChiffres);\n    if(manuel){const c=pmLire(manuel);return {recu:manuel.recu_le,pax:[],manuel:{R:c.WCHR,S:c.WCHS,C:c.WCHC,T:pmTotal(c)}}}\n    const pax = [];");
+  edit("return { dc: p ? dc : null, re };",
+       "return { dc: p?.manuel || (p ? dc : null), re };");
+  edit("wchPs(c.sens) ? !!c.hors : c.source == \"carte\"",
+       "wchPs(c.sens) && !wchPs(c.sens).manuel ? !!c.hors : c.source == \"carte\"");
+  edit("hors: !!wchPs(s) && !p, photo:",
+       "hors: !!wchPs(s) && !wchPs(s).manuel && !p, photo:");
+  edit("c.hors = !!wchPs(c.sens) && !p;",
+       "c.hors = !!wchPs(c.sens) && !wchPs(c.sens).manuel && !p;");
+  edit("wchPs(s) ? \"PSM ✓\" : \"sans PSM\"",
+       "wchPs(s)?.manuel ? \"PSM non nominatif\" : wchPs(s) ? \"PSM ✓\" : \"sans PSM\"");
+  edit("${P ? `<div class=\"card\" style=\"margin:0\"><b>Passager du PSM sans carte</b>",
+       "${P?.manuel ? '<div class=\"m\">PSM manuel · Effectifs déclarés sans liste nominative.</div>' : P ? `<div class=\"card\" style=\"margin:0\"><b>Passager du PSM sans carte</b>");
+  edit(".eq(\"type\", k).eq(\"source\", \"manuel\").eq(\"par\", ME.nom).order(\"cree_le\", { ascending: false }).limit(1)",
+       ".eq(\"type\", k).eq(\"source\", \"manuel\").eq(\"par\", ME.nom).eq(\"recu_le\",rc).is(\"parse->>saisie_wch\",null).order(\"cree_le\", { ascending: false }).limit(1)");
+  edit(".select(\"id,type,vol_id,numero,jour,recu_le,parse,source,part\").gte(\"recu_le\", new Date(d.getTime() - 36 * H).toISOString()).lt(\"recu_le\", new Date(f.getTime() + 60 * H).toISOString())",
+       ".select(\"id,type,vol_id,numero,jour,recu_le,parse,source,part\").or(\"and(recu_le.gte.\"+new Date(d.getTime()-36*H).toISOString()+\",recu_le.lt.\"+new Date(f.getTime()+60*H).toISOString()+\")\"+(L.length?\",vol_id.in.(\"+L.map(v=>v.id).join(\",\")+\")\":\"\"))");
   return html;
 }
 html=horairesVols(html);
@@ -254,12 +300,12 @@ const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).s
 const code=scripts[0];if(!code||code.length<1000000)throw Error('Main app script not found');
 const pieces=safeCuts(code);if(pieces.some(x=>x.length>900000))throw Error('Oversized script chunk');
 pieces.forEach((x,i)=>{new Function(x);fs.writeFileSync(path.join(out,`eps-app-v266-${i+1}.js`),x)});
-const tags=pieces.map((_,i)=>`<script src="/eps-app-v266-${i+1}.js?v=270"></script>`).join('\n');
+const tags=pieces.map((_,i)=>`<script src="/eps-app-v266-${i+1}.js?v=271"></script>`).join('\n');
 html=subst(html,'<script>'+code+'</script>',tags,'script links');
 fs.writeFileSync(path.join(out,'index.html'),html);
 const vol=path.join(out,'vols.html');if(fs.existsSync(vol)){let s=brand(fs.readFileSync(vol,'utf8'));fs.writeFileSync(vol,s)}
 const manifest=path.join(out,'manifest.webmanifest');if(fs.existsSync(manifest))fs.writeFileSync(manifest,brand(fs.readFileSync(manifest,'utf8')));
-const sw=path.join(out,'sw.js');if(fs.existsSync(sw)){let s=brand(fs.readFileSync(sw,'utf8'));s=s.replace('const C=\"eps-ops-v266-vols-actualisation\";','const C=\"eps-ops-v270-heures-reelles\";').replace('/\\.(png|webmanifest)$/','/\\.(png|webmanifest|js)$/').replace('showNotification(d.titre||"EPS OPERTAIONS",{body:d.corps||""','showNotification(String(d.titre||"EPS OPERTAIONS").replace(/\\bEPS OPS\\b/gi,"EPS OPERTAIONS"),{body:String(d.corps||"").replace(/\\bEPS OPS\\b/gi,"EPS OPERTAIONS")');fs.writeFileSync(sw,s)}
+const sw=path.join(out,'sw.js');if(fs.existsSync(sw)){let s=brand(fs.readFileSync(sw,'utf8'));s=s.replace('const C=\"eps-ops-v266-vols-actualisation\";','const C=\"eps-ops-v271-psm-vols\";').replace('/\\.(png|webmanifest)$/','/\\.(png|webmanifest|js)$/').replace('showNotification(d.titre||"EPS OPERTAIONS",{body:d.corps||""','showNotification(String(d.titre||"EPS OPERTAIONS").replace(/\\bEPS OPS\\b/gi,"EPS OPERTAIONS"),{body:String(d.corps||"").replace(/\\bEPS OPS\\b/gi,"EPS OPERTAIONS")');fs.writeFileSync(sw,s)}
 function brandWebFiles(dir){for(const name of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,name.name);if(name.isDirectory()){brandWebFiles(p);continue}if(!/\.(html|js|webmanifest)$/i.test(p))continue;const raw=fs.readFileSync(p);if(raw.includes(0))continue;const text=raw.toString('utf8');if(Buffer.from(text,'utf8').equals(raw)){const next=brand(text);if(next!==text)fs.writeFileSync(p,next)}}}
 brandWebFiles(out);
 const ase=path.join(out,'asecna.html');if(fs.existsSync(ase)){let s=brand(fs.readFileSync(ase,'utf8'));s=s.replace('Ce lien fonctionne une seule fois et autorise cet appareil pour 30 jours.','Ce lien à usage unique expire après 24 h. Une fois activé, cet appareil reste autorisé sans limite de durée jusqu’à révocation.');const i=s.indexOf('<script>'),j=s.indexOf('</script>',i),script=s.slice(i+8,j);s=s.replace(/sha256-[^']+/,'sha256-'+crypto.createHash('sha256').update(script).digest('base64'));fs.writeFileSync(ase,s)}
