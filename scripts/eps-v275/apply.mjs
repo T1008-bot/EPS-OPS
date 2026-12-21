@@ -38,6 +38,9 @@ export function apply275(html){
     const source=html.slice(i,j);
     change(source,action(source));
   }
+  // RH — consulter une archive ne doit jamais la traiter comme une recrue.
+  section('async function exEmployes()', 'async function infComp(m)', () => read('anciens.js')+'\n');
+  html=html.replace('</head>',()=>'<style>\n'+read('anciens.css')+'\n</style></head>');
   before('async function denewOpen(pre)',read('saisie.js')+'\n');
   section('  mdOpen(`<div class="row"><h2>Nouvelle demande d’explication','  const cl = () => $("#md").classList.remove("on"); $("#no").onclick = cl; $("#no2").onclick = cl;',s=>{
     function part(a,b){
