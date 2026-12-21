@@ -1,0 +1,19 @@
+.sm272card{display:grid;gap:9px}.sm272card .btn{justify-self:start;min-height:42px}
+#sm272{margin:auto;padding:20px;border:1px solid var(--b);border-radius:20px;box-sizing:border-box;width:min(440px,calc(100vw - 22px));max-width:none;max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain;background:var(--s);color:var(--t);font:14px/1.4 system-ui,-apple-system,sans-serif;box-shadow:0 18px 90px #0f244644}
+#sm272::backdrop{background:#0f224a66;backdrop-filter:blur(2px)}
+#sm272 h2,#sm272 h3{font-size:19px;margin:0;font-weight:800;letter-spacing:-.35px}#sm272 h3{font-size:16px}
+#sm272 .smhead,#sm272 .smline,#sm272 .smtabs{display:flex;align-items:center;gap:8px;justify-content:space-between}
+#sm272 .smtabs{margin:16px 0 9px}#sm272 .smtabs .btn{flex:1;min-height:42px;font-size:13px;white-space:normal;padding:8px}
+#sm272 .smline{border-top:1px solid var(--b);padding:10px 0;color:var(--m);font-size:13px}
+#sm272 .smline b{color:var(--t);text-align:right;font-weight:700}
+#sm272 .smfirst{border:0;color:var(--t);padding-bottom:14px}
+#sm272 .m{font-size:12.5px;margin:3px 0;line-height:1.45;overflow-wrap:anywhere}
+#sm272 .smview .btn{width:100%;font-weight:700;font-size:14px;min-height:44px;margin-top:10px;white-space:normal}
+#sm272 .btn:disabled{opacity:.65;cursor:wait}#sm272 input{font-size:16px;min-height:46px;box-sizing:border-box;margin-bottom:3px}
+#sm272 label{font-weight:700;display:block;margin:15px 0 6px}
+#sm272 .smnote,#sm272 .smgmail,#sm272 .smevent{background:var(--pl);color:var(--t);padding:11px 12px;border-radius:11px;margin-top:10px;font-size:13px;line-height:1.5}
+#sm272 .smnote.warn{color:#803a0f;background:#fff1da}#sm272 .smnote.good{color:#16623e;background:#e4f7ed}
+#sm272 .smgmail{border:1px solid var(--b);background:var(--s);margin-top:15px}
+#sm272 .smevent .smline{padding:5px 0}#sm272 .smevent .smline:first-child{border:0}#sm272 .smdanger{color:var(--red)}
+#sm272 [hidden]{display:none!important}
+@media(max-width:380px){#sm272{padding:14px}#sm272 .smtabs .btn{padding:6px 3px;font-size:12px}#sm272 .smline{font-size:12px}}
