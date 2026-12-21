@@ -302,16 +302,18 @@ html=subst(html,'</head>','<style>\n'+smFile('profile.css')+'\n</style></head>',
 html=subst(html,'async function relaisCarte() {',smFile('profile.js')+'\nasync function relaisCarte() {','relais direct');
 html=subst(html,'+ (await relaisCarte().catch(() => ""))','+ sm272Card() + (await relaisCarte().catch(() => ""))','profil SM');
 html=subst(html,'PSM / LDM : dernier e-mail reçu','Messages de vol (tous relais) · dernier e-mail reçu','état relais');
+import {apply275} from '../eps-v275/apply.mjs';
+html=apply275(html);
 const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).sort((a,b)=>b.length-a.length);
 const code=scripts[0];if(!code||code.length<1000000)throw Error('Main app script not found');
 const pieces=safeCuts(code);if(pieces.some(x=>x.length>900000))throw Error('Oversized script chunk');
 pieces.forEach((x,i)=>{new Function(x);fs.writeFileSync(path.join(out,`eps-app-v266-${i+1}.js`),x)});
-const tags=pieces.map((_,i)=>`<script src="/eps-app-v266-${i+1}.js?v=272"></script>`).join('\n');
+const tags=pieces.map((_,i)=>`<script src="/eps-app-v266-${i+1}.js?v=275"></script>`).join('\n');
 html=subst(html,'<script>'+code+'</script>',tags,'script links');
 fs.writeFileSync(path.join(out,'index.html'),html);
 const vol=path.join(out,'vols.html');if(fs.existsSync(vol)){let s=brand(fs.readFileSync(vol,'utf8'));fs.writeFileSync(vol,s)}
 const manifest=path.join(out,'manifest.webmanifest');if(fs.existsSync(manifest))fs.writeFileSync(manifest,brand(fs.readFileSync(manifest,'utf8')));
-const sw=path.join(out,'sw.js');if(fs.existsSync(sw)){let s=brand(fs.readFileSync(sw,'utf8'));s=s.replace('const C=\"eps-ops-v266-vols-actualisation\";','const C=\"eps-ops-v272-sm-bagages\";').replace('/\\.(png|webmanifest)$/','/\\.(png|webmanifest|js)$/').replace('showNotification(d.titre||"EPS OPERTAIONS",{body:d.corps||""','showNotification(String(d.titre||"EPS OPERTAIONS").replace(/\\bEPS OPS\\b/gi,"EPS OPERTAIONS"),{body:String(d.corps||"").replace(/\\bEPS OPS\\b/gi,"EPS OPERTAIONS")');fs.writeFileSync(sw,s)}
+const sw=path.join(out,'sw.js');if(fs.existsSync(sw)){let s=brand(fs.readFileSync(sw,'utf8'));s=s.replace(/const C="eps-ops-v(?:266-vols-actualisation|273-rotation-af)";/,'const C=\"eps-ops-v275-saisie\";').replace('/\\.(png|webmanifest)$/','/\\.(png|webmanifest|js)$/').replace('showNotification(d.titre||"EPS OPERTAIONS",{body:d.corps||""','showNotification(String(d.titre||"EPS OPERTAIONS").replace(/\\bEPS OPS\\b/gi,"EPS OPERTAIONS"),{body:String(d.corps||"").replace(/\\bEPS OPS\\b/gi,"EPS OPERTAIONS")');fs.writeFileSync(sw,s)}
 function brandWebFiles(dir){for(const name of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,name.name);if(name.isDirectory()){brandWebFiles(p);continue}if(!/\.(html|js|webmanifest)$/i.test(p))continue;const raw=fs.readFileSync(p);if(raw.includes(0))continue;const text=raw.toString('utf8');if(Buffer.from(text,'utf8').equals(raw)){const next=brand(text);if(next!==text)fs.writeFileSync(p,next)}}}
 brandWebFiles(out);
 const ase=path.join(out,'asecna.html');if(fs.existsSync(ase)){let s=brand(fs.readFileSync(ase,'utf8'));s=s.replace('Ce lien fonctionne une seule fois et autorise cet appareil pour 30 jours.','Ce lien à usage unique expire après 24 h. Une fois activé, cet appareil reste autorisé sans limite de durée jusqu’à révocation.');const i=s.indexOf('<script>'),j=s.indexOf('</script>',i),script=s.slice(i+8,j);s=s.replace(/sha256-[^']+/,'sha256-'+crypto.createHash('sha256').update(script).digest('base64'));fs.writeFileSync(ase,s)}

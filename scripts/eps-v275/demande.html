@@ -1,0 +1,35 @@
+<div class="s275">
+<div class="s275head"><h2>Demande d’explication</h2><button type="button" class="btn" id="no" aria-label="Fermer">✕</button></div>
+<div id="deInput275" class="step275">
+<div class="stepNo">1 / 2 · Saisie</div>
+<!--agent-->
+<label>Motif<select id="deKind275"><option value="absence">Absence non justifiée</option><option value="retard">Retard</option><option value="mix">Absences et retards</option><option value="consigne">Consigne non suivie</option><option value="autre">Autre motif</option></select></label>
+<div id="deShifts275">
+<div id="deRows275"></div>
+<button type="button" class="btn" id="dePlus275">＋ Ajouter une date</button>
+<div class="m">Utilisez la date de début du shift. Pour un retard, indiquez l’heure réelle d’arrivée.</div>
+</div>
+<div id="deOther275" hidden>
+<label>Date des faits<input id="dedf" type="date" value="${today()}" max="${today()}"></label>
+<label for="defx">Faits constatés</label><textarea id="defx" rows="4" placeholder="Décrivez les faits ou utilisez la dictée."></textarea>
+<button type="button" class="btn" id="deia">Aide à la rédaction</button><span class="m" id="deias" role="status"></span>
+</div>
+<!--remise-->
+<details id="dePost275"><summary>Poste et civilité</summary>
+<label>Civilité<select id="decv"><option value="">Choisir…</option><option>M.</option><option>Mme</option></select></label>
+<!--poste-->
+</details>
+${tstCase("detst")}
+<div class="actions275"><button type="button" class="btn" id="no2">Annuler</button><button type="button" class="btn p" id="deNext275">Relire la demande</button></div>
+</div>
+<div id="deReview275" class="step275" hidden>
+<div class="stepNo">2 / 2 · Avant signature</div>
+<div id="deSummary275" class="summary275"></div>
+<div id="deWarn275" role="status" class="note274 ambre" hidden></div>
+<label>Objet<textarea data-novx="1" id="deob" rows="2"></textarea></label>
+<div><b id="deSalute275"></b><textarea aria-label="Faits à vérifier" data-novx="1" id="defa" rows="8"></textarea></div>
+<!--clauses-->
+<div class="m">Vérifiez les dates et les faits avant d’apposer votre signature enregistrée.</div>
+<div class="actions275"><button type="button" class="btn" id="deBack275">Retour</button><button type="button" class="btn p" id="deok">Établir la demande</button></div>
+</div>
+</div>
