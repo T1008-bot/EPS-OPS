@@ -50,7 +50,7 @@ document.addEventListener("change",e=>{
     const num = v?.numero || t.fiche?.numero || (kind==="psm" ? id : "");
     const r = kind==="cargo" ? RP[id+"|cargo"] : null;
     const done = t.statut==="fait" || !!r;
-    addFlight({key:t.modele, t, v, num, title:t.titre, due, open, sv:tSv(t),
+    addFlight({key:t.modele, t, v, num, title:kind==="vm_fo"?"Rapport de vol · Interne":t.titre, due, open, sv:tSv(t),
       done, when:received(r)||completed(t), busy:t.statut==="en_cours", action:"epOpen", id:t.id, pdf:r?.pdf_url});
   }
   for (const v of VL) {
@@ -75,7 +75,7 @@ document.addEventListener("change",e=>{
       const done=cab?internal && valid:valid;
       if(category==="wheelchairs" && !valid && !(PMRV[id]?.n>0))return;
       addFlight({key:kind+":"+id,v,id,num,title,sv,open:opened,due:t?.echeance?Date.parse(t.echeance):ref+offset*60000,
-        action:cab&&!internal&&!CAB.writable()?"volfiche":action,done,busy:!done&&(!!c||valid),
+        action:cab&&!internal&&!CAB.writable()?"volfiche":done&&!cab?"volfiche":action,done,busy:!done&&(!!c||valid),
         when:received(r)||(valid?completed(t):null)||c?.valide_le,pdf:r?.pdf_url,
         note:cab?"Interne "+(internal?"fait":c?"en brouillon":"à faire")+" · JotForm "+(valid?"reçu":"en attente"):""});
     };
@@ -135,9 +135,9 @@ document.addEventListener("change",e=>{
   .ftNum,.ftEnd{font-size:13px;color:var(--m)}.ftNum b{color:var(--p);font-size:14px}
   .ftTitle{display:block;width:100%;padding:5px 0;background:transparent;border:0;min-height:34px;font-size:16px;text-align:left;overflow-wrap:anywhere;white-space:pre-line}
   .ftEnd{justify-content:space-between;flex-wrap:wrap;margin-top:6px}.ftEnd .bd{margin-top:4px}.ftDue{color:#b21f36}
-  .ftEnd>.btn{min-height:39px;padding:8px 12px;font-size:14px}.ftPanel .tkr{padding:14px 0}.ftPanel .tkr:last-child{padding-bottom:0}
+  .ftEnd>.btn{margin-right:20px;min-height:39px;padding:8px 12px;font-size:14px}.ftPanel .tkr{padding:14px 0}.ftPanel .tkr:last-child{padding-bottom:0}
   @media(max-width:390px){.ftSwitch button span{display:none}.ftSwitch button{gap:4px}.ftPanel.card{padding:11px}}
-  @media(max-width:340px){.ftSwitch button{font-size:11.5px}.ftFilters button{font-size:11px}}
+  @media(max-width:340px){.ftEnd>.btn{padding:8px}.ftSwitch button{font-size:11.5px}.ftFilters button{font-size:11px}}
   </style>`;
   const groups=(n,f)=>[["a_faire","À faire · "+n],["fait","Déjà fait · "+f],["","Toutes"]].map(([v,label])=>
     `<button type="button" data-a="tfl" data-v="${v}" aria-pressed="${TFL===v}">${label}</button>`).join("");
