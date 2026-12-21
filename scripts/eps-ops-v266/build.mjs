@@ -101,6 +101,130 @@ function flightBoard(source) {
   return source;
 }
 html=flightBoard(html);
+// v270 — Statut et horaire du programme partagent le même relevé, par mouvement.
+function horairesVols(html) {
+  function edit(from,to) {
+    const i=html.indexOf(from);
+    if (i<0 || i!==html.lastIndexOf(from)) throw Error('Repère horaire absent ou ambigu '+from.slice(0,60));
+    html=html.slice(0,i)+to+html.slice(i+from.length);
+  }
+  function between(from,until,value) {
+    const i=html.indexOf(from), j=html.indexOf(until,i+from.length);
+    if (i<0 || j<0 || j-i>4000 || i!==html.lastIndexOf(from)) throw Error('Section de vol invalide '+from);
+    html=html.slice(0,i)+value+html.slice(j);
+  }
+  between("const volSt = (v, a, ms) =>", "const SJS = ", `// Ne jamais transformer un horaire théorique, un PSM ou une perte de signal en heure réelle.
+function volMesure(v) {
+  const perte = v.source !== "fr24" && v.sens === "A" && v.phase === "atterri" &&
+    v.verif_le && Date.parse(v.heure_reelle) === Date.parse(v.verif_le);
+  return !perte && volHeureConnue(v.heure_reelle) ? v.heure_reelle : null;
+}
+// Les allocations ont une date de service et des heures HH:mm, y compris après minuit.
+function volInstant(valeur, reference) {
+  const h = volHeureConnue(valeur);
+  if (!h) return NaN;
+  if (String(valeur).includes("T")) return Date.parse(valeur);
+  if (!Number.isFinite(reference)) return NaN;
+  const t = Date.parse(ymd(reference)+"T"+h+":00Z");
+  return t + Math.round((reference-t)/86400000)*86400000;
+}
+// Le 4e champ remplace l'horaire principal uniquement si le mouvement est terminé ou à confirmer.
+const volSt = (v, a) => {
+  const A = v.sens === "A", code = A ? "ATA" : "ATD";
+  if (v.statut === "annule" || /CANC/i.test(a?.statut || "")) return ["Annulé", "bad", 0];
+  const base = Date.parse(v.heure_prevue);
+  const prevu = volInstant(a?.heure_prevue,base);
+  const sd = Number.isFinite(prevu) ? prevu : base;
+  const reel = volMesure(v) || a?.heure_reelle, heure = volHeureConnue(reel);
+  if (heure) {
+    const df = (volInstant(reel,sd) - sd) / 60000;
+    const ecart = df < -15 ? " · en avance" : df > 15 ? " · en retard" : "";
+    return [(A ? "Atterri " : "Parti ")+heure+ecart, "ok", 5, code+" "+heure];
+  }
+  const eta = volHeureConnue(v.heure_estimee) ? v.heure_estimee : a?.heure_estimee;
+  if (A && v.phase === "live") return ["Live"+(volHeureConnue(eta) ? " · ETA "+volHeureConnue(eta) : ""), "live", 4];
+  const nw = Date.now(), estimation = volInstant(eta,sd);
+  const attendu = Number.isFinite(estimation) ? estimation : sd;
+  if (v.phase === (A ? "atterri" : "parti") || v.statut === "realise" || nw-attendu > 20*60000)
+    return [code+" à confirmer", "warn", 1, code+" —"];
+  const dur = DUR[v.provenance_destination || ""];
+  if ((A && dur && nw > sd-dur*60000+15*60000) || estimation-sd > 15*60000) return ["En retard", "warn", 1];
+  return ["Prévu", "info", 2];
+};
+`);
+  between("const mchips = (v, ms, v2) =>", "const MGRP =", `const volMessageAttendu = (v,g) => g !== "PSM" || !vCargo(v);
+const mchips = (v,ms,v2) => {
+  if (svcRole() === "N") return nChips(v,v2);
+  const legs = v2 ? [v,v2] : [v];
+  return MGRP.map(([g,ks]) => {
+    const refs = legs.filter(x => volMessageAttendu(x,g));
+    if (!refs.length) return "";
+    const ml = refs.map(x => msgOf(x,ms,legs).filter(y => ks.includes(y.type)));
+    const etats = refs.map((x,n) => ml[n].length ? "ok" : mdue(x) ? "bad" : "info");
+    const s = etats.includes("bad") ? "bad" : etats.includes("ok") ? "ok" : "info";
+    const aucun = ml.every(m => m.length && m.every(y => y.parse?.aucun));
+    const ids = 'data-i="'+E(refs[0].id)+'"'+(refs[1] ? ' data-j="'+E(refs[1].id)+'"' : "");
+    const title = {bad:"Non reçu",ok:"Reçu",info:"Pas encore attendu"}[s];
+    return '<span class="bd '+s+' chp" data-a="msgchip" data-g="'+g+'" '+ids+' style="cursor:pointer;'+(s==="info"?"opacity:.55":"")+'" title="'+title+'">'+g+(aucun?" ∅":"")+'</span>';
+  }).filter(Boolean).join(" ");
+};
+`);
+  edit("MGRP.filter(([g, ks]) => !L.some(x => ks.includes(x.type)))",
+       "MGRP.filter(([g, ks]) => volMessageAttendu(v,g) && !L.some(x => ks.includes(x.type)))");
+  edit("Messages du vol (PSM · LDM · CPM)</b>${MT.map(k =>",
+       "Messages du vol (${vCargo(v) ? \"LDM · CPM\" : \"PSM · LDM · CPM\"})</b>${MT.filter(k => volMessageAttendu(v,k)).map(k =>");
+  edit("const t = v => new Date(v.heure_estimee || v.heure_reelle || v.heure_prevue);",
+       "const t = v => new Date(volMesure(v) || v.heure_estimee || v.heure_prevue);");
+  between("  const alo = v => (ALC || []).find", "  const num = n => +", `  const alo = v => volAllocation(v,ALC||[]);
+`);
+  edit("const stv = v => volSt(v, alo(v), MS);",
+       "const stv = v => volSt(v, alo(v));");
+  edit("const tm = v => { const h=volHoraireTexte(v,volAllocation(v,ALC||[]));",
+       "const tm = v => { const h=st[v === a ? 0 : 1][3] || volHoraireTexte(v,alo(v));");
+  edit("« Heure dépassée » = l’heure prévue d’arrivée ou de départ est passée sans confirmation (la recherche Flightradar24 continue)",
+       "<b>ATA / ATD</b> = heures réelles d’arrivée et de départ. « À confirmer » indique que l’heure réelle manque");
+  edit("touchez PSM / LDM / CPM pour ouvrir la fiche du vol.",
+       "touchez PSM / LDM / CPM pour ouvrir la fiche du vol. Seuls LDM et CPM sont attendus sur les vols cargo.");
+  edit("SV = volSt(v, AL0, ML), ETA",
+       "SV = volSt(v, AL0), ETA");
+  between("\${dmy(v.heure_prevue)}\${ETA ? ` · <b>", " <span class=\"bd \${SV[1]}\">", `\${dmy(volMesure(v)||v.heure_prevue)}\${SV[3] ? " · <b>"+E(SV[3])+"</b>" : (ETA ? " · <b>"+(A?"ETA ":"ETD ")+E(ETA)+"</b>" : "")+(SCH ? " · <b>"+(A?"STA ":"STD ")+E(SCH)+"</b>" : "")}`);
+  edit("${v.heure_reelle ? \" à \" + hh(v.heure_reelle) : \"\"} — ${v.phase ? \"d’après Flightradar24 ou saisie superviseur\" : \"d’après l’allocation\"}",
+       " à ${volHeureConnue(volMesure(v)||AL0?.heure_reelle)} — ${volMesure(v) ? \"d’après Flightradar24 ou saisie superviseur\" : \"d’après l’allocation\"}");
+  html=subst(html, "AL0.heure_reelle || (v.heure_reelle ? hh(v.heure_reelle) : null)", "volHeureConnue(volMesure(v) || AL0.heure_reelle)", "heure réelle de la fiche");
+  edit("V.vols = async () => {", `// Réutiliser les relevés du relais dès leur enregistrement, sans réinterroger Flightradar24.
+let volCanal = null, volTimer = null;
+function volActualiserVue() {
+  clearTimeout(volTimer);
+  if (!ME || NAV !== "vols" || VM !== "prog" || document.hidden) return;
+  volTimer = setTimeout(() => {
+    if (!ME || NAV !== "vols" || VM !== "prog" || document.hidden) return;
+    if (document.querySelector("#md.on, body.ldg") || /INPUT|TEXTAREA/.test(document.activeElement?.tagName || "")) {
+      volTimer = setTimeout(volActualiserVue, 3000);
+      return;
+    }
+    if (navigator.onLine !== false) draw(1);
+  }, 1500);
+}
+function volSuiviVue() {
+  if (NAV === "vols" && VM === "prog" && ME) {
+    if (!volCanal && typeof sb.channel === "function")
+      volCanal = sb.channel("programme-vols").on("postgres_changes", {event:"*",schema:"public",table:"vols"}, volActualiserVue).subscribe();
+  } else if (volCanal) {
+    clearTimeout(volTimer);
+    sb.removeChannel(volCanal);
+    volCanal = null;
+  }
+}
+document.addEventListener("visibilitychange", volActualiserVue);
+window.addEventListener("online", volActualiserVue);
+V.vols = async () => {`);
+  edit("  if (!ok.includes(NAV)) NAV = ok[0];\n  if (!m && SXA",
+       "  if (!ok.includes(NAV)) NAV = ok[0];\n  volSuiviVue();\n  if (!m && SXA");
+  edit("white-space:nowrap\">Trier par <select data-vtri=\"${w}\" style=\"width:auto;",
+       "white-space:nowrap;max-width:100%\">Trier par <select data-vtri=\"${w}\" style=\"width:auto;min-width:0;");
+  return html;
+}
+html=horairesVols(html);
 html=brand(html);
 function safeCuts(code){
  const c=[],contexts=[{b:0,p:0,s:0,expr:false}];let mode='code',esc=false,inClass=false,lastSig='',lastWord='';
@@ -130,12 +254,12 @@ const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).s
 const code=scripts[0];if(!code||code.length<1000000)throw Error('Main app script not found');
 const pieces=safeCuts(code);if(pieces.some(x=>x.length>900000))throw Error('Oversized script chunk');
 pieces.forEach((x,i)=>{new Function(x);fs.writeFileSync(path.join(out,`eps-app-v266-${i+1}.js`),x)});
-const tags=pieces.map((_,i)=>`<script src="/eps-app-v266-${i+1}.js?v=269"></script>`).join('\n');
+const tags=pieces.map((_,i)=>`<script src="/eps-app-v266-${i+1}.js?v=270"></script>`).join('\n');
 html=subst(html,'<script>'+code+'</script>',tags,'script links');
 fs.writeFileSync(path.join(out,'index.html'),html);
 const vol=path.join(out,'vols.html');if(fs.existsSync(vol)){let s=brand(fs.readFileSync(vol,'utf8'));fs.writeFileSync(vol,s)}
 const manifest=path.join(out,'manifest.webmanifest');if(fs.existsSync(manifest))fs.writeFileSync(manifest,brand(fs.readFileSync(manifest,'utf8')));
-const sw=path.join(out,'sw.js');if(fs.existsSync(sw)){let s=brand(fs.readFileSync(sw,'utf8'));s=s.replace('const C=\"eps-ops-v266-vols-actualisation\";','const C=\"eps-ops-v269-tableau-vols\";').replace('/\\.(png|webmanifest)$/','/\\.(png|webmanifest|js)$/').replace('showNotification(d.titre||"EPS OPERTAIONS",{body:d.corps||""','showNotification(String(d.titre||"EPS OPERTAIONS").replace(/\\bEPS OPS\\b/gi,"EPS OPERTAIONS"),{body:String(d.corps||"").replace(/\\bEPS OPS\\b/gi,"EPS OPERTAIONS")');fs.writeFileSync(sw,s)}
+const sw=path.join(out,'sw.js');if(fs.existsSync(sw)){let s=brand(fs.readFileSync(sw,'utf8'));s=s.replace('const C=\"eps-ops-v266-vols-actualisation\";','const C=\"eps-ops-v270-heures-reelles\";').replace('/\\.(png|webmanifest)$/','/\\.(png|webmanifest|js)$/').replace('showNotification(d.titre||"EPS OPERTAIONS",{body:d.corps||""','showNotification(String(d.titre||"EPS OPERTAIONS").replace(/\\bEPS OPS\\b/gi,"EPS OPERTAIONS"),{body:String(d.corps||"").replace(/\\bEPS OPS\\b/gi,"EPS OPERTAIONS")');fs.writeFileSync(sw,s)}
 function brandWebFiles(dir){for(const name of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,name.name);if(name.isDirectory()){brandWebFiles(p);continue}if(!/\.(html|js|webmanifest)$/i.test(p))continue;const raw=fs.readFileSync(p);if(raw.includes(0))continue;const text=raw.toString('utf8');if(Buffer.from(text,'utf8').equals(raw)){const next=brand(text);if(next!==text)fs.writeFileSync(p,next)}}}
 brandWebFiles(out);
 const ase=path.join(out,'asecna.html');if(fs.existsSync(ase)){let s=brand(fs.readFileSync(ase,'utf8'));s=s.replace('Ce lien fonctionne une seule fois et autorise cet appareil pour 30 jours.','Ce lien à usage unique expire après 24 h. Une fois activé, cet appareil reste autorisé sans limite de durée jusqu’à révocation.');const i=s.indexOf('<script>'),j=s.indexOf('</script>',i),script=s.slice(i+8,j);s=s.replace(/sha256-[^']+/,'sha256-'+crypto.createHash('sha256').update(script).digest('base64'));fs.writeFileSync(ase,s)}
