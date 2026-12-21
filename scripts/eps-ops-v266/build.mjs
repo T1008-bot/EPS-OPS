@@ -12,6 +12,60 @@ for(const [i,[a,b]] of JSON.parse(fs.readFileSync(path.join(patch,'replacements.
 const splice=(a,b,file)=>{const x=html.indexOf(a),y=html.indexOf(b,x+a.length);if(x<0||y<0)throw Error('Application section missing: '+a);html=html.slice(0,x)+fs.readFileSync(path.join(patch,file),'utf8')+'\n'+html.slice(y)};
 splice('function epsBtns(t,prim,B,plus){','async function epsInvitation','tasks.js');
 splice('async function distOuvrir(t)','/* retour au glissé','distribution.js');
+// Une semaine sans relevés ne doit pas exclure tout le trafic commercial du shift.
+function programmeShift(html) {
+  function edit(from,to) {
+    const start=html.indexOf(from);
+    if(start<0 || start!==html.lastIndexOf(from)) throw Error('Repère du programme des vols absent ou ambigu : '+from.slice(0,50));
+    html=html.slice(0,start)+to+html.slice(start+from.length);
+  }
+  edit('if (!R) return false; const n = vAlias(v.numero); return !R.regN.has(n)',
+       'if (!R?.regN?.size) return false; const n = vAlias(v.numero); return !R.regN.has(n)');
+  edit('3 semaines d\'observations avant ce lundi','3 dernières dates observées par jour de semaine, sur 6 semaines au plus');
+  edit('since = new Date(lun.getTime() - 21 * 864e5);','since = new Date(lun.getTime() - 42 * 864e5);');
+  edit('const [{ data, error }, { data: AL0 }] = await Promise.all([',
+       'const [{ data: historiques, error }, { data: AL0 }] = await Promise.all([');
+  edit('.lt("heure_prevue", lun.toISOString()).order("heure_prevue").limit(5000)',
+       '.lt("heure_prevue", lun.toISOString()).order("heure_prevue", { ascending: false }).limit(1000)');
+  edit('  /* heures prévues (STA / STD) issues des Flight Allocation importés : la plus récente l\'emporte */',
+       `  const datesFR = Array.from({length:7}, () => new Set());
+  const data = (historiques || []).filter(v => {
+    const instant = new Date(v.heure_prevue), jour = ymd(instant);
+    const dates = datesFR[instant.getUTCDay()];
+    if (dates.size < 3) dates.add(jour);
+    return dates.has(jour);
+  }).reverse();
+  if (data.length) since.setTime(Date.parse(ymd(data[0].heure_prevue) + "T00:00:00Z"));
+  /* heures prévues (STA / STD) issues des Flight Allocation importés : la plus récente l'emporte */`);
+  edit('const [{ data: vs }, { data: ov }] = await Promise.all([',
+       'const [{ data: vs, error: volErreur }, { data: ov }] = await Promise.all([');
+  edit('  let L = (vs || []).filter(v => t(v) >= d && t(v) < f);',
+       '  if (volErreur) throw volErreur;\n  let L = (vs || []).filter(v => t(v) >= d && t(v) < f);');
+  edit('toast("Informations réelles reprises (Flightradar)"); await draw();',
+       'VRD = null; await draw(); toast("Rechargement du programme demandé");');
+  // Même mouvement passé après minuit. Conserver la ligne réelle dans le shift.
+  edit('  L = L.filter(v => v.source != "prevision" || !real.has(v.numero + v.sens + ymd(t(v)))).sort((a, b) => t(a) - t(b));',
+       `  const releves = L.filter(v => v.source === "fr24" && v.heure_reelle);
+  L = L.filter(v => v.source !== "prevision" || (!real.has(v.numero + v.sens + ymd(t(v))) &&
+    !releves.some(r => r.numero === v.numero && r.sens === v.sens &&
+      v.provenance_destination && v.provenance_destination === r.provenance_destination &&
+      Math.abs(t(r) - t(v)) < 6 * H))).sort((a, b) => t(a) - t(b));`);
+  // Un départ de rotation après minuit peut également exister en vol isolé le lendemain.
+  edit('  /* vols spéciaux : privés, navettes, affrètements, et vols commerciaux vus une seule fois */',
+       `  const legs = new Set();
+  days.forEach((D,i) => D.it.filter(x => x.typ === "R").forEach(x => {
+    const pair=x.num.split(" / ");
+    legs.add("A|"+pair[0]+"|"+(1440*i+x.t1));
+    legs.add("D|"+pair[pair.length-1]+"|"+(1440*i+x.t2));
+  }));
+  days.forEach((D,i) => {
+    D.it=D.it.filter(x=>x.typ==="R" || !legs.has(x.typ+"|"+x.num+"|"+(1440*i+(x.t1??x.t2))));
+    D.mv=D.it.reduce((total,x)=>total+(x.typ==="R"?2:1),0);
+  });
+  /* vols spéciaux : privés, navettes, affrètements, et vols commerciaux vus une seule fois */`);
+  return html;
+}
+html=programmeShift(html);
 // Les vues du shift et des vols partagent le même sélecteur et le même filtre.
 function flightBoard(source) {
   const [pre, list, tabs, actions] = fs.readFileSync(path.join(patch,'flight-tasks.js'),'utf8').split('// ---- EPS VUE ----\n');
