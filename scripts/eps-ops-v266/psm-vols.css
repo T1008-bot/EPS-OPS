@@ -32,3 +32,32 @@
 .pm271 .pmerror:empty{display:none}.pm271 button:disabled{opacity:.43}
 .pm271 .save271{flex:2}.pm271 textarea{font-size:14px;width:100%;resize:vertical}
 @media(max-width:365px){.pm271 .step271 button{width:34px}.pm271 .step271 input{width:42px}.pm271 .legs button,.pm271 .tabs271 button,.pm271 .buttons271>*{font-size:12px}.pm271 small{font-size:11px}}
+.fin276{display:flex;gap:8px;justify-content:flex-end;align-items:stretch}
+.fin276 .btn{min-height:44px;white-space:normal}
+.fin276 .btn.p{flex:1;line-height:1.3;font-size:14px}
+.msg276{display:grid;gap:12px;min-width:0}
+.msg276 .row{gap:6px}
+.msg276 .btn,.fin276 .btn{display:flex;align-items:center;justify-content:center}
+.msg276 .btn{min-height:44px;white-space:normal}
+.msg276 .mv276{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.mv276 .btn{flex-direction:column;line-height:1.45;padding:7px}
+.mv276 .btn span{font-weight:500;font-size:12px}
+.msg276 .options276{display:grid;overflow:hidden;border-radius:14px;border:1px solid var(--b)}
+.msg276 .options276 .opt276{display:grid;width:100%;grid-template-columns:46px minmax(0,1fr) 18px;gap:10px;text-align:left;align-items:center;background:var(--s);padding:12px 13px;font:inherit;cursor:pointer;border:0;color:var(--t);line-height:1.35;border-bottom:1px solid var(--b)}
+.msg276 .opt276:last-child{border:0}
+.msg276 .opt276:hover{background:var(--pl)}
+.msg276 .opt276 strong{font-size:14px}
+.opt276 .ico276{font-size:12px;font-weight:800;text-align:center;display:grid;place-items:center;background:var(--pl);color:var(--n);min-height:36px;border-radius:9px}
+[data-theme=nuit] .opt276 .ico276{color:var(--t)}
+.opt276 .m{margin-top:2px;display:block;line-height:1.35;font-size:12.5px}
+.opt276 .ic{color:var(--p);width:17px;height:17px}
+.opt276 .ico276 .ic{width:20px;height:20px}
+.msg276 summary,.lu276>summary{cursor:pointer;font-weight:650;padding:11px 0;color:var(--t)}
+.msg276 summary{color:var(--m);font-size:13px}
+.msg276 .none276{display:flex;gap:6px;flex-wrap:wrap;padding-top:2px}
+.msg276 .none276 .btn{font-size:12px;flex:1;padding:6px}
+.lu276{border:1px solid var(--b);border-radius:12px;padding:0 12px;overflow-wrap:anywhere}
+.lu276[open]{padding-bottom:12px}
+.lu276 .m{font-size:12px}
+.lu276>summary .bd{margin-left:3px}
+@media(max-width:365px){.fin276 .btn{font-size:12px!important;padding:8px}.msg276 .options276 .opt276{padding:11px 10px}}

@@ -202,3 +202,116 @@ function pmPanneau(blocs,messages,options) {
   }
   afficher(premier,!!options.msg);
 }
+
+// Fiche du vol : conserver les actions de consultation et de partage du rendu natif.
+// Extraire les choix avant affichage, afin d'avoir un seul menu pour la rotation.
+function ficheMouvement276(html,v,mouvements){
+  const page=document.createElement("template");
+  page.innerHTML=html;
+  const carte=page.content.querySelector('[data-a="msgColler"]')?.closest('.card');
+  if(!carte)return html;
+  const lignes=[...carte.querySelectorAll(':scope > div > .bd')];
+  const types=lignes.map(b=>{
+    const k=b.textContent.trim(), ligne=b.parentElement;
+    const present=!!ligne.querySelector('[data-a="msgcopy"]');
+    const aucun=!present&&!ligne.querySelector('[data-a="msgnone"]');
+    return {k,ligne,present,aucun};
+  });
+  const attendus=MT.filter(k=>volMessageAttendu(v,k));
+  // Si le modèle de la fiche évolue, garder tous les contrôles natifs.
+  if(types.length!==attendus.length||types.some((t,i)=>t.k!==attendus[i]))return html;
+  const horaire=page.content.querySelector('h2 + .m b')?.textContent || volSt(v)[3] || volHoraireTexte(v);
+  mouvements.push({v,horaire,types:types.map(({k,present,aucun})=>({k,present,aucun}))});
+  const lus=types.filter(t=>t.present||t.aucun);
+  if(lus.length){
+    const lecture=document.createElement('details');
+    lecture.className='lu276';
+    lecture.innerHTML='<summary>Messages du vol '+lus.map(t=>'<span class="bd ok">'+t.k+(t.present?'':' · aucun')+'</span>').join('')+'</summary>';
+    for(const t of lus)lecture.append(t.ligne);
+    page.content.append(lecture);
+  }
+  const manquants=types.filter(t=>!t.present&&!t.aucun).map(t=>t.k);
+  if(mdue(v)&&manquants.length){
+    const alerte=document.createElement("div");
+    alerte.className="m";
+    alerte.innerHTML='<span class="bd bad">Non reçu</span> '+manquants.join(' · ');
+    page.content.append(alerte);
+  }
+  carte.remove();
+  return page.innerHTML;
+}
+
+queueMicrotask(()=>{
+  const standard=ACT.volfiche;
+  ACT.volfiche=async b=>{
+    if(!MSGR.includes(ME.role))return standard(b);
+    const ids=[b.dataset.i,b.dataset.j].filter(Boolean);
+    const {data,error}=await sb.from("vols").select("*").in("id",ids);
+    if(error||!data?.length)return toast(error?"Lecture du vol impossible. Réessayez.":"Vol introuvable");
+    const jambes=volArriveeDabord(data),mouvements=[],parts=[];
+    for(const v of jambes){
+      const html=await ACT.fichehtml(v.id,v,jambes);
+      if(html)parts.push(ficheMouvement276(html,v,mouvements));
+    }
+    if(!parts.length)return toast("Vol introuvable");
+    finFiche276($("#mf"),mouvements,parts);
+  };
+  const coller=ACT.msgColler;
+  ACT.msgColler=b=>{
+    const resultat=coller(b);
+    if(b?.dataset?.cargo==="1"){
+      const titre=$("#mf h2");
+      if(titre) titre.textContent="Ajouter un LDM / CPM";
+    }
+    return resultat;
+  };
+});
+function finFiche276(f,mouvements,parts){
+  const titre=MT.filter(k=>mouvements.some(x=>x.types.some(t=>t.k===k))).join(" / ");
+  f.innerHTML=parts.join('<hr style="margin:20px 0;border:0;border-top:2px solid var(--b)">') +
+    '<div class="fin276"><button type="button" class="btn" id="no">Fermer</button>'+
+    (titre?'<button type="button" class="btn p" id="ouvrir276">＋ Ajouter '+titre+'</button>':'')+'</div>';
+  f.onsubmit = e => e.preventDefault();
+  $("#md").classList.add("on");
+  const fermer = f.querySelector("#no");
+  fermer.onclick=mdClose;
+  f.scrollTop=0;
+  const ouvrir=f.querySelector("#ouvrir276");
+  if(!ouvrir||!mouvements.length||!MSGR.includes(ME.role))return;
+  ouvrir.onclick=()=>{
+    if(!MSGR.includes(ME.role))return;
+    const pos=f.scrollTop, fiche=document.createDocumentFragment();
+    while(f.firstChild) fiche.append(f.firstChild);
+    const retour=()=>{
+      f.replaceChildren(fiche);
+      ouvrir.focus({preventScroll:true});
+      f.scrollTop=pos;
+    };
+    const afficher=(i)=>{
+      const {v,types}=mouvements[i];
+      const chevron='<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+      const clip='<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="2" width="6" height="5" rx="1" fill="var(--pl)"/><path d="M9 12h6M9 16h4"/></svg>';
+      const option=(action,code,titre,description,cle='')=>'<button type="button" class="opt276" data-a="'+action+'" data-i="'+E(v.id)+'"'+(cle?' data-k="'+cle+'"':'')+'><span class="ico276" aria-hidden="true">'+code+'</span><span><strong>'+titre+'</strong><span class="m">'+description+'</span></span>'+chevron+'</button>';
+      const attente=types.filter(t=>!t.present&&!t.aucun);
+      const absentes=types.filter(t=>!t.present&&t.aucun);
+      const leg=(x)=>pmSens(x.v)+' · '+E(x.v.numero);
+      const quand=(x)=>dmy(x.v.heure_prevue)+' · '+E(x.horaire);
+      f.innerHTML='<div class="msg276"><div class="row"><button class="btn" type="button" id="retour276">← Fiche du vol</button><button type="button" class="btn" id="no" aria-label="Fermer">✕</button></div>'+
+        '<h2>Ajouter un message</h2>'+
+        (mouvements.length>1?'<div class="mv276">'+mouvements.map((x,j)=>'<button type="button" data-mv276="'+j+'" class="btn '+(i===j?'p':'')+'" aria-pressed="'+(i===j)+'">'+leg(x)+'<span>'+quand(x)+'</span></button>').join("")+'</div>':'<div><b>'+leg(mouvements[i])+'</b> · '+quand(mouvements[i])+'</div>')+
+        '<div class="options276">'+attente.map(({k})=>option('msgman',k,'Ajouter le '+k,k==='PSM'?'Saisie manuelle, texte ou photo':'Texte ou photo',k)).join('')+
+        option('msgColler',clip,'Coller un message','Un ou plusieurs messages à la fois')+'</div>'+
+        (types.some(t=>t.present)?'<div class="m">Déjà reçu sur ce vol · '+types.filter(t=>t.present).map(t=>t.k).join(' · ')+'</div>':'')+
+        (absentes.length?'<div class="m">Absence confirmée · '+absentes.map(t=>t.k).join(' · ')+'</div>':'')+
+        (attente.length?'<details><summary>Confirmer l’absence d’un message</summary><div class="none276">'+attente.map(({k})=>'<button type="button" class="btn" data-a="msgnone" data-i="'+E(v.id)+'" data-k="'+k+'">Aucun '+k+'</button>').join('')+'</div></details>':'')+
+        '</div>';
+      if(vCargo(v))f.querySelector('[data-a="msgColler"]').dataset.cargo="1";
+      f.querySelector("#retour276").onclick=retour;
+      f.querySelector("#no").onclick=mdClose;
+      f.querySelectorAll("[data-mv276]").forEach(b=>b.onclick=()=>afficher(+b.dataset.mv276));
+      f.scrollTop=0;
+      (f.querySelector('[data-mv276][aria-pressed="true"]')||f.querySelector("#retour276")).focus({preventScroll:true});
+    };
+    afficher(0);
+  };
+}
