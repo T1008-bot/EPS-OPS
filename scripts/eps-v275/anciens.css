@@ -44,3 +44,29 @@
 .rh277 .r-search{display:flex;gap:8px;align-items:center;border:1px solid var(--b);border-radius:11px;padding:0 11px;color:var(--m)}
 .rh277 .r-search input{border:0;padding:7px 0;background:transparent;color:var(--t)}
 @media(max-width:360px){#mf .rh277 .btn{font-size:13px;padding:9px 6px}.rh277 h2{font-size:18px}.rh277 .card{padding:11px}}
+.rh277 .r-number{margin-top:4px;gap:6px}
+#mf .rh277 .r-number .btn{flex:none;font-size:13px;padding:8px;color:var(--p);background:var(--pl)}
+#mf .rh277 .r-number input{flex:1;min-width:0}
+.rh277 .r-mat-msg{font-size:12.5px}
+.rh277 input[aria-invalid=true]{border-color:#c33229}
+.rh277 .r-bad{padding:8px;border-radius:8px;background:#cb382214;color:var(--red)}
+#mf .rh277 .btn:disabled{opacity:.52;cursor:not-allowed}
+.rh277 .r-team:empty{display:none}
+.rh277 .r-mode{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:4px;border-radius:13px;background:var(--pl)}
+.rh277 .r-mode .r-radio{position:relative;text-align:center;justify-content:center;color:var(--m);cursor:pointer;padding:7px 4px;background:transparent;border:1px solid transparent;min-height:44px;line-height:1.25}
+.rh277 .r-mode .r-radio:has(:checked){background:var(--s);color:var(--p);border-color:var(--b);box-shadow:0 2px 5px #1742771a}
+.rh277 .r-mode .r-radio:focus-within{outline:2px solid var(--p)}
+.rh277 .r-mode input[type=radio]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.rh277 .r-pay strong{display:block;margin-top:8px;font-size:17px;color:var(--t)}
+.rh277 .r-bars{display:flex;gap:2px;margin:10px 0 5px}
+.rh277 .r-bars i{height:10px;border-radius:2px;min-width:0;flex:1;background:var(--b)}
+.rh277 .r-bars .r-covered{background:#19865b}
+.rh277 .r-pay .m{font-size:12.5px;margin-top:8px;padding-top:8px;border-top:1px solid var(--b)}
+.rh277 .r-scale{font-size:12px;color:var(--m)}
+.rh277 .r-scale b{color:var(--t)}
+@media(max-width:360px){#mf .rh277 .r-number .btn{padding:7px 5px}.rh277 .r-mode .r-radio{font-size:13px}}
+#mf .rh277 .r-depart{font-size:13px;color:var(--m);display:flex;gap:6px;flex-wrap:wrap}
+#mf .rh277 .r-acts{margin:0}
+#mf .rh277 .card{margin:0}
+#mf .rh277 .r-pay .m{margin-bottom:0}
+#mf .rh277 .r-flow:has(.r-number){grid-template-columns:minmax(0,1fr)}

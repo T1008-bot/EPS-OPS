@@ -35,7 +35,6 @@ async function exEmployes(){
   }
   function warnings(x){
     const flags=[];
-    if(/D$/i.test(x.matricule))flags.push("Le matricule "+x.matricule+" sera conservé avec son suffixe D. Il est exclu du récapitulatif de paie actuel. Vérifiez ce point avec la comptabilité.");
     if(x.masque_listes)flags.push("Le masquage existant de certaines listes reste en place.");
     if(x.interdit_service)flags.push("L’interdiction de service reste en vigueur.");
     return flags.length?'<div class="r-alert">'+flags.map(E).join("<br>")+'</div>':"";
@@ -99,37 +98,96 @@ async function exEmployes(){
       (jobs.length?selections(unique([...jobs,...(a.fonction?[a.fonction]:[])]),"fonction","Fonction"):field("fonction","Fonction",choice.fonction,"text",'maxlength="150"'))+
       field("zone","Zone",choice.zone,"text",'maxlength="150"');
   }
+  function pay(){
+    const real=choice.kind==="reprendre";
+    const date=real?choice.reprise:a.date_depart||today();
+    if(!date||date>today()||(real&&date<choice.depart))return '<div class="r-alert">Vérifiez la date de reprise.</div>';
+    const day=new Date(date+"T00:00:00Z"),y=day.getUTCFullYear(),m=day.getUTCMonth()+Number(day.getUTCDate()>25);
+    const iso=(month,n)=>new Date(Date.UTC(y,month,n)).toISOString().slice(0,10);
+    const start=iso(m-1,26),end=iso(m,25),short=d=>dt(d).slice(0,5);
+    const month=new Date(end).toLocaleDateString("fr-FR",{month:"long",year:"numeric",timeZone:"UTC"});
+    const debut=real?date:(a.date_embauche&&a.date_embauche>start?a.date_embauche:start);
+    const n=1+(Date.parse(end)-Date.parse(debut))/86400000;
+    const before=real&&choice.depart>=start&&choice.depart<date;
+    let bars="";
+    for(let j=26;iso(m-1,j)<=end;j++)bars+='<i class="'+(iso(m-1,j)>=debut?'r-covered':'')+'"></i>';
+    return '<div class="card r-pay"><div class="r-row"><b>Paie · '+E(month)+'</b>'+pill(!real&&debut===start?"Mois complet":n+(n>1?" jours":" jour")+(before?" de reprise":""),true)+'</div>'+
+      '<strong>'+E(real?"À partir du "+dt(date):"Du "+short(debut)+" au "+dt(end))+'</strong><div class="r-bars" aria-hidden="true">'+bars+'</div>'+
+      '<div class="r-row r-scale">'+E(short(start))+'<b>'+(real?'Reprise le '+E(short(date)):'Retrait annulé')+'</b>'+E(short(end))+'</div>'+
+      '<div class="m">'+(real?'Inscription automatique au récapitulatif dès la reprise.'+(before?' Les jours dus avant le départ restent acquis.':''):'Aucune réduction de paie liée à ce retrait.')+'</div></div>';
+  }
+  let request=0;
+  function band(){
+    if(a.site&&!["aino","aino_nett","aino_manut"].includes(a.site))return a.site;
+    if(/chef|supervis/i.test(choice.fonction||"")||/^Encadrement/i.test(choice.service||""))return "encadrement";
+    return /^Manutention/.test(choice.equipe)?"manutention":"nettoyage";
+  }
+  function verifyNumber(){
+    request++;
+    const input=get('[name=matricule]');if(!input)return;
+    const m=input.value.trim().toUpperCase(),same=m===a.matricule;
+    const range=({nettoyage:[1330,1399],manutention:[1490,1600],encadrement:[1100,1199],asecna:[1701,1730],unpm:[1731,1740],mif:[1741,1755]})[band()];
+    let err="";
+    if(!same){
+      if(AG.some(x=>x.matricule===m)||archived.some(x=>x.matricule===m))err="Matricule "+m+" déjà attribué. Conservez "+a.matricule+" ou choisissez un numéro libre.";
+      else if(!/^\d{4}$/.test(m))err="Indiquez quatre chiffres ou reprenez le matricule initial.";
+      else if(range&&(+m<range[0]||+m>range[1]))err="Choisissez un numéro entre "+range.join(" et ")+", ou conservez le matricule initial.";
+    }
+    const status=get(".r-mat-msg");
+    status.textContent=err||(same?(/D$/i.test(m)?"Le suffixe D peut être conservé. Il n’exclut plus l’agent de la paie.":"Le matricule actuel peut être conservé."):"L’ancien numéro restera dans l’historique. Disponibilité vérifiée à la confirmation.");
+    status.classList.toggle("r-bad",!!err);
+    input.setAttribute("aria-invalid",String(!!err));
+    get('[data-rh=verify]').disabled=!!err;
+    get('[data-rh=free]').disabled=false;
+    return !err;
+  }
+  async function suggest(){
+    const seq=++request,input=get('[name=matricule]'),button=get('[data-rh=free]');
+    button.disabled=true;get('[data-rh=verify]').disabled=true;
+    get(".r-mat-msg").textContent="Recherche d’un numéro libre…";
+    try{
+      const {data,error}=await sb.rpc("agent_matricule_suivant",{p_service:band()});
+      if(seq!==request||!live()||!input.isConnected)return;
+      if(error||!data)throw Error(error?"Recherche indisponible. Réessayez.":"Aucun numéro libre dans cette plage.");
+      input.value=choice.matricule=String(data);
+      verifyNumber();
+    }catch(e){
+      if(seq!==request||!live()||!input.isConnected)return;
+      verifyNumber();fail(msg(e));
+    }
+  }
   function restore(){
-    const reprise=choice.kind==="reprendre";
-    const radio=(k,title,sub)=>'<label class="r-radio"><input type="radio" name="kind" value="'+k+'" '+(choice.kind===k?'checked':'')+'><span>'+title+'<small>'+sub+'</small></span></label>';
-    page("Fiche de l’agent",'<h2>Réintégrer l’agent</h2><div class="card r-flow">'+identity(a)+'<div class="m">'+E(a.motif_depart||"Départ")+(a.date_depart?' le '+E(dt(a.date_depart)):"")+'</div></div><div class="r-flow">'+
-      radio("reprendre","Reprise du travail","Le départ reste dans l’historique.")+
-      radio("annuler","Départ saisi par erreur","Le retrait est annulé et la correction est tracée.")+'</div>'+
-      (reprise?'<div class="card r-flow">'+
+    const real=choice.kind==="reprendre";
+    const radio=(k,title)=>'<label class="r-radio"><input type="radio" name="kind" value="'+k+'" '+(choice.kind===k?'checked':'')+'><span>'+title+'</span></label>';
+    page("Anciens employés",'<h2>Réintégrer l’agent</h2><div class="card r-flow">'+identity(a)+'<div class="r-row r-depart">'+E(a.motif_depart||"Départ")+'<b>'+E(dt(a.date_depart))+'</b></div></div><div class="r-mode">'+
+      radio("reprendre","Reprise du travail")+radio("annuler","Départ par erreur")+'</div>'+
+      '<div class="card r-flow">'+(real?
        (a.date_depart?"":field("depart","Date du dernier départ",choice.depart,"date",'required max="'+today()+'"'))+
-       field("reprise","Date de reprise",choice.reprise,"date",'required min="'+E(a.date_depart||a.date_embauche||"")+'" max="'+today()+'"')+
-       '<label>Équipe d’affectation<select name="equipe">'+options(unique([a.equipe,...teams.map(x=>x.equipe)]),choice.equipe,eq)+'</select></label><div class="r-flow r-team"></div></div>':
-       '<div class="card r-flow"><label>Motif de la correction<textarea required maxlength="500" rows="2" name="justification" placeholder="Ex. Mauvais matricule sélectionné">'+E(choice.justification)+'</textarea></label><div class="m">Affectation conservée · '+E(eq(a.equipe))+'</div></div>')+
-      '<div class="m">Même matricule et même dossier. Les accès au compte restent inchangés.</div>'+warnings(a)+
-      actions(bt("cancel","Annuler"),bt("verify","Vérifier",null,true)),back);
-    if(reprise)affectation();
+       field("reprise","Date de reprise",choice.reprise,"date",'required min="'+E(a.date_depart||a.date_embauche||"")+'" max="'+today()+'"'):
+       '<label>Motif de la correction<textarea data-novx="1" required maxlength="500" rows="2" name="justification" placeholder="Ex. Mauvais dossier sélectionné">'+E(choice.justification)+'</textarea></label>')+
+       '<label>Équipe d’affectation<select name="equipe">'+options(unique([a.equipe,...teams.map(x=>x.equipe)]),choice.equipe,eq)+'</select></label><div class="r-flow r-team"></div>'+
+       '<div><label for="rhNumber">Matricule</label><div class="r-row r-number"><input id="rhNumber" name="matricule" aria-describedby="rhMatHelp" value="'+E(choice.matricule)+'" required autocomplete="off" maxlength="20">'+bt("free","N° libre")+bt("initial","Initial")+'</div></div><div id="rhMatHelp" class="m r-mat-msg" role="status"></div></div>'+
+       '<div class="r-preview">'+pay()+'</div>'+warnings(a)+actions(bt("cancel","Annuler"),bt("verify","Vérifier",null,true)),back);
+    affectation();
+    verifyNumber();
   }
   function review(){
-    if(!form.reportValidity())return;
-    // Inclure aussi les valeurs saisies par le sélecteur natif ou la dictée.
+    if(!form.reportValidity()||!verifyNumber())return;
     for(const [key,val] of new FormData(form))if(Object.hasOwn(choice,key))choice[key]=val;
-    const reprise=choice.kind==="reprendre",changed=reprise&&choice.equipe!==a.equipe;
-    if(reprise&&(!choice.reprise||choice.reprise<choice.depart||choice.reprise>today()))return fail("Vérifiez les dates de départ et de reprise.");
-    if(!reprise&&!choice.justification.trim())return fail("Saisissez le motif de la correction.");
-    reviewData=reprise?{reprise:choice.reprise,equipe:choice.equipe,...(!a.date_depart?{depart:choice.depart}:{}),...(changed?{service:choice.service,fonction:choice.fonction,zone:choice.zone}:{})}:{justification:choice.justification.trim()};
-    const values=[["Dernier départ",dt(reprise?choice.depart:a.date_depart)],["Motif initial",a.motif_depart],
-      reprise?["Date de reprise",dt(choice.reprise)]:["Correction",choice.justification],
-      ["Équipe retenue",eq(reprise?choice.equipe:a.equipe)]];
+    const real=choice.kind==="reprendre",changed=choice.equipe!==a.equipe;
+    if(real&&(!choice.reprise||choice.reprise<choice.depart||choice.reprise>today()))return fail("Vérifiez les dates de départ et de reprise.");
+    if(!real&&!choice.justification.trim())return fail("Saisissez le motif de la correction.");
+    const m=choice.matricule.trim().toUpperCase();
+    reviewData={matricule:m,equipe:choice.equipe,...(changed?{service:choice.service,fonction:choice.fonction,zone:choice.zone}:{}),
+      ...(real?{reprise:choice.reprise,...(!a.date_depart?{depart:choice.depart}:{})}:{justification:choice.justification.trim()})};
+    const change=(old,v)=>old===v?v:old+" → "+v;
+    const values=[["Équipe",change(eq(a.equipe),eq(choice.equipe))],["Matricule",change(a.matricule,m)],
+      ["Dernier départ",dt(real?choice.depart:a.date_depart)],["Motif initial",a.motif_depart],
+      real?["Date de reprise",dt(choice.reprise)]:["Correction",choice.justification]];
     if(changed)values.push(["Affectation",choice.service],["Fonction",choice.fonction],["Zone",choice.zone]);
-    page("Réintégration",'<h2>'+(reprise?"Confirmer la reprise ?":"Annuler le départ ?")+'</h2><div class="card r-flow">'+identity(a)+rows(values)+'</div>'+
-      note(reprise?"L’agent reviendra dans l’effectif et les listes d’appel de "+eq(choice.equipe)+". Son départ et sa reprise resteront dans son parcours.":"Le retrait sera annulé. La correction restera dans l’historique sans créer une nouvelle interruption.")+
-      '<div class="r-alert">Cette action ne réactive pas un ancien compte utilisateur.</div>'+warnings(a)+
-      actions(bt("revise","Retour"),bt("confirm","Confirmer","check",true)),restore);
+    page("Réintégration",'<h2>'+(real?"Confirmer la reprise ?":"Annuler le départ ?")+'</h2><div class="card r-flow">'+identity(a)+rows(values)+'</div>'+pay()+
+      note((real?"Le départ et la reprise seront conservés.":"L’annulation restera dans l’historique sans créer d’interruption.")+" Les accès au compte restent inchangés.")+warnings(a)+
+      actions(bt("revise","Modifier"),bt("confirm","Confirmer","check",true)),restore);
   }
   async function submit(action,values){
     if(!live()||busy||!canWrite())return;
@@ -141,7 +199,7 @@ async function exEmployes(){
     try{
       const {data,error}=await sb.rpc("eps_rh_ancien_agent",{p_matricule:target.matricule,p_action:action,p_avant:target,p_valeurs:values});
       if(error)throw error;
-      if(!data||data.matricule!==target.matricule||data.actif!==!editOnly)throw Error("Réponse inattendue. Actualisez la fiche.");
+      if(!data||data.matricule!==(editOnly?target.matricule:values.matricule)||data.actif!==!editOnly)throw Error("Réponse inattendue. Actualisez la fiche.");
     }catch(e){
       busy=false;lock.forEach(b=>b.disabled=false);clicked.innerHTML=previous;
       fail(msg(e));return;
@@ -163,29 +221,33 @@ async function exEmployes(){
     }
     archived=archived.filter(x=>x.matricule!==target.matricule);
     const reprise=action==="reprendre";
-    const active={...target,equipe:reprise?values.equipe:target.equipe};
+    const active={...target,equipe:values.equipe,matricule:values.matricule};
     if(live()){
       page("Effectifs & annuaire",'<div class="r-row"><h2>Fiche de l’agent</h2>'+pill("Actif",true)+'</div>'+
         note("Réintégration enregistrée dans "+eq(active.equipe)+".",true)+
-        '<div class="card r-flow">'+identity(active)+rows([["Embauche initiale",dt(target.date_embauche)],["Départ enregistré",dt(target.date_depart||values.depart)],
-        reprise?["Reprise",dt(values.reprise)]:["Retrait annulé",values.justification]])+'</div>'+warnings(target)+bt("list","Retour aux anciens employés",null,true),list);
+        '<div class="card r-flow">'+identity(active)+rows([...(active.matricule!==target.matricule?[["Ancien matricule",target.matricule]]:[]),["Embauche initiale",dt(target.date_embauche)],["Départ enregistré",dt(target.date_depart||values.depart)],
+        reprise?["Reprise",dt(values.reprise)]:["Retrait annulé",values.justification]])+'</div>'+pay()+warnings(target)+bt("list","Retour aux anciens employés",null,true),list);
     }
     if(user!==UID)return;
     try{
       await loadAG();
       if(user!==UID)return;
-      if(!AG.some(x=>x.matricule===target.matricule))throw Error();
+      if(!AG.some(x=>x.matricule===active.matricule))throw Error();
       await draw(1);
     }catch{toast("Réintégration enregistrée. Rechargez l’annuaire pour actualiser les listes.")}
   }
-  root.oninput=e=>{const t=e.target;if(choice&&t.name&&t.name!=="kind"&&t.name!=="equipe")choice[t.name]=t.value};
+  root.oninput=e=>{const t=e.target;if(choice&&t.name&&t.name!=="kind"&&t.name!=="equipe")choice[t.name]=t.value;
+    if(t.name==="matricule"||t.name==="fonction"||t.name==="service")verifyNumber();
+    if(t.name==="reprise"||t.name==="depart")get(".r-preview").innerHTML=pay();
+  };
   root.onchange=e=>{
     const t=e.target;if(!choice)return;
     if(t.name==="kind"){choice.kind=t.value;restore()}
     if(t.name==="equipe"){
       choice.equipe=t.value;choice.service=a.service;choice.zone="";choice.fonction=a.fonction||"";
       if(!teams.some(x=>x.equipe===choice.equipe&&x.fonction===a.fonction))choice.fonction="";
-      affectation();
+      if(choice.equipe===a.equipe){choice.fonction=a.fonction;choice.zone=a.zone||""}
+      affectation();verifyNumber();
     }
   };
   root.onclick=async ev=>{
@@ -206,8 +268,12 @@ async function exEmployes(){
     }
     if(key==="return"){
       teams=AG.filter(x=>(x.site||null)===(a.site||null)&&x.equipe);
-      choice={kind:"reprendre",depart:a.date_depart||"",reprise:today(),equipe:a.equipe,service:a.service,zone:a.zone||"",fonction:a.fonction||"",justification:""};
+      choice={matricule:a.matricule,kind:"reprendre",depart:a.date_depart||"",reprise:today(),equipe:a.equipe,service:a.service,zone:a.zone||"",fonction:a.fonction||"",justification:""};
       return restore();
+    }
+    if(key==="free")return suggest();
+    if(key==="initial"){
+      get('[name=matricule]').value=choice.matricule=a.matricule;return verifyNumber();
     }
     if(key==="verify")return review();
     if(key==="revise")return restore();
