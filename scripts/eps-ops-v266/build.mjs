@@ -12,6 +12,41 @@ for(const [i,[a,b]] of JSON.parse(fs.readFileSync(path.join(patch,'replacements.
 const splice=(a,b,file)=>{const x=html.indexOf(a),y=html.indexOf(b,x+a.length);if(x<0||y<0)throw Error('Application section missing: '+a);html=html.slice(0,x)+fs.readFileSync(path.join(patch,file),'utf8')+'\n'+html.slice(y)};
 splice('function epsBtns(t,prim,B,plus){','async function epsInvitation','tasks.js');
 splice('async function distOuvrir(t)','/* retour au glissé','distribution.js');
+// Les vues du shift et des vols partagent le même sélecteur et le même filtre.
+function flightBoard(source) {
+  const [pre, list, tabs, actions] = fs.readFileSync(path.join(patch,'flight-tasks.js'),'utf8').split('// ---- EPS VUE ----\n');
+  if (!actions) throw Error('Sections du tableau des vols incomplètes');
+  const start = source.indexOf('V.tach = async (tb)');
+  const stop = source.indexOf('/* ---------- Technique : matériel',start);
+  if(start<0||stop<0)throw Error('Vue des tâches manquante');
+  let view = source.slice(start,stop);
+  const cut = (a,b,v) => {
+    const i=view.indexOf(a),j=view.indexOf(b,i+a.length);
+    if(i<0||j<0)throw Error('Repère manquant : '+a);
+    view=view.slice(0,i)+v+view.slice(j);
+  };
+  const change=(a,b)=>{view=subst(view,a,b,'tableau des vols '+a)};
+  change('const d0 = dstr(-1), d1 = dstr(6), sel = dstr(TD),','const archiveDay = TC==="retard" && ftDate, d0 = archiveDay || dstr(-1), d1 = archiveDay || dstr(6), sel = archiveDay || dstr(TD),');
+  change('o == TD ? "on" : ""','d === sel ? "on" : ""');
+  change('statut,source,decolle_le,phase','statut,source,confirme,decolle_le,phase');
+  change('if (tk.error) throw tk.error;', 'if (tk.error || vl.error) throw tk.error || vl.error;');
+  change('v.source != "prevision" || v.confirme','v.source != "prevision" || v.confirme || v.phase==="live"');
+  change('const cabById = TBL', 'if (ck.error || rp.error) throw ck.error || rp.error;\n  const cabById = TBL');
+  change('!String(t.modele || "").startsWith("vol_fo:")','!ftModel(t)');
+  change('const VOLM = t => /^(psm:|vol_fo:|vol_cc:)/.test(t.modele || "")','const VOLM = t => ftModel(t)');
+  cut('  const fb = (v, l) =>','  const sb2 =','');
+  cut('  const flight = v =>','  const nShift =',list);
+  change('VL.length, 0)}','openFlights.length, overdue.length)}');
+  cut('hd = head({ shift:', '`${evN ?', 'hd = head(TC==="miss"?"🎯 Missions assignées":"Tâches & planning",fd(sel)+" · Shift de 08 h à 08 h", ');
+  cut('  /* statistiques du service : en bas', '  const srm =',tabs);
+  change('return hd + sty + `<div class="dys">${dys}</div>` + svbar + (fsv','return common + (fsv');
+  cut(' + `<div class="card row" style="justify-content:flex-start;gap:6px;flex-wrap:wrap">${fb(', '${L.map(row)', '\n    + `<div class="card ftPanel">${filters}');
+  source=source.slice(0,start)+pre+view+source.slice(stop);
+  source=subst(source,'  tday(b) { TD =', actions+'  tday(b) { ftDate=""; TD =','actions des vols');
+  source=subst(source,'if(TC==="shift"){TFL="a_faire";TD=0;epsN4=false;}','if(TC==="shift"||TC==="vol"){TFL="a_faire";if(NAV!=="tach")TD=0;epsN4=false;}','navigation des vols');
+  return source;
+}
+html=flightBoard(html);
 html=brand(html);
 function safeCuts(code){
  const c=[],contexts=[{b:0,p:0,s:0,expr:false}];let mode='code',esc=false,inClass=false,lastSig='',lastWord='';
@@ -41,12 +76,12 @@ const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).s
 const code=scripts[0];if(!code||code.length<1000000)throw Error('Main app script not found');
 const pieces=safeCuts(code);if(pieces.some(x=>x.length>900000))throw Error('Oversized script chunk');
 pieces.forEach((x,i)=>{new Function(x);fs.writeFileSync(path.join(out,`eps-app-v266-${i+1}.js`),x)});
-const tags=pieces.map((_,i)=>`<script src="/eps-app-v266-${i+1}.js"></script>`).join('\n');
+const tags=pieces.map((_,i)=>`<script src="/eps-app-v266-${i+1}.js?v=269"></script>`).join('\n');
 html=subst(html,'<script>'+code+'</script>',tags,'script links');
 fs.writeFileSync(path.join(out,'index.html'),html);
 const vol=path.join(out,'vols.html');if(fs.existsSync(vol)){let s=brand(fs.readFileSync(vol,'utf8'));fs.writeFileSync(vol,s)}
 const manifest=path.join(out,'manifest.webmanifest');if(fs.existsSync(manifest))fs.writeFileSync(manifest,brand(fs.readFileSync(manifest,'utf8')));
-const sw=path.join(out,'sw.js');if(fs.existsSync(sw)){let s=brand(fs.readFileSync(sw,'utf8'));s=s.replace('const C=\"eps-ops-v266-vols-actualisation\";','const C=\"eps-ops-v267-taches-distribution\";').replace('/\\.(png|webmanifest)$/','/\\.(png|webmanifest|js)$/').replace('showNotification(d.titre||"EPS OPERTAIONS",{body:d.corps||""','showNotification(String(d.titre||"EPS OPERTAIONS").replace(/\\bEPS OPS\\b/gi,"EPS OPERTAIONS"),{body:String(d.corps||"").replace(/\\bEPS OPS\\b/gi,"EPS OPERTAIONS")');fs.writeFileSync(sw,s)}
+const sw=path.join(out,'sw.js');if(fs.existsSync(sw)){let s=brand(fs.readFileSync(sw,'utf8'));s=s.replace('const C=\"eps-ops-v266-vols-actualisation\";','const C=\"eps-ops-v269-tableau-vols\";').replace('/\\.(png|webmanifest)$/','/\\.(png|webmanifest|js)$/').replace('showNotification(d.titre||"EPS OPERTAIONS",{body:d.corps||""','showNotification(String(d.titre||"EPS OPERTAIONS").replace(/\\bEPS OPS\\b/gi,"EPS OPERTAIONS"),{body:String(d.corps||"").replace(/\\bEPS OPS\\b/gi,"EPS OPERTAIONS")');fs.writeFileSync(sw,s)}
 function brandWebFiles(dir){for(const name of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,name.name);if(name.isDirectory()){brandWebFiles(p);continue}if(!/\.(html|js|webmanifest)$/i.test(p))continue;const raw=fs.readFileSync(p);if(raw.includes(0))continue;const text=raw.toString('utf8');if(Buffer.from(text,'utf8').equals(raw)){const next=brand(text);if(next!==text)fs.writeFileSync(p,next)}}}
 brandWebFiles(out);
 const ase=path.join(out,'asecna.html');if(fs.existsSync(ase)){let s=brand(fs.readFileSync(ase,'utf8'));s=s.replace('Ce lien fonctionne une seule fois et autorise cet appareil pour 30 jours.','Ce lien à usage unique expire après 24 h. Une fois activé, cet appareil reste autorisé sans limite de durée jusqu’à révocation.');const i=s.indexOf('<script>'),j=s.indexOf('</script>',i),script=s.slice(i+8,j);s=s.replace(/sha256-[^']+/,'sha256-'+crypto.createHash('sha256').update(script).digest('base64'));fs.writeFileSync(ase,s)}
