@@ -21,7 +21,7 @@
 .vqh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin:2px 0}.vqc{padding:10px 12px;display:grid;gap:6px}.vqc+.vqc{margin-top:8px}
 .vwk{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}.vwk div{text-align:center;border-radius:7px;padding:4px 0;font-size:11px;line-height:1.35;border:1px solid var(--b)}.vwk span{display:block;font-weight:700;font-size:10px;text-transform:uppercase;color:var(--m)}.vwk .on{background:var(--pl);border-color:transparent}.vwk .off{opacity:.38}.vwk .a{color:var(--p);font-weight:700}.vwk .d{color:#b8740a;font-weight:700}
 .vwt{padding:0;overflow-x:auto;-webkit-overflow-scrolling:touch}.vwt table{border-collapse:separate;border-spacing:0;font-size:11px;width:100%;min-width:600px;table-layout:fixed}.vwt th,.vwt td{border-bottom:1px solid var(--b);padding:4px 3px;vertical-align:top;text-align:left}.vwt tr:last-child td{border-bottom:0}.vwt th{font-size:10px;text-transform:uppercase;color:var(--m);text-align:center;font-weight:800}.vwt th small{display:block;font-weight:500;text-transform:none}.vwt th:first-child,.vwt td:first-child{position:sticky;left:0;z-index:1;background:var(--s);width:86px;min-width:86px;max-width:96px;border-right:1px solid var(--b);text-align:left}.vwt td:first-child b{display:block;font-size:11.5px;line-height:1.2}.vwt td:first-child small{color:var(--m)}.vwt .td{background:#e1ecfb80}.vwt th.td{color:var(--n)}
-.vwi{line-height:1.25;padding:2px 4px;border-radius:5px;border-left:3px solid #6d5bd0;background:#6d5bd00d;min-width:0;overflow:hidden}.vwi span{display:block;white-space:nowrap;font-variant-numeric:tabular-nums}.vwi em{display:block;font-style:normal;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;color:var(--m)}.vwi+.vwi{margin-top:3px}.vwi.A{border-color:var(--p);background:#2f6fd00d}.vwi.D{border-color:#b8740a;background:#c27c0e0d}.vwi b{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:clip}.vwi .a{color:var(--p);font-weight:700}.vwi .d{color:#b8740a;font-weight:700}.vwi sup{font-size:8px}
+.vwi{line-height:1.25;padding:2px 4px;border-radius:5px;border-left:3px solid #6d5bd0;background:#6d5bd00d;min-width:0;overflow:hidden}.vwi span{display:block;white-space:nowrap;font-variant-numeric:tabular-nums}.vwi em{display:block;font-style:normal;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;color:var(--m)}.vwi+.vwi{margin-top:3px}.vwi.A{border-color:var(--p);background:#2f6fd00d}.vwi.D{border-color:#b8740a;background:#c27c0e0d}.vwi b{display:block;font-size:11px;white-space:normal;overflow:hidden;text-overflow:clip}.vwi .a{color:var(--p);font-weight:700}.vwi .d{color:#b8740a;font-weight:700}.vwi sup{font-size:8px}
 .vwj{padding:8px;font-size:11px;overflow-x:auto;-webkit-overflow-scrolling:touch}.vwj>div{display:grid;grid-template-columns:repeat(7,minmax(78px,1fr));gap:4px;min-width:574px}.vwj section{min-width:0}.vwj section{display:flex;flex-direction:column;gap:3px;border-radius:8px;padding:3px}.vwj section.td{background:#e1ecfb80}.vwj h4{margin:0 0 2px;text-align:center;font-size:10px;text-transform:uppercase;color:var(--m);font-weight:800;line-height:1.3}.vwj h4 small{display:block;font-weight:500;text-transform:none}.vwj section.td h4{color:var(--n)}.vwj .vwi+.vwi{margin-top:0}
 .vwi[data-vx]{cursor:pointer}.vwi[data-vx]:hover{filter:brightness(.96)}.vwi i{display:block;font-style:normal;font-size:9.5px;font-weight:600;color:var(--m);line-height:1.2;overflow-wrap:anywhere}
 .vdx{position:fixed;inset:0;z-index:999;background:#0b1a3366;display:flex;align-items:flex-end;justify-content:center;animation:vdf .15s}.vdx>div{background:var(--s);color:var(--t);width:min(520px,100%);max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -6px 30px #0b1a3333;display:grid;gap:10px}@media(min-width:700px){.vdx{align-items:center}.vdx>div{border-radius:18px}}@keyframes vdf{from{opacity:0}}
@@ -137,7 +137,7 @@ const vCpx = v => { const n = vAlias(v.numero || ""); return /^D0/.test(n) || ["
 const vLab = (x, n) => (x.pfx ? x.pfx + " " : "") + (n == null ? x.num : n);
 const vNum = v => { const p = vCpx(v); return (p ? p + " " : "") + (v.numero || ""); };
 /* retours confirmés par l'exploitation : AH4014 → AH4015, et plus généralement Air Algérie N (pair) → N+1 */
-const VRET = { AH4014: "AH4015" };
+const VRET = { AH4014: "AH4015", AF594: "AF537" };
 const vRet = n => { if (VRET[n]) return VRET[n]; const m = /^AH(\d+)$/.exec(n || ""); return m && +m[1] % 2 == 0 ? "AH" + (+m[1] + 1) : null; };
 const vMAI = v => /^L6/.test(vAlias(v.numero)) || v.compagnie == "MAI";
 const vCat = v => { const n = vAlias(v.numero); if (v.compagnie == "MSS" || /^MSS/.test(n)) return "nav"; if (vIata(n)) return "com"; if (/^[A-Z]{3}\d/.test(n)) return "aut"; return "prv"; };
@@ -240,8 +240,10 @@ function vDetail(k) {
   const apt = c => { const a = AIRP[c]; return a ? `<div class="c">${E(a[0])} <span class="m" style="font-weight:600">(${E(c)})</span></div><div class="m">${E(a[1])}</div>` : `<div class="c">${E(c)}</div>`; };
   const [na, nd] = x.typ == "R" && x.num.includes(" / ") ? x.num.split(" / ") : [x.num, x.num];
   const tt = (m, e, l) => `<div class="t">${l} <b>${e ? "≈" : ""}${hhm(m % 1440)}</b>${m >= 1440 ? " <span class=\"m\">(lendemain)</span>" : ""}${e ? ` <span class="m">· heure estimée, pas encore dans le Flight Allocation</span>` : ""}</div>`;
-  const lA = x.t1 != null ? `<div class="vdl A"><div class="k">▾ Arrivée · vol ${E(vLab(x, na))}</div><div class="m">En provenance de</div>${apt(cs[0])}${tt(x.t1, x.e1, "STA")}</div>` : "";
-  const lD = x.t2 != null ? `<div class="vdl D"><div class="k">▴ Départ · vol ${E(vLab(x, nd))}</div><div class="m">À destination de</div>${apt(cs[cs.length - 1])}${tt(x.t2, x.e2, "STD")}</div>` : "";
+  const lA = x.t1 != null ? `<div class="vdl A"><div class="k">▾ Arrivée · vol ${E(vLab(x, na))}</div><div class="m">En provenance de</div>${apt(cs[0])}${tt(x.t1, x.e1, x.radarA ? "ATA" : "STA")}</div>` : "";
+  const lD = x.t2 != null ? `<div class="vdl D"><div class="k">▴ Départ · vol ${E(vLab(x, nd))}</div><div class="m">À destination de</div>${apt(cs[cs.length - 1])}${tt(x.t2, x.e2, x.radarD ? "ATD" : "STD")}</div>` : "";
+  const source = x.radarA || x.radarD ? "Heures réelles relevées par Flightradar24 à Nouakchott."
+    : x.prev ? "Prévision à confirmer par l’exploitation." : "Horaires issus du Flight Allocation reçu par EPS Ops.";
   const paris = x.af ? `<div class="card afinfo"><b>Air France · heures locales</b>
     ${x.t1 != null ? `<div>AF594 · Paris CDG ${x.af.deParis} → NKC ${hhm(x.t1)} · ${dmy(dt)}</div>` : ""}
     ${x.t2 != null ? `<div>AF537 · NKC ${hhm(x.t2 % 1440)} → Paris CDG ${x.af.versParis} · ${dmy(+dt + Math.floor(x.t2/1440)*864e5)}</div>` : ""}</div>` : "";
@@ -252,7 +254,7 @@ function vDetail(k) {
 ${lv.length ? `<div class="vlv">${lv.map(([c, t]) => `<span class="bd ${c}">${E(t)}</span>`).join(" ")}</div>` : ""}${lA}${esc != null ? `<div class="m" style="text-align:center">Escale à Nouakchott : <b>${Math.floor(esc / 60)} h ${p2(esc % 60)}</b></div>` : ""}${lD}
 ${paris}${x.appareil ? `<div class="m">Appareil habituel : <b>${E(x.appareil)}</b></div>` : ""}${x.obs && x.obs.length ? `<div class="m">${E(x.obs.join(" · "))}</div>` : ""}
 <div><div class="m" style="margin-bottom:4px"><b>Sur 7 jours à partir du ${dmy(VQDAYS[debut].d)}</b></div><div class="vdw">${[1, 2, 3, 4, 5, 6, 0].map(w => `<span class="${js.has(w) ? "on" : ""}">${JSEM[w]}</span>`).join("")}</div></div>
-${x.af ? "" : `<div class="m" style="font-size:12px">${x.prev ? "Prévision à confirmer par l’exploitation." : "Horaires issus du Flight Allocation reçu par EPS Ops."}</div>`}</div>`;
+${x.af ? "" : `<div class="m" style="font-size:12px">${source}</div>`}</div>`;
   document.body.appendChild(d); d.querySelector(".vdc").focus();
 }
 document.addEventListener("click", e => {
@@ -267,7 +269,7 @@ function vWeekHTML(days, f, mode, rot2) {
   const cos = Object.keys(C).sort((a, b) => a.localeCompare(b, "fr"));
   if (!cos.length && !sem.some(D => D.annules.length) && VRF !== "T") return `<div class="card m">Aucun vol régulier pour ce filtre.</div>`;
   /* AH4014 / AH4015 → AH4014/15 (notation courante des rotations) */
-  const sn = n => { const [a, b] = n.split(" / "); if (!b) return a; let c = 0; while (c < a.length && a[c] == b[c]) c++; return c < 2 ? a + "/" + b : a + "/" + b.slice(Math.max(2, Math.min(c, b.length - 2))); };
+  const sn = n => { if (n === "AF594 / AF537") return n; const [a, b] = n.split(" / "); if (!b) return a; let c = 0; while (c < a.length && a[c] == b[c]) c++; return c < 2 ? a + "/" + b : a + "/" + b.slice(Math.max(2, Math.min(c, b.length - 2))); };
   const h = (m, e) => `${e ? "≈" : ""}${hhm(m % 1440)}${m >= 1440 ? "<sup>+1</sup>" : ""}`;
   /* une information par ligne : compagnie cargo, numéro, arrivée, départ — rien ne déborde de la colonne */
   const it = (x, pf, j) => { const k = j + "|" + x.typ + "|" + x.num; VWX[k] = { x, j }; const lt = vLvTop(vLvDay(x, j)); return `<div class="vwi ${x.typ}${lt && lt[0] == "air" ? " inair" : ""}" data-vx="${E(k)}" role="button" tabindex="0" title="Détails du vol">${pf ? `<i>${E(x.pfx || x.cie)}</i>` : ""}<b>${E(sn(x.num))}</b>${x.t1 != null ? `<span class="a">${x.t2 != null ? "▾ " : ""}${h(x.t1, x.e1)}</span>` : ""}${x.t2 != null ? `<span class="d">${x.t1 != null ? "▴ " : ""}${h(x.t2, x.e2)}</span>` : ""}${lt ? `<u class="${lt[0]}">${E(lt[1].replace("✈ En vol · ", "✈ ETA ").replace("Heure dépassée", "Pas de suivi").replace("Départ en retard", "En retard").replace("Arrivée annulée", "Annulé").replace("Départ annulé", "Annulé"))}</u>` : ""}</div>`; };
@@ -427,6 +429,56 @@ function vAvisAF(D,liste,avis) {
   liste.set(k,{k,num,sens,m,code:"CDG",prev:false,avis:af});
   if (!D.complet) D.partiel = true;
 }
+// Reconstituer les rotations avant de rattacher le départ de nuit à l'arrivée.
+function vRotationsAF(days, listes, annules, avis) {
+  const debut = "2026-12-20", arrivee = "A|AF594", depart = "D|AF537";
+  const annule = (j,k) => annules.get(j)?.has(k);
+  function releve(num, sens, jour) {
+    const v = (LVN[num + "|" + sens] || []).find(v =>
+      v.statut === "realise" && v.heure_reelle && ymd(v.heure_reelle) === jour);
+    return v ? vMinutes(hhT(v.heure_reelle)) : null;
+  }
+  for (let i = 0; i < days.length - 1; i++) {
+    const D = days[i], suite = days[i+1];
+    const soir = listes[i], nuit = listes[i+1];
+    // La référence du vendredi peut inclure une arrivée dont le retour est
+    // le seul mouvement reçu pour le samedi. Ne pas en déduire un samedi complet.
+    const reference = avis[D.reference];
+    if (reference && soir.get(arrivee)?.prev && soir.get(arrivee).m === vMinutes(reference.arrivee) &&
+        !suite.complet && !soir.has(depart) && !nuit.has(depart) && !annule(D.j,arrivee) &&
+        !annule(D.j,depart) && !annule(suite.j,depart)) {
+      nuit.set(depart,{k:depart,sens:"D",num:"AF537",code:"CDG",m:vMinutes(reference.depart),prev:true});
+    }
+    // Les deux AF530 du modèle de novembre ne décrivent plus le dimanche.
+    // À défaut de planning plus récent, projeter la rotation observée le 20/12
+    // à cinq minutes près. Les relevés réels conservent leur précision.
+    if (D.w !== 0 || D.j < debut) continue;
+    const ata = releve("AF594","A",D.j), atd = releve("AF537","D",D.j);
+    const lendemain = releve("AF537","D",suite.j);
+    const ancien = ["A|AF530","D|AF530"].some(k => soir.get(k)?.prev) && (!D.reference || D.reference < debut);
+    // Une autre rotation explicitement programmée ou réalisée garde son numéro.
+    if (["A","D"].some(s => {
+      const v = soir.get(s + "|AF530");
+      return (v && !v.prev) || releve("AF530",s,D.j) != null;
+    })) continue;
+    if (!ancien && ata == null && atd == null && (lendemain == null || lendemain >= 360)) continue;
+    for (const k of ["A|AF530","D|AF530"]) if (soir.get(k)?.prev) soir.delete(k);
+    function ajouter(liste, k, reel, estimation) {
+      const present = liste.get(k);
+      if (present && (!present.prev || reel == null)) return;
+      if (reel == null && (!ancien || estimation == null)) return;
+      const [sens,num] = k.split("|");
+      liste.set(k,{k,sens,num,code:"CDG",m:reel ?? estimation,prev:reel == null,
+        radar:reel != null, dimancheAF:reel == null});
+    }
+    if (!annule(D.j,arrivee)) ajouter(soir,arrivee,ata,21*60+5);
+    // Un départ du dimanche soir et son report après minuit sont le même retour.
+    if (annule(D.j,depart) || annule(suite.j,depart)) continue;
+    if (soir.has(depart) || atd != null) ajouter(soir,depart,atd,null);
+    else if (lendemain == null || lendemain < 360)
+      ajouter(nuit,depart,lendemain,soir.has(arrivee) && !suite.complet ? 0 : null);
+  }
+}
 function vregData(DATA, references = [], avis = VAF) {
   const s0 = new Date(); s0.setUTCHours(0,0,0,0);
   const d0 = new Date(+s0 - 864e5), today = ymd(s0);
@@ -486,8 +538,7 @@ function vregData(DATA, references = [], avis = VAF) {
     if (x.t2 != null) add("D", d, x.t2, codes.at(-1));
   }
 
-  const mouvements = [];
-  days.forEach((D,i) => {
+  const listes = days.map(D => {
     const exact = parDate.get(D.j) || new Map(), liste = new Map();
     D.complet = complet[D.w].includes(D.j);
     D.partiel = !D.complet && exact.size > 0;
@@ -505,6 +556,12 @@ function vregData(DATA, references = [], avis = VAF) {
     const j0 = ymd(+D.d - 864e5);
     const retourDejaRecu = avis[j0] && (parDate.get(j0)?.has("D|AF537") || annules.get(j0)?.has("D|AF537"));
     if (!retourDejaRecu) vAvisAF(D,liste,avis);
+    return liste;
+  });
+  vRotationsAF(days,listes,annules,avis);
+  const mouvements = [];
+  days.forEach((D,i) => {
+    const liste = listes[i];
     const retires = annules.get(D.j) || new Set();
     for (const k of retires) {
       liste.delete(k);
@@ -526,7 +583,8 @@ function vregData(DATA, references = [], avis = VAF) {
     let d = a ? null : v;
     if (a && !vMAI(a)) {
       const candidats = mouvements.filter(z => z.sens === "D" && z.t > a.t && z.t - a.t <= 240 &&
-        !utilises.has(z) && z.num.slice(0,2) === a.num.slice(0,2) && z.prev === a.prev);
+        !utilises.has(z) && z.num.slice(0,2) === a.num.slice(0,2) &&
+        (z.prev === a.prev || (a.num === "AF594" && z.num === "AF537")));
       const connu = candidats.find(z => z.num === vRet(a.num) || z.num === a.num || paires.has(a.num + "|" + z.num));
       d = connu || (candidats.length === 1 ? candidats[0] : null);
       if (d) utilises.add(d);
@@ -535,12 +593,14 @@ function vregData(DATA, references = [], avis = VAF) {
     const num = a && d && a.num !== d.num ? a.num + " / " + d.num : v.num;
     const route = [a?.code, "NKC", d?.code].filter(Boolean).join(" → ");
     const obs = [], af = (a && d ? a.avis && d.avis : v.avis) || null;
+    if (a?.dimancheAF || d?.dimancheAF) obs.push("Prévision d’après la rotation du 20/12");
     for (const z of [a,d]) if (z && !z.prev) {
       if (z.reel) obs.push((z.sens === "A" ? "Arrivée à " : "Départ à ") + z.reel);
       else if (z.estime && z.estime !== hhm(z.m)) obs.push((z.sens === "A" ? "ETA " : "ETD ") + z.estime);
     }
-    v.D.it.push({typ:a && d ? "R" : v.sens, num, route, t1, t2, e1:v.prev && !!a, e2:v.prev && !!d,
-      k0:v.m, md:v.m, prev:v.prev, af, reelA:a?.reel, reelD:d?.reel, cargo:vCargo(v), pfx:vCpx(v), cie:vCie(v), obs, j:v.D.j });
+    v.D.it.push({typ:a && d ? "R" : v.sens, num, route, t1, t2, e1:!!a?.prev, e2:!!d?.prev,
+      k0:v.m, md:v.m, prev:!!(a?.prev || d?.prev), af, radarA:a?.radar, radarD:d?.radar,
+      reelA:a?.reel, reelD:d?.reel, cargo:vCargo(v), pfx:vCpx(v), cie:vCie(v), obs, j:v.D.j });
   }
   // Le jour du départ, rappeler la rotation de la veille sans la recompter.
   days.forEach((D,i) => {
@@ -571,7 +631,8 @@ function vNuit(D) {
   return D.nuit.filter(x => VRF === "D" || vFiltre(x)).map(x => {
     const k = x.j + "|" + x.typ + "|" + x.num;
     VWX[k] = {x,j:x.j};
-    return `<button type="button" class="nuit" data-vx="${E(k)}">▴ ${E(x.num.split(" / ").at(-1))} · ${x.prev ? "≈" : ""}${hhm(x.t2 % 1440)}<small>Rotation du ${dmy(x.j)}</small></button>`;
+    const [arr,dep = arr] = x.num.split(" / ");
+    return `<button type="button" class="nuit" data-vx="${E(k)}">▴ ${E(dep)} · ${x.e2 ? "≈" : ""}${hhm(x.t2 % 1440)}<small>${arr !== dep ? E(arr) + " · " : ""}Rotation du ${dmy(x.j)}</small></button>`;
   }).join("");
 }
 function vAnnulations(D) {
@@ -657,6 +718,8 @@ function vTexteProgramme({lab, d, its}) {
     const type = {R:"Rotation", A:"Arrivée", D:"Départ"}[x.typ];
     const ligne = [`${horaires}  ${vLab(x)}  ${type}  ${x.route}`];
     if (x.t2 >= 1440) ligne.push("départ le " + dmy(Date.parse(x.j) + x.t2 * 6e4));
+    if (x.radarA) ligne.push("ATA " + hhm(x.t1));
+    if (x.radarD) ligne.push("ATD " + hhm(x.t2 % 1440));
     if (x.af) ligne.push(...x.obs);
     if (x.prev) ligne.push("Prévision");
     lignes.push(ligne.join(" · "));
