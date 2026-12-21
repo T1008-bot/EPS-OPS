@@ -70,3 +70,15 @@
 #mf .rh277 .card{margin:0}
 #mf .rh277 .r-pay .m{margin-bottom:0}
 #mf .rh277 .r-flow:has(.r-number){grid-template-columns:minmax(0,1fr)}
+#mf .rh277 .r-mat{display:grid;gap:6px;min-width:0}
+#mf .rh277 .r-mat [data-rh=initial]{font-size:12.5px;min-height:34px;padding:5px 1px;color:var(--p);background:none;border:none;box-shadow:none}
+#mf .rh277 .r-mat .r-number{margin:0}
+#mf .rh277 .r-input{position:relative;flex:1;min-width:0}
+#mf .rh277 .r-input svg{position:absolute;pointer-events:none;right:9px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--m)}
+#mf .rh277 .r-input input{font-weight:700;padding-right:29px}
+#mf .rh277 .r-number .btn[aria-pressed=true]{color:white;background:var(--p);border-color:var(--p)}
+#mf .rh277 .r-mat-msg{font-size:12.6px;margin:0;line-height:1.45;padding:8px 10px;border-radius:9px;background:var(--pl)}
+#mf .rh277 .r-mat-msg.r-ok{background:#e6f7ef;color:#0e6841;font-weight:600}
+#mf .rh277 .r-mat-msg.r-bad,#mf .rh277 .r-mat-msg.r-retry{background:#fff0ed;color:#a12a20}
+#mf .rh277 .r-mat-msg button{margin-top:6px}
+@media(max-width:360px){#mf .rh277 .r-input svg{display:none}#mf .rh277 .r-input input{padding-right:6px}}

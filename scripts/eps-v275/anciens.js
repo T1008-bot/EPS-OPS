@@ -122,39 +122,72 @@ async function exEmployes(){
     if(/chef|supervis/i.test(choice.fonction||"")||/^Encadrement/i.test(choice.service||""))return "encadrement";
     return /^Manutention/.test(choice.equipe)?"manutention":"nettoyage";
   }
-  function verifyNumber(){
-    request++;
-    const input=get('[name=matricule]');if(!input)return;
-    const m=input.value.trim().toUpperCase(),same=m===a.matricule;
-    const range=({nettoyage:[1330,1399],manutention:[1490,1600],encadrement:[1100,1199],asecna:[1701,1730],unpm:[1731,1740],mif:[1741,1755]})[band()];
-    let err="";
-    if(!same){
-      if(AG.some(x=>x.matricule===m)||archived.some(x=>x.matricule===m))err="Matricule "+m+" déjà attribué. Conservez "+a.matricule+" ou choisissez un numéro libre.";
-      else if(!/^\d{4}$/.test(m))err="Indiquez quatre chiffres ou reprenez le matricule initial.";
-      else if(range&&(+m<range[0]||+m>range[1]))err="Choisissez un numéro entre "+range.join(" et ")+", ou conservez le matricule initial.";
-    }
-    const status=get(".r-mat-msg");
-    status.textContent=err||(same?(/D$/i.test(m)?"Le suffixe D peut être conservé. Il n’exclut plus l’agent de la paie.":"Le matricule actuel peut être conservé."):"L’ancien numéro restera dans l’historique. Disponibilité vérifiée à la confirmation.");
-    status.classList.toggle("r-bad",!!err);
-    input.setAttribute("aria-invalid",String(!!err));
-    get('[data-rh=verify]').disabled=!!err;
-    get('[data-rh=free]').disabled=false;
-    return !err;
+  let checked=null,timer;
+  function numberMarkup(){
+    const canStrip=/^[0-9]+D$/i.test(a.matricule);
+    return '<div class="r-mat"><div class="r-row"><label for="rhNumber">Matricule</label>'+
+      bt("initial","Reprendre "+a.matricule)+'</div>'+
+      '<div class="r-row r-number"><div class="r-input"><input id="rhNumber" name="matricule" inputmode="numeric" aria-describedby="rhMatHelp" value="'+E(choice.matricule)+'" required autocomplete="off" spellcheck="false">'+icon("edit")+'</div>'+
+      (canStrip?bt("sans","Sans D"):"")+bt("free","N° libre")+'</div>'+
+      '<div id="rhMatHelp" class="m r-mat-msg" role="status"></div></div>';
+  }
+  function feedback(text,state){
+    const input=get("#rhNumber"),status=get("#rhMatHelp");
+    checked=state==="ok"||state==="initial"?input.value.trim().toUpperCase():null;
+    input.setAttribute("aria-invalid",String(state==="bad"));
+    status.className="m r-mat-msg r-"+state;
+    status.textContent=text;
+    get('[data-rh=verify]').disabled=!checked;
+    get('[data-rh=free]').disabled=state==="suggest";
+    for(const b of root.querySelectorAll(".r-number button"))b.setAttribute("aria-pressed",String(b.dataset.rh===choice.method));
+    if(state==="retry")status.insertAdjacentHTML("beforeend",bt("retry","Réessayer"));
+  }
+  function verifyNumber(wait=0){
+    clearTimeout(timer);
+    const seq=++request,input=get("#rhNumber");
+    if(!input)return;
+    get(".r-err").textContent="";
+    const m=input.value.trim().toUpperCase(),target=a;
+    if(m===target.matricule)return feedback("Saisissez un numéro libre, même hors série, ou utilisez les boutons.","initial");
+    if(!/^[0-9]+$/.test(m))return feedback("Indiquez un numéro ou reprenez le matricule initial.","bad");
+    const current=()=>live()&&seq===request&&input.isConnected&&canWrite();
+    feedback("Vérification du matricule…","pending");
+    timer=setTimeout(async()=>{
+      if(!current())return;
+      try{
+        const {data,error}=await sb.rpc("eps_rh_ancien_agent",{p_matricule:target.matricule,p_action:"verifier_matricule",p_avant:target,p_valeurs:{matricule:m}});
+        if(!current())return;
+        if(error)throw error;
+        if(data?.matricule!==m||typeof data.disponible!=="boolean")throw Error("Vérification indisponible.");
+        if(!data.disponible)return feedback(m+" est déjà attribué ou réservé. Saisissez un autre numéro ou touchez « N° libre ».","bad");
+        feedback(choice.method==="sans"?"✓ Numéro disponible. Seul le D est retiré.":choice.method==="free"?"✓ N° libre dans la série de "+eq(choice.equipe)+".":"✓ Numéro disponible. La saisie libre est autorisée hors série.","ok");
+      }catch(e){if(current())feedback(msg(e),"retry")}
+    },wait);
+  }
+  function pick(method,mat){
+    choice.method=method;
+    choice.series=method==="free"?band():"";
+    get("#rhNumber").value=choice.matricule=mat;
+    verifyNumber();
   }
   async function suggest(){
-    const seq=++request,input=get('[name=matricule]'),button=get('[data-rh=free]');
-    button.disabled=true;get('[data-rh=verify]').disabled=true;
-    get(".r-mat-msg").textContent="Recherche d’un numéro libre…";
+    const seq=++request,input=get("#rhNumber"),series=band();
+    clearTimeout(timer);
+    choice.method="free";choice.series="";
+    feedback("Recherche du prochain numéro de la série…","suggest");
     try{
-      const {data,error}=await sb.rpc("agent_matricule_suivant",{p_service:band()});
+      const {data,error}=await sb.rpc("agent_matricule_suivant",{p_service:series});
       if(seq!==request||!live()||!input.isConnected)return;
-      if(error||!data)throw Error(error?"Recherche indisponible. Réessayez.":"Aucun numéro libre dans cette plage.");
-      input.value=choice.matricule=String(data);
-      verifyNumber();
+      if(error||!data)throw Error(error?"Recherche indisponible. Réessayez ou saisissez un numéro.":"Série complète. Saisissez un numéro libre ou reprenez le matricule initial.");
+      pick("free",String(data));
     }catch(e){
       if(seq!==request||!live()||!input.isConnected)return;
-      verifyNumber();fail(msg(e));
+      pick("initial",a.matricule);
+      fail(msg(e));
     }
+  }
+  function updateSeries(){
+    if(choice.method==="free"&&choice.series!==band())suggest();
   }
   function restore(){
     const real=choice.kind==="reprendre";
@@ -166,13 +199,15 @@ async function exEmployes(){
        field("reprise","Date de reprise",choice.reprise,"date",'required min="'+E(a.date_depart||a.date_embauche||"")+'" max="'+today()+'"'):
        '<label>Motif de la correction<textarea data-novx="1" required maxlength="500" rows="2" name="justification" placeholder="Ex. Mauvais dossier sélectionné">'+E(choice.justification)+'</textarea></label>')+
        '<label>Équipe d’affectation<select name="equipe">'+options(unique([a.equipe,...teams.map(x=>x.equipe)]),choice.equipe,eq)+'</select></label><div class="r-flow r-team"></div>'+
-       '<div><label for="rhNumber">Matricule</label><div class="r-row r-number"><input id="rhNumber" name="matricule" aria-describedby="rhMatHelp" value="'+E(choice.matricule)+'" required autocomplete="off" maxlength="20">'+bt("free","N° libre")+bt("initial","Initial")+'</div></div><div id="rhMatHelp" class="m r-mat-msg" role="status"></div></div>'+
+       numberMarkup()+'</div>'+
        '<div class="r-preview">'+pay()+'</div>'+warnings(a)+actions(bt("cancel","Annuler"),bt("verify","Vérifier",null,true)),back);
     affectation();
-    verifyNumber();
+    if(choice.method==="free"&&choice.series!==band())suggest();else verifyNumber();
+    get("#rhNumber").onfocus=e=>e.target.select();
   }
   function review(){
-    if(!form.reportValidity()||!verifyNumber())return;
+    if(!form.reportValidity())return;
+    if(!checked||get("#rhNumber").value.trim().toUpperCase()!==checked)return verifyNumber();
     for(const [key,val] of new FormData(form))if(Object.hasOwn(choice,key))choice[key]=val;
     const real=choice.kind==="reprendre",changed=choice.equipe!==a.equipe;
     if(real&&(!choice.reprise||choice.reprise<choice.depart||choice.reprise>today()))return fail("Vérifiez les dates de départ et de reprise.");
@@ -237,7 +272,8 @@ async function exEmployes(){
     }catch{toast("Réintégration enregistrée. Rechargez l’annuaire pour actualiser les listes.")}
   }
   root.oninput=e=>{const t=e.target;if(choice&&t.name&&t.name!=="kind"&&t.name!=="equipe")choice[t.name]=t.value;
-    if(t.name==="matricule"||t.name==="fonction"||t.name==="service")verifyNumber();
+    if(t.name==="matricule"){choice.method="manual";choice.series="";verifyNumber(260)}
+    if(choice&&(t.name==="fonction"||t.name==="service"))updateSeries();
     if(t.name==="reprise"||t.name==="depart")get(".r-preview").innerHTML=pay();
   };
   root.onchange=e=>{
@@ -247,7 +283,7 @@ async function exEmployes(){
       choice.equipe=t.value;choice.service=a.service;choice.zone="";choice.fonction=a.fonction||"";
       if(!teams.some(x=>x.equipe===choice.equipe&&x.fonction===a.fonction))choice.fonction="";
       if(choice.equipe===a.equipe){choice.fonction=a.fonction;choice.zone=a.zone||""}
-      affectation();verifyNumber();
+      affectation();updateSeries();
     }
   };
   root.onclick=async ev=>{
@@ -268,13 +304,13 @@ async function exEmployes(){
     }
     if(key==="return"){
       teams=AG.filter(x=>(x.site||null)===(a.site||null)&&x.equipe);
-      choice={matricule:a.matricule,kind:"reprendre",depart:a.date_depart||"",reprise:today(),equipe:a.equipe,service:a.service,zone:a.zone||"",fonction:a.fonction||"",justification:""};
+      choice={method:"initial",series:"",matricule:a.matricule,kind:"reprendre",depart:a.date_depart||"",reprise:today(),equipe:a.equipe,service:a.service,zone:a.zone||"",fonction:a.fonction||"",justification:""};
       return restore();
     }
     if(key==="free")return suggest();
-    if(key==="initial"){
-      get('[name=matricule]').value=choice.matricule=a.matricule;return verifyNumber();
-    }
+    if(key==="initial")return pick("initial",a.matricule);
+    if(key==="sans"&&/^[0-9]+D$/i.test(a.matricule))return pick("sans",a.matricule.slice(0,-1));
+    if(key==="retry")return verifyNumber();
     if(key==="verify")return review();
     if(key==="revise")return restore();
     if(key==="confirm")return submit(choice.kind,reviewData);
