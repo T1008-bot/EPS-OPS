@@ -1332,3 +1332,7 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 --   Trigger t_bilan_verifs (bilans_magasin) : le bilan résout les articles comptés et clôt la tâche quand plus rien n'est à vérifier.
 --   Client : fenêtre « ⚠ Stock enregistré insuffisant » + case « Je confirme que cette sortie a réellement eu lieu » + « Valider quand même »,
 --     carte « ⚠️ Inventaire à vérifier » dans Mouvements & stock, badge « ⚠ À vérifier » (stock et bilan, articles en tête du bilan).
+
+-- v286 · Après signature d’une correction de mise à pied ou de demande d’explication,
+-- la remise personnelle ou déléguée est organisée via scripts/eps-v286/remise.sql.
+-- La remise reste à confirmer. Le choix ne modifie ni le pointage ni le document signé.

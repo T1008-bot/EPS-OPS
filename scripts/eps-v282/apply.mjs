@@ -16,5 +16,14 @@ export function apply282(html){
  edit('pth = `de/${d.id}/${refus ? "temoin" : "agent"}.png`;', 'pth = `de/${d.id}/${refus ? "temoin" : "agent"}-r${d.revision_282||0}-${crypto.randomUUID()}.png`;');
  edit('const h = await sha([d.ref, d.matricule, d.objet, d.faits, d.qualification, refus ?', 'const h = await sha([d.ref, d.matricule, d.objet, d.faits, d.qualification, d.revision_282||0, d.mp_debut, d.mp_fin, d.reprise, JSON.stringify(d.dates_282), refus ?');
  edit('const up = await DST().upload(pth, await dURL2blob(png), { upsert: true, contentType: "image/png" }); if (up.error) throw up.error;\n      const h = await sha([d.ref', 'const up = await DST().upload(pth, await dURL2blob(png), { upsert: false, contentType: "image/png" }); if (up.error) throw up.error;\n      const h = await sha([d.ref');
+ edit('${admB("disc", d)}${D282.buttons(d)}','${D282.assignment(d)}${admB("disc", d)}${D282.buttons(d)}');
+ edit('!d.a_signer_282 && !d.remise_app_le && ([d.etabli_par, d.delegue_uid]',
+   'D282.choose(d) ? `<button class="btn p" data-a="dxChoose" data-i="${d.id}" data-r="${d.revision_282}">Organiser la remise</button>` : !d.a_signer_282 && !d.remise_app_le && ([d.etabli_par, d.delegue_uid]');
+ edit('DL = (data || []).filter(d => agSvc(d.agents));','DL = (data || []).filter(d => agSvc(d.agents) || D282.assigned(d));');
+ edit('async function deRemise(id) {','async function deRemise(id,expectedRevision) {');
+ edit('if(d.a_signer_282)return toast("La signature de l’émetteur est attendue.");',
+   'if(expectedRevision!=null&&d.revision_282!==expectedRevision)return toast("Le dossier a changé. Vérifiez la dernière version.");\n  if(d.a_signer_282)return toast("La signature de l’émetteur est attendue.");');
+ edit('const before=TKX[id];TKX[id]=t;', 'if(t.categorie==="Discipline"&&t.assigne_uid===UID&&epOuvert(t)&&await D282.linked(t))return;\n  const before=TKX[id];TKX[id]=t;');
+ edit('if(/^de-app:', 'if(/^remise:\\d+:\\d+$/.test(r))return D282.fromNotice(+r.split(":")[1],+r.split(":")[2]).catch(()=>toast("Remise indisponible."));\n  if(/^de-app:');
  return html;
 }

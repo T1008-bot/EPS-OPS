@@ -16,6 +16,7 @@ const D282=(()=>{
      b+=action("Edit","Modifier");
    }
    if(d.revision_282)b+=action("History","Historique · "+d.revision_282);
+   if(assigned(d)&&/^chef_/.test(ME.role))b+=`<button type="button" class="btn p" data-a="dxReceipt" data-i="${d.id}" data-r="${d.revision_282}">Remettre à l’agent</button>`;
    return b;
  };
  const day=86400000,ms=s=>Date.parse(s+"T00:00:00Z");
@@ -27,6 +28,127 @@ const D282=(()=>{
  const shifts=dates=>dates.map(x=>fd(x.date)+(x.time?" à "+x.time:"")).join(" · ");
  const facts=d=>E(d.dates_282?.length?"Faits du "+shifts(d.dates_282):"Faits du "+fd(d.date_faits));
  const info=d=>`<div class="dxInfo"><b>${E(d.agents?.nom||d.matricule)}</b><span>${E(d.ref)} · ${E(equipeNomLong(d.agents?.equipe||""))}</span></div>`;
+ // Une correction signée et sa remise à l'agent sont deux événements distincts.
+ const current=d=>d.revision_282>0&&d.remise_revision_286===d.revision_282;
+ const choose=d=>d.revision_282>0&&!current(d)&&open(d)&&!d.a_signer_282&&d.etabli_par===UID;
+ const assigned=d=>current(d)&&open(d)&&!d.a_signer_282&&d.delegue_uid===UID;
+ const assignment=d=>current(d)&&d.consigne_remise_286?
+   '<div class="m">Consigne de remise · '+E(d.consigne_remise_286)+'</div>':"";
+ const icon=path=>`<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
+ const choice=(id,path,title,note)=>`<button type="button" class="dxChoice" id="dx${id}">
+    <span>${icon(path)}</span><span><b>${title}</b><small>${note}</small></span>${icon("m9 6 6 6-6 6")}</button>`;
+ async function organise(id,revision){
+   const d=await deLoad(id);
+   if(!choose(d)||d.revision_282!==revision)throw Error("Le dossier a changé. Rouvrez la dernière version.");
+   const map=d.type==="MAP",user=UID;
+   mdOpen(`<div id="dxForm" class="dxDispatch">
+     <div class="row"><div><h2 id="dxHeading">Remise à l’agent</h2>
+       <div class="dxSigned">✓ Version corrigée signée</div></div>${btn("Exit","Fermer")}</div>
+     <div class="dxBox">
+       <div class="row"><b class="dxKind">${map?"Mise à pied":"Demande d’explication"}</b><span class="bd warn">À remettre</span></div>
+       <div><b>${E(d.agents?.nom||d.matricule)}</b><div class="m">${E(d.ref)} · ${E(equipeNomLong(d.agents?.equipe||""))}</div></div>
+       <div class="dxPeriod">${map?`<b>${E(period(d))}</b><div class="m">Reprise le ${fd(d.reprise)}</div>`:`<b>${E(d.objet)}</b><div class="m">${facts(d)}</div>`}</div>
+       ${d.delegue_nom?`<div class="m">Attribution actuelle · ${E(d.delegue_nom)}</div>`:""}
+       ${d.consigne_delegation?`<div class="m">Consigne du document · ${E(d.consigne_delegation)}</div>`:""}
+     </div>
+     <section id="dxOptions"><b>Qui remettra le document à l’agent ?</b>
+       ${choice("Self","M14 3H4v18h12M8 7h5m-5 4h3m1 3 7-7 2 2-7 7-3 1z","Remettre moi-même",
+        map?"Ouvrir le document et recueillir la signature de l’agent.":"Ouvrir la lecture, la réponse et la signature de l’agent.")}
+       ${choice("Delegate","M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2m-1-10h7l-3-3m3 3-3 3M9 3.5a3.5 3.5 0 1 0 .01 0","Déléguer la remise","Choisir une personne habilitée et lui laisser une consigne.")}
+       <div class="dxInfo">Le statut « À remettre » reste affiché jusqu’à la confirmation de la remise à l’agent.</div>
+     </section>
+     <section id="dxDelegation" hidden>
+       <label>Confier la remise à<select id="dxRole">
+         <option value="">Choisir un destinataire</option><option value="rh">Ressources humaines</option>
+         <option value="sup">Son superviseur</option><option value="chef">Son chef d’équipe</option>
+         <option value="autre">Autre personne habilitée…</option></select></label>
+       <label id="dxPeople" hidden>Personne habilitée<select id="dxPerson"></select></label>
+       <div class="m" role="status" id="dxStatus"></div>
+       <label>Consigne <span class="m">· facultatif</span><input id="dxNote286" maxlength="500" placeholder="Ex. À remettre avant la fin du shift"></label>
+       <div class="dxInfo">Après confirmation, le destinataire sera averti et pourra ouvrir la version corrigée dans Discipline.</div>
+       <div class="dxControls">${btn("Back286","← Retour")}${btn("Confirm","Confirmer la délégation","p")}</div>
+     </section><div role="alert" id="dxError" hidden></div></div>`);
+   const root=dx("Form"),active=()=>dx("Form")===root&&$("#md").classList.contains("on")&&UID===user;
+   const error=msg=>{dx("Error").hidden=!msg;dx("Error").textContent=msg;if(msg)dx("Error").scrollIntoView({block:"nearest"})};
+   const rpc=async(mode,dest=null,note=null)=>{
+     if(!active())throw Error("Rouvrez le dossier.");
+     const {data,error:err}=await sb.rpc("eps_remise_286",{p_id:id,p_version:revision,p_mode:mode,p_dest:dest,p_note:note});
+     if(err)throw err;
+     if(mode==="liste"?!Array.isArray(data):!data?.ok)throw Error("Réponse indisponible. Actualisez la liste.");
+     return data;
+   };
+   const role=dx("Role"),person=dx("Person"),confirm=dx("Confirm");
+   let people=null,busy=false;
+   const ready=()=>{
+     confirm.disabled=busy||!(role.value==="rh"||role.value&&person.value);
+     const c=people?.find(p=>p.id===person.value);
+     if(!dx("People").hidden)dx("Status").textContent=c?[c.nom,RL[c.role]||c.role,c.equipe?equipeNomLong(c.equipe):""].filter(Boolean).join(" · "):"";
+   };
+   const update=()=>{
+     const mode=role.value,nominal=mode&&mode!=="rh";
+     const list=(people||[]).filter(c=>mode==="autre"||c[mode]);
+     person.replaceChildren(new Option("Choisir une personne",""));
+     for(const c of list)person.add(new Option(mode==="autre"?[c.nom,RL[c.role]||c.role].join(" · "):c.nom,c.id));
+     dx("People").hidden=!nominal||!list.length;
+     if(nominal&&list.length===1)person.value=list[0].id;
+     dx("Status").textContent=nominal&&!list.length?(people?"Aucun compte disponible. Choisissez une autre option.":"Chargement des destinataires…"):"";
+     ready();
+   };
+   function screen(delegate){
+     dx("Options").hidden=delegate;dx("Delegation").hidden=!delegate;
+     dx("Heading").textContent=delegate?"Déléguer la remise":"Remise à l’agent";
+     error("");$("#mf").scrollTop=0;
+   }
+   async function save(self){
+     if(!active()||busy||(!self&&confirm.disabled))return;
+     busy=true;error("");
+     const controls=root.querySelectorAll("button,input,select");
+     controls.forEach(el=>el.disabled=true);
+     try{
+       const dest=self||role.value==="rh"?null:person.value;
+       const result=await rpc(self?"moi":role.value,dest,self?null:dx("Note286").value.trim()||null);
+       if(!active())return;
+       mdClose();draw();
+       if(self)await deRemise(id,revision);
+       else toast("Remise confiée à "+result.nom+". Le document reste à remettre.");
+     }catch(e){
+       if(active())error(e.message||"Vérifiez la connexion et réessayez.");
+     }finally{
+       busy=false;
+       if(active()){controls.forEach(el=>el.disabled=false);ready()}
+     }
+   }
+   role.onchange=()=>{error("");update()};person.onchange=ready;
+   dx("Exit").onclick=mdClose;dx("Back286").onclick=()=>screen(false);
+   dx("Self").onclick=()=>save(true);confirm.onclick=()=>save(false);
+   dx("Delegate").onclick=async()=>{
+     screen(true);update();
+     if(people)return;
+     try{const list=await rpc("liste");if(active()&&!busy){people=list;update()}}
+     catch(e){if(active()&&!dx("Delegation").hidden&&!busy) error("Liste indisponible. Revenez au choix pour réessayer.")}
+   };
+   screen(false);
+ }
+ async function linked(task){
+   const {data:d,error}=await sb.from("discipline").select("*").eq("tache_id",task.id).maybeSingle();
+   if(error)throw error;
+   if(!d?.remise_revision_286)return false;
+   if(assigned(d))await deRemise(d.id,d.revision_282);
+   else toast("La remise a changé. Consultez Discipline.");
+   return true;
+ }
+ async function fromNotice(id,version){
+   const d=await deLoad(id);
+   if(!current(d)||!open(d)||d.a_signer_282||d.revision_282!==version||
+     !(assigned(d)||d.delegue_dir&&DE_DIRN.includes(ME.role)))return toast("Cette remise n’est plus disponible.");
+   await deRemise(id,version);
+ }
+ ACT.dxReceipt=async b=>{
+   try{await fromNotice(+b.dataset.i,+b.dataset.r)}catch{toast("Remise indisponible. Actualisez la liste.")}
+ };
+ ACT.dxChoose=async b=>{
+   try{await organise(+b.dataset.i,+b.dataset.r)}catch(e){toast(e.message||"Rouvrez le dossier.")}
+ };
  const fields=[["objet","Objet"],["dates_282","Dates et arrivées"],["date_faits","Date des faits"],["faits","Exposé des faits"],["qualification","Qualification"],["affectation","Affectation"],["consigne_delegation","Consigne de remise"]];
  const lines=(d,old)=>fields.filter(([k])=>!(k==="date_faits"&&d.dates_282?.length)&&
    (old?JSON.stringify(old[k])!==JSON.stringify(d[k]):d[k])).map(([k,t])=>{
@@ -275,9 +397,13 @@ const D282=(()=>{
        try{
          const {data,error:err}=await sb.rpc("eps_discipline_282",{p_id:d.id,p_version:d.revision_282,p_action:signOnly?"signer":"corriger",p_data:{...a,signature:png}});
          if(err)throw err;
-         if(dx("Save")===save)mdClose();
-         toast(data?.a_signer?"Correction enregistrée. Signature de l’émetteur attendue.":"Version signée et enregistrée. La remise reste à faire.");
+         const visible=dx("Save")===save&&$("#md").classList.contains("on");
+         if(visible)mdClose();
          draw();
+         if(data?.a_signer||!own)return toast("Correction enregistrée. Signature de l’émetteur attendue.");
+         if(!visible||UID!==d.etabli_par)return;
+         try{await organise(d.id,data.revision)}
+         catch{toast("Version signée. Rouvrez le dossier pour organiser la remise.")}
        }catch(e){
          if(dx("Save")!==save)return;
          signer?.lock(false);
@@ -295,5 +421,5 @@ const D282=(()=>{
      if(action==="History")await history(d);else editor(d,action==="Sign");
    }catch(e){toast(e.message||"Impossible de charger le dossier.")}finally{b.disabled=false}
  };
- return {open,buttons,facts,signature};
+ return {open,buttons,facts,signature,choose,assigned,assignment,linked,fromNotice};
 })();
