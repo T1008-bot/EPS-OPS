@@ -1,6 +1,6 @@
 self.addEventListener("install",e=>self.skipWaiting());
 self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));
-const C="eps-ops-v273-rotation-af";
+const C="eps-ops-v289-connexion";
 const CDN="eps-cdn-1"; /* bibliothèques versionnées : conservées d'une version de l'app à l'autre */
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!=C&&k!=CDN&&k!="eps-nav").map(k=>caches.delete(k))))));
 self.addEventListener("fetch",e=>{
@@ -11,7 +11,7 @@ self.addEventListener("fetch",e=>{
   if(r.mode=="navigate"&&u.origin==self.location.origin&&(u.pathname=="/"||u.pathname=="/index.html")){
     const net=fetch(r,{cache:"no-store"}).then(x=>{if(x.ok){const y=x.clone();caches.open(C).then(c=>c.put("/",y));}return x;});
     const local=()=>caches.match("/");
-    const note=u.searchParams.has("n")||u.searchParams.has("nt");
+    const note=u.searchParams.has("code")||u.searchParams.has("error")||u.searchParams.has("n")||u.searchParams.has("nt");
     e.respondWith(note?net.catch(()=>local().then(m=>m||Response.error())):local().then(m=>m||net)); /* copie locale tout de suite ; la version en ligne est téléchargée en arrière-plan pour l'ouverture suivante */
     e.waitUntil(net.catch(()=>{}));return;}
   if(u.origin==self.location.origin&&/\.(png|webmanifest)$/.test(u.pathname)){e.respondWith(caches.open(C).then(c=>c.match(r).then(m=>{const n=fetch(r).then(x=>{if(x.ok)c.put(r,x.clone());return x;});return m||n;})));}

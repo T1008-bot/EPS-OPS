@@ -1343,3 +1343,7 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 
 -- v288 · Les demandes d’explication pour retard indiquent le début du shift et l’arrivée réelle.
 -- Aucune modification de l’appel ou des documents signés. Aucune migration nécessaire.
+
+-- v289 · Connexion Google et Apple associée au profil EPS existant.
+-- Activer la liaison manuelle et les fournisseurs dans Supabase Auth, inscriptions publiques fermées.
+-- Aucune migration SQL et aucun changement des droits des collaborateurs.
