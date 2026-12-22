@@ -26,7 +26,18 @@ function horaires275(dates,civilite){
     (plural?"n’ont été autorisées par aucun responsable habilité et demeurent":"n’a été autorisée par aucun responsable habilité et demeure")+" sans justification portée à notre connaissance.");
   }
   if(ret.length){
-    phrases.push((abs.length?"Il a également été constaté":"Selon le planning de service et les états de présence disponibles, il a été constaté")+" que vous vous êtes présenté"+e+" à votre poste après l’heure prévue de prise de service lors "+group(ret)+".");
+    const intro=(abs.length?"Il a également été constaté":"Selon le planning de service et les états de présence disponibles, il a été constaté")+" que vous vous êtes présenté"+e;
+    const heure=t=>t.replace(":"," h ");
+    if(ret.length===1&&ret[0].start){
+      const x=ret[0],aff=x.team?" au sein de l’équipe "+x.team:"";
+      phrases.push(`${intro} à votre poste le ${fd(x.date)} à ${heure(x.time)}, alors que votre prise de service${aff} était prévue à ${heure(x.start)}.`);
+    }else if(ret.some(x=>x.start)){
+      const lines=ret.map(x=>"• "+fd(x.date)+" à "+heure(x.time)+(x.start?" (prise de service prévue à "+heure(x.start)+")":"")+(x.team?" — "+x.team:""));
+      phrases.push(intro+" en retard aux shifts suivants.\n"+lines.join("\n"));
+    }else{
+      // Préserver les anciens documents lors de leur réouverture, sans inventer d’horaire.
+      phrases.push(intro+" à votre poste après l’heure prévue de prise de service lors "+group(ret)+".");
+    }
     for(const x of ret)if(x.motif||x.accord)phrases.push("Le "+fd(x.date)+" — "+[x.motif&&"Motif indiqué : "+x.motif,x.accord&&"Autorisation signalée par "+x.accord].filter(Boolean).join(" · ")+".");
   }
   const subject=[abs.length>0&&(abs.length>1?"Absences non justifiées":"Absence non justifiée"),ret.length>0&&(ret.length>1?"Retards":"Retard")].filter(Boolean).join(" et ").replace("et Retard","et retard");
@@ -57,6 +68,7 @@ async function deHistorique275(a,rows){
     if(x.kind==="absence"&&status&&status!=="nj"&&st?.retard_issue!=="absent")
       warn.push(fd(x.date)+" · L’appel ne confirme pas une absence non justifiée. Corrigez les faits si nécessaire.");
     if(x.kind==="retard"){
+      if(x.start&&x.time<x.start)warn.push(fd(x.date)+" · L’heure d’arrivée précède le début du shift. Vérifiez le passage à minuit ou corrigez les horaires.");
       const time=String(st?.retard_heure||line?.h||"").slice(0,5);
       if(time&&time!==x.time)warn.push(fd(x.date)+" · L’heure enregistrée dans l’appel diffère de la saisie ("+time+").");
       if(status==="nj"||st?.retard_issue==="absent")warn.push(fd(x.date)+" · Une absence est enregistrée. Vérifiez l’heure d’arrivée.");
@@ -72,10 +84,13 @@ function deSaisie275(pre){
   const add=(row={})=>{
     const div=document.createElement("div");
     div.className="dates275";
-    div.innerHTML=`<label>Shift du<input type="date" max="${today()}" value="${E(row.date||"")}" ${linked?"readonly":""}></label>
+    div.innerHTML=`<label>Date du shift<input type="date" max="${today()}" value="${E(row.date||"")}" ${linked?"readonly":""}></label>
       <label>Motif<select><option value="absence">Absence</option><option value="retard">Retard</option></select></label>
-      <label>Arrivée<input type="time" value="${E(row.time||"")}"></label>
-      <button class="btn" type="button" aria-label="Retirer la date">×</button>`;
+      <button class="btn" type="button" aria-label="Retirer la date">×</button>
+      <div class="grid275 horaires288">
+        <label>Début du shift<input type="time" name="deStart" value="${E(row.start||"")}"></label>
+        <label>Arrivée réelle<input type="time" name="deArrival" value="${E(row.time||"")}"></label>
+      </div>`;
     const sel=div.querySelector("select"),remove=div.querySelector("button");
     sel.value=row.kind||"absence";div.info=row;
     remove.onclick=()=>{div.remove();sync()};
@@ -88,7 +103,7 @@ function deSaisie275(pre){
       const sel=div.querySelector("select");
       if(!custom&&kind.value!=="mix")sel.value=kind.value;
       sel.parentElement.hidden=kind.value!=="mix";
-      div.querySelector('[type=time]').closest("label").hidden=sel.value!=="retard";
+      div.querySelector(".horaires288").hidden=sel.value!=="retard";
       div.querySelector("button").hidden=!!linked||box.childElementCount===1;
     }
   }
@@ -138,10 +153,16 @@ function deSaisie275(pre){
     if(!cv.value||!deAff()){post.open=true;return toast("Précisez le poste et la civilité.")}
     if(typeof VX!=="undefined"&&VX)return toast("Terminez la dictée.");
     const custom=["autre","consigne"].includes(kind.value),tx=other.value.trim();
-    const rows=custom?[{date:date.value}]:[...box.children].map(d=>({...d.info,date:d.querySelector('[type=date]').value,kind:d.querySelector("select").value,time:d.querySelector('[type=time]').value})).sort((a,b)=>a.date.localeCompare(b.date));
+    const rows=custom?[{date:date.value}]:[...box.children].map(d=>{
+      const row={...d.info,date:d.querySelector('[type=date]').value,kind:d.querySelector("select").value};
+      if(row.kind==="retard")return {...row,start:d.querySelector('[name=deStart]').value,time:d.querySelector('[name=deArrival]').value};
+      return {date:row.date,kind:row.kind};
+    }).sort((a,b)=>a.date.localeCompare(b.date));
     if(rows.some(r=>!r.date||r.date>today()))return toast("Vérifiez les dates des shifts.");
     if(new Set(rows.map(r=>r.date)).size!==rows.length)return toast("Une seule situation par date de shift.");
+    if(rows.some(r=>r.kind==="retard"&&!r.start))return toast("Précisez l’heure de début du shift pour chaque retard.");
     if(rows.some(r=>r.kind==="retard"&&!r.time))return toast("Précisez chaque heure d’arrivée.");
+    if(rows.some(r=>r.kind==="retard"&&r.start===r.time))return toast("L’arrivée coïncide avec le début du shift. Vérifiez le retard.");
     if(custom&&!tx)return toast("Indiquez les faits.");
     const delivery=$("#dedk"),k=delivery.value;
     if((k==="autre"&&!$("#dedl").value)||(["chef","sup"].includes(k)&&!$("#dedm").textContent.startsWith("→")))return toast("Vérifiez le destinataire de la remise.");

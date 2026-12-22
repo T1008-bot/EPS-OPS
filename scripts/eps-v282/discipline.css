@@ -64,3 +64,5 @@
 .dxDispatch .dxControls{display:grid;grid-template-columns:auto 1fr;gap:8px}
 #dxStatus:empty{display:none}
 @media(max-width:360px){.dxDispatch .dxChoice{padding:12px 8px;gap:7px}.dxDispatch .dxControls{grid-template-columns:1fr}}
+
+#dxRows .dxGrid>label:first-child{grid-column:1/-1}

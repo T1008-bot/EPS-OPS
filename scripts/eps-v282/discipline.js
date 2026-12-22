@@ -203,14 +203,16 @@ const D282=(()=>{
  }
  // Lire les dates du modèle EPS existant. Un texte libre n’est jamais remplacé sans accord.
  function initialDates(d){
-   if(d.dates_282?.length)return d.dates_282;
    const suffix=d.objet?.match(/ – Shifts? (?:du|des) ([\d/, ]+)$/);
    const listed=suffix?.[1].match(/\d{2}\/\d{2}\/\d{4}/g)?.map(x=>x.split("/").reverse().join("-"))||[];
    const dates=listed.includes(d.date_faits)?listed:[d.date_faits];
-   return dates.map(date=>{
+   const stored=d.dates_282?.length?d.dates_282:dates.map(date=>({date}));
+   return stored.map(({date,time,start})=>{
      const part=String(d.faits).split(fd(date))[1]||"";
      const m=part.match(/^\s+à\s+(\d{1,2})\s*[:h]\s*(\d{2})/i);
-     return {date,time:m?m[1].padStart(2,"0")+":"+m[2]:""};
+     const arrival=time??(m?m[1].padStart(2,"0")+":"+m[2]:"");
+     const match=part.match(/^\s+à\s+\d{1,2}\s*h\s*\d{2}(?:, alors que votre prise de service(?: au sein de l’équipe [^.\n]+)? était prévue à | \(prise de service prévue à )(\d{2}) h (\d{2})/);
+     return {date,time:arrival,start:arrival?(start||(match?match[1]+":"+match[2]:"")):""};
    });
  }
  function deForm(d){
@@ -221,8 +223,8 @@ const D282=(()=>{
    ${input("affectation","Affectation")}${input("qualification","Qualification",true)}
    ${input("consigne_delegation","Consigne de remise")}</details>`;
    const box=dx("Rows"),orig=initialDates(d),obj=dx("objet"),body=dx("faits");
-   const rows=()=>Array.from(box.children,x=>({date:x.querySelector("input").value,time:x.querySelector('[type="time"]').value}));
-   const team=d.faits?.match(/l’équipe ([^\n,]+?) était affectée/)?.[1]||"";
+   const rows=()=>Array.from(box.children,x=>({date:x.querySelector("input").value,time:x.querySelector('[name=dxArrival]').value,start:x.querySelector('[name=dxStart]').value}));
+   const team=d.faits?.match(/l’équipe ([^\n,]+?) était (?:affectée|prévue à)/)?.[1]||d.faits?.match(/\(prise de service prévue à \d{2} h \d{2}\) — ([^\n]+)/)?.[1]||"";
    const model=list=>horaires275(list.map(x=>({...x,kind:x.time?"retard":"absence",team})),d.civilite);
    let previous=model(orig);
    const standard=obj.value===previous.objet&&body.value===previous.faits;
@@ -244,7 +246,8 @@ const D282=(()=>{
    function append(x){
      const row=document.createElement("div");row.className="dxGrid";
      row.innerHTML=`<label>Date du shift<input type="date" max="${today()}" value="${E(x.date)}"></label>
-       <label>Arrivée réelle<input type="time" value="${E(x.time)}"></label>
+       <label>Début du shift<input name="dxStart" type="time" value="${E(x.start||"")}"></label>
+       <label>Arrivée réelle<input name="dxArrival" type="time" value="${E(x.time)}"></label>
        <button type="button" aria-label="Retirer cette date" class="btn" hidden>Retirer la date</button>`;
      box.append(row);row.oninput=refresh;row.querySelector("button").onclick=()=>{row.remove();refresh()};
      for(const el of box.children)el.querySelector("button").hidden=box.children.length<2;
@@ -256,7 +259,11 @@ const D282=(()=>{
      if(dates.some(x=>!x.date||x.date>today()))throw Error("Vérifiez les dates des shifts.");
      if(lateOnly&&dates.some(x=>!x.time))throw Error("Précisez chaque heure d’arrivée.");
      if(new Set(dates.map(x=>x.date)).size!==dates.length)throw Error("Une seule ligne par date de shift.");
-     const data={dates};
+     if(dates.some(x=>x.start&&!x.time))throw Error("Précisez l’heure d’arrivée ou effacez le début du shift pour une absence.");
+     if(dates.some(x=>x.start&&x.start===x.time))throw Error("Vérifiez le retard et les horaires saisis.");
+     if(standard&&dates.some(x=>x.time&&!x.start&&!orig.some(o=>o.date===x.date&&o.time===x.time&&!o.start)))throw Error("Précisez le début du shift pour chaque retard modifié.");
+     // Conserver le contrat RPC historique. Le début est conservé dans le texte signé.
+     const data={dates:dates.map(({date,time})=>({date,time}))};
      for(const [k] of fields)if(dx(k))data[k]=dx(k).value.trim();
      if(!data.objet||data.faits.length<25)throw Error("Indiquez l’objet et au moins 25 caractères pour les faits.");
      if(!data.affectation&&d.affectation)throw Error("Précisez le poste d’affectation.");

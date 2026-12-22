@@ -1340,3 +1340,6 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- v287 · Notification de mise à pied, modèle A4 vertical sur une seule page.
 -- scripts/eps-v287/contexte.sql permet de lire la date de remise et la suite de la DE
 -- liée sans en reproduire le texte dans la notification. Les PDF archivés sont conservés.
+
+-- v288 · Les demandes d’explication pour retard indiquent le début du shift et l’arrivée réelle.
+-- Aucune modification de l’appel ou des documents signés. Aucune migration nécessaire.

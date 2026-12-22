@@ -18,7 +18,7 @@ export function apply280(source){
  // Même transaction pour l’établissement et la liaison, quelle que soit la remise.
  edit('d=await deRPC274("envoyer",{...args,p_signature:sig});','d=pre?.rt280?await rtDocument(pre,{...args,p_signature:sig}):await deRPC274("envoyer",{...args,p_signature:sig});');
  edit('const { data, error } = await sb.rpc("de_creer", { p_matricule: DESEL.matricule,','const rtCreate=(args)=>pre?.rt280?rtDocument(pre,args).then(data=>({data}),error=>({error})):sb.rpc("de_creer",args);\\n    const { data, error } = await rtCreate({ p_matricule: DESEL.matricule,'.replace("\\n","\n"));
- edit('$("#dePlus275").hidden=true;linked.forEach(add)}','$("#dePlus275").hidden=true;linked.forEach(add);if(pre?.rt280){box.querySelectorAll("input[type=time]").forEach(e=>e.readOnly=true);const test=$("#detst");if(test){test.checked=false;test.disabled=true}}}');
+ edit('$("#dePlus275").hidden=true;linked.forEach(add)}','$("#dePlus275").hidden=true;linked.forEach(add);if(pre?.rt280){box.querySelectorAll("input[name=deArrival]").forEach(e=>e.readOnly=true);const test=$("#detst");if(test){test.checked=false;test.disabled=true}}}');
  // Saisie à 17 h. La ligne du matin et la situation déjà signée restent intactes.
  before('  let prev = old; if (!prev) { const { data } = await sb.from("appels")',`  let rtSoir=null;
   if(mo==="soir"){try{rtSoir=await rtEvening(e,jour)}catch(err){return toast(err.message)}}\n`);
