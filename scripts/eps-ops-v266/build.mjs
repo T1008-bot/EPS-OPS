@@ -3,7 +3,19 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 const source=process.cwd(),out=path.join(source,'dist'),patch=path.join(source,'scripts','eps-ops-v266');
 fs.rmSync(out,{recursive:true,force:true});
-for(const name of fs.readdirSync(source)){if(['.git','.vercel','node_modules','dist','scripts'].includes(name))continue;fs.cpSync(path.join(source,name),path.join(out,name),{recursive:true})}
+// Le dépôt contient aussi des documents internes. Publier uniquement les fichiers de l’application.
+const assets=[
+ 'index.html','asecna.html','manifest.webmanifest','sw.js','apple-touch-icon.png',
+ 'icon-192.png','icon-512.png','icon-maskable-192.png','icon-maskable-512.png',
+ 'modeles/logo_eps_conges.png','archives/programme-vol-2026-11-18.html',
+ 'vols.html','vols.webmanifest','vols-data.json','vols-reference.json',
+ 'vols-icon-180.png','vols-icon-192.png','vols-icon-512.png'
+];
+for(const name of assets){
+ const dest=path.join(out,name);
+ fs.mkdirSync(path.dirname(dest),{recursive:true});
+ fs.copyFileSync(path.join(source,name),dest);
+}
 const brand=s=>s.replace(/(?<![\w-])EPS OPS(?![\w-])/gi,'EPS OPERTAIONS').replaceAll('EPS-OPS-','EPS-OPERTAIONS-').replaceAll('EPS-Ops-','EPS-OPERTAIONS-');
 const subst=(s,a,b,label='replacement')=>{if(!s.includes(a))throw Error('Patch source absent: '+label);return s.split(a).join(b)};
 let html=fs.readFileSync(path.join(source,'index.html'),'utf8');
@@ -304,16 +316,22 @@ html=subst(html,'+ (await relaisCarte().catch(() => ""))','+ sm272Card() + (awai
 html=subst(html,'PSM / LDM : dernier e-mail reçu','Messages de vol (tous relais) · dernier e-mail reçu','état relais');
 import {apply275} from '../eps-v275/apply.mjs';
 html=apply275(html);
+import {apply280} from "../eps-v280/apply.mjs";
+html=apply280(html);
+import {apply281} from "../eps-v281/apply.mjs";
+html=apply281(html,out);
+import {apply282} from "../eps-v282/apply.mjs";
+html=apply282(html);
 const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).sort((a,b)=>b.length-a.length);
 const code=scripts[0];if(!code||code.length<1000000)throw Error('Main app script not found');
 const pieces=safeCuts(code);if(pieces.some(x=>x.length>900000))throw Error('Oversized script chunk');
 pieces.forEach((x,i)=>{new Function(x);fs.writeFileSync(path.join(out,`eps-app-v266-${i+1}.js`),x)});
-const tags=pieces.map((_,i)=>`<script src="/eps-app-v266-${i+1}.js?v=275"></script>`).join('\n');
+const tags=pieces.map((_,i)=>`<script src="/eps-app-v266-${i+1}.js?v=284"></script>`).join('\n');
 html=subst(html,'<script>'+code+'</script>',tags,'script links');
 fs.writeFileSync(path.join(out,'index.html'),html);
 const vol=path.join(out,'vols.html');if(fs.existsSync(vol)){let s=brand(fs.readFileSync(vol,'utf8'));fs.writeFileSync(vol,s)}
 const manifest=path.join(out,'manifest.webmanifest');if(fs.existsSync(manifest))fs.writeFileSync(manifest,brand(fs.readFileSync(manifest,'utf8')));
-const sw=path.join(out,'sw.js');if(fs.existsSync(sw)){let s=brand(fs.readFileSync(sw,'utf8'));s=s.replace(/const C="eps-ops-v(?:266-vols-actualisation|273-rotation-af)";/,'const C=\"eps-ops-v275-saisie\";').replace('/\\.(png|webmanifest)$/','/\\.(png|webmanifest|js)$/').replace('showNotification(d.titre||"EPS OPERTAIONS",{body:d.corps||""','showNotification(String(d.titre||"EPS OPERTAIONS").replace(/\\bEPS OPS\\b/gi,"EPS OPERTAIONS"),{body:String(d.corps||"").replace(/\\bEPS OPS\\b/gi,"EPS OPERTAIONS")');fs.writeFileSync(sw,s)}
+const sw=path.join(out,'sw.js');if(fs.existsSync(sw)){let s=brand(fs.readFileSync(sw,'utf8'));s=s.replace(/const C="eps-ops-v(?:266-vols-actualisation|273-rotation-af)";/,'const C=\"eps-ops-v284-signature-map\";').replace('/\\.(png|webmanifest)$/','/\\.(png|webmanifest|js)$/').replace('showNotification(d.titre||"EPS OPERTAIONS",{body:d.corps||""','showNotification(String(d.titre||"EPS OPERTAIONS").replace(/\\bEPS OPS\\b/gi,"EPS OPERTAIONS"),{body:String(d.corps||"").replace(/\\bEPS OPS\\b/gi,"EPS OPERTAIONS")');fs.writeFileSync(sw,s)}
 function brandWebFiles(dir){for(const name of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,name.name);if(name.isDirectory()){brandWebFiles(p);continue}if(!/\.(html|js|webmanifest)$/i.test(p))continue;const raw=fs.readFileSync(p);if(raw.includes(0))continue;const text=raw.toString('utf8');if(Buffer.from(text,'utf8').equals(raw)){const next=brand(text);if(next!==text)fs.writeFileSync(p,next)}}}
 brandWebFiles(out);
 const ase=path.join(out,'asecna.html');if(fs.existsSync(ase)){let s=brand(fs.readFileSync(ase,'utf8'));s=s.replace('Ce lien fonctionne une seule fois et autorise cet appareil pour 30 jours.','Ce lien à usage unique expire après 24 h. Une fois activé, cet appareil reste autorisé sans limite de durée jusqu’à révocation.');const i=s.indexOf('<script>'),j=s.indexOf('</script>',i),script=s.slice(i+8,j);s=s.replace(/sha256-[^']+/,'sha256-'+crypto.createHash('sha256').update(script).digest('base64'));fs.writeFileSync(ase,s)}
