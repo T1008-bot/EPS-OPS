@@ -1336,3 +1336,7 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- v286 · Après signature d’une correction de mise à pied ou de demande d’explication,
 -- la remise personnelle ou déléguée est organisée via scripts/eps-v286/remise.sql.
 -- La remise reste à confirmer. Le choix ne modifie ni le pointage ni le document signé.
+
+-- v287 · Notification de mise à pied, modèle A4 vertical sur une seule page.
+-- scripts/eps-v287/contexte.sql permet de lire la date de remise et la suite de la DE
+-- liée sans en reproduire le texte dans la notification. Les PDF archivés sont conservés.
