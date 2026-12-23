@@ -1,0 +1,43 @@
+
+.pk-root:empty,.pk-msg:empty{display:none}
+.pk-root,.pk-root *{box-sizing:border-box}
+.pk-root{color:#11284b;font-size:15px;line-height:1.4}
+.pk-root svg{display:block;width:25px;height:25px;flex:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.pk-root.pk-root button{min-height:44px;margin:0;padding:0;border:0;cursor:pointer;font:inherit;font-weight:640;letter-spacing:normal;box-shadow:none;text-transform:none;color:#1957a8;background:none}
+.pk-root.pk-root button:disabled{opacity:.64;cursor:wait}
+.pk-root.pk-root button:focus-visible{outline:3px solid #6eaaf3;outline-offset:2px}
+.auth290 .pk-root button.pk-quick{height:50px;width:100%;display:flex;align-items:center;justify-content:center;gap:11px;background:#eaf3ff;border:1px solid #a8c6ee;border-radius:14px;margin:10px 0 16px;box-shadow:0 1px 3px #153a610c;color:#154f9c;font-size:16px}
+.auth290.it-login .pk-root button.pk-quick{margin:12px 0 23px;background:#eff6ff}
+.auth290 .pk-root button.pk-quick:hover{background:#dbeaff}
+.auth290 .pk-root:not(:empty)+.pk-welcome{display:none}
+.auth290.eps-login .access-form:has(.pk-quick) .divider290{margin:14px 0}
+.auth290.eps-login .access-form:has(.pk-quick) .pair290{margin-top:13px}
+.auth290.eps-login .access-form:has(.pk-quick) .enter290.cta{margin-top:16px}
+.auth290.eps-login .access-form:has(.pk-quick) .access-help{margin:5px 0}
+.pk-root .pk-msg{color:#065e42;background:#e6f8ee;border:1px solid #b0e3c7;border-radius:12px;margin:4px 0 12px;padding:12px 14px;font-size:14px;line-height:1.45}
+.pk-root .pk-msg.pk-bad{background:#fff4eb;color:#8a3e17;border-color:#f2d5b5}
+.methods290 .pk-root:not(:empty){border-bottom:1px solid #dae4f1;padding:2px 0}
+.pk-root.pk-root .pk-row,.pk-root .pk-entry{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:13px 0;min-height:75px}
+.pk-row>svg{box-sizing:content-box;color:#1756a4;background:#eaf3ff;padding:7px;border-radius:12px}
+.pk-root .pk-text{flex:1;min-width:0;color:#11284b;text-align:left;overflow-wrap:anywhere}
+.pk-root .pk-text b{font-size:15.5px;font-weight:700;letter-spacing:-.3px;line-height:1.28}
+.pk-root .pk-text small{display:block;font-size:13.5px;color:#526987;font-weight:450;margin-top:4px}
+.pk-root .pk-row strong{color:#1c59a9;font-size:14px}
+.pk-root .pk-dialog{position:fixed;inset:0;margin:auto auto 0;max-height:92vh;max-height:92dvh;overflow:auto;text-align:center;max-width:100%;width:min(100%,445px);border:none;border-radius:26px 26px 0 0;padding:18px 22px calc(20px + env(safe-area-inset-bottom));background:white;color:#11284b;box-shadow:0 -8px 36px #04133014}
+.pk-root .pk-dialog::before{display:block;margin:0 auto 21px;content:"";background:#d2dae5;height:5px;width:42px;border-radius:9px}
+.pk-root .pk-dialog::backdrop{background:#0c22476e}
+.pk-root .pk-dialog>svg{box-sizing:content-box;width:39px;height:39px;border-radius:20px;background:#eaf3ff;color:#1b5bb1;padding:13px;margin:0 auto 17px}
+.pk-root .pk-dialog h2{display:block;text-align:center;font-size:22px;line-height:1.25;font-weight:720;letter-spacing:-.54px;margin:0 0 9px}
+.pk-root .pk-dialog p{font-weight:440;margin:0 0 19px;font-size:15.5px;color:#526884;line-height:1.45;overflow-wrap:anywhere}
+.pk-root .pk-dialog p.pk-info{font-size:14px;text-align:left;border-radius:12px;padding:13px 15px;background:#f2f6fb;color:#445f82}
+.pk-root .pk-dialog .pk-confirm{background:#205eb5;color:white;width:100%;min-height:50px;padding:9px 12px;border-radius:13px;font-size:16px}
+.pk-root .pk-dialog .pk-danger{background:#be3135}
+.pk-root .pk-dialog .pk-remove{color:#af292e;font-size:14px}
+.pk-root.pk-root button.pk-link{display:block;width:100%;margin:5px auto 0;font-size:15px}
+.pk-root.pk-root button.pk-test{margin:0 auto 8px;border-radius:12px;background:#f1f6fe;font-size:14px}
+.pk-entry+.pk-entry{border-top:1px solid #dce6f1}
+.pk-entry svg{color:#1b5bb1}
+.pk-list{overflow:auto;max-height:34vh;margin-bottom:16px}
+@media(min-width:600px){.pk-root .pk-dialog{margin:auto;border-radius:24px}}
+@media(max-height:750px){.auth290 .pk-root button.pk-quick,.auth290.it-login .pk-root button.pk-quick{margin:7px 0 12px;height:46px}}
+@media(prefers-reduced-motion:no-preference){.pk-root .pk-dialog[open]{animation:pkOpen .18s ease-out}@keyframes pkOpen{from{transform:translateY(12px)}}}

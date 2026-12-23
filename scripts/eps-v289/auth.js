@@ -22,7 +22,10 @@ async function epsSettings289() {
     const r = await fetch(sb.supabaseUrl+"/auth/v1/settings", {
       headers:{apikey:sb.supabaseKey}, cache:"no-store", signal:ctrl.signal
     });
-    return r.ok ? epsAvailable289(await r.json()) : [];
+    if(!r.ok)return [];
+    const settings=await r.json(), available=epsAvailable289(settings);
+    if(settings?.passkeys_enabled===true)available.push("passkey");
+    return available;
   } catch { return []; } finally { clearTimeout(timer); }
 }
 function epsHas289(user, provider) {

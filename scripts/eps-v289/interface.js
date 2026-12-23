@@ -6,7 +6,7 @@ function epsLoginView290(err) {
       <!-- airport290 -->
     </div>
     <div class="access-form"><h1>Connexion</h1>
-    <p class="welcome291">Accédez à votre espace de travail.</p>
+    <div class="pk-root" id="epsKeysLogin"></div><p class="welcome291 pk-welcome">Accédez à votre espace de travail.</p>
     ${err ? `<div class="alert290" role="alert">${E(err)}</div>` : ""}
     <form id="lf"><label for="t">Téléphone ou e-mail</label>
     <div class="field290"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4.5 21v-1.5a6 6 0 0 1 6-6h3a6 6 0 0 1 6 6V21"/></svg><input id="t" type="text" inputmode="email" autocomplete="username" placeholder="Votre identifiant" autocapitalize="none" spellcheck="false" required></div>
@@ -71,6 +71,7 @@ async function epsLogin289(anchor) {
   const available = await epsSettings289();
   const methods = ["apple","google"].filter(p=>available.includes(p));
   if(!anchor?.isConnected || !box?.isConnected)return;
+  if(available.includes("passkey"))epsMountKeys292($("#epsKeysLogin"),null);
   if(!methods.length){box.replaceChildren();return;}
   box.innerHTML='<div class="divider290">ou</div>'+methods.map(p=>`<button class="enter290 provider290" type="button" data-social="${p}">${epsMethods289[p].icon}Continuer avec ${epsMethods289[p].name}</button>`).join("");
   $("#help290").innerHTML=`<details class="access-help"><summary><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4.5 2.6Q12 12 12 14m0 3v.25"/></svg>Première connexion avec ${methods.map(p=>epsMethods289[p].name).join(" ou ")}</summary>
@@ -106,10 +107,11 @@ async function epsAccount289() {
   const uid=UID;
   if(!epsOwner290(uid))return "";
   const [methods,{data:{user}}]=await Promise.all([epsSettings289(),sb.auth.getUser()]);
-  if(!user?.email_confirmed_at || user.id!==uid || !epsOwner290(uid))return "";
+  if(!(user?.email_confirmed_at || user?.phone_confirmed_at) || user.id!==uid || !epsOwner290(uid))return "";
   const banner=epsBanner290(user);
   const visible=Object.keys(epsMethods289).filter(p=>methods.includes(p)||epsHas289(user,p));
-  if(!visible.length)return banner;
+  const keys=methods.includes("passkey")?'<div class="pk-root" id="epsKeysProfile"></div>':'';
+  if(!visible.length && !keys)return banner;
   const row=p=>{
     const ids=p==="google"?epsGoogle290(user):user.identities.filter(i=>i.provider===p&&i.user_id===uid);
     const label=epsMethods289[p].name;
@@ -121,7 +123,7 @@ async function epsAccount289() {
       </span>${ids.length?'<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>':'<b>Associer</b>'}
     </button>`;
   };
-  return banner+`<section class="card methods290"><h2>Moyens de connexion</h2>${visible.map(row).join("")}</section>`;
+  return banner+`<section class="card methods290"><h2>Moyens de connexion</h2>${keys}${visible.map(row).join("")}</section>`;
 }
 function epsPanel290(title,body) {
   mdOpen(`<div class="google290"><div class="gHead290"><h2>${title}</h2><button type="button" id="gClose290" aria-label="Fermer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
