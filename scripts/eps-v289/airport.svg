@@ -1,36 +1,68 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 156" class="illustration" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<svg xmlns="http://www.w3.org/2000/svg" class="oum291" viewBox="0 104 390 176" aria-hidden="true" focusable="false">
  <defs>
- <linearGradient id="windowsAirport290" x2="0.1" y2="1"><stop stop-color="#e6f5ff"/><stop offset="1" stop-color="#74afe8"/></linearGradient>
- <pattern id="panesAirport290" width="10" height="8" patternUnits="userSpaceOnUse"><rect width="8.8" height="6.5" fill="#86bcf6"/></pattern>
- <pattern id="dotsAirport290" width="6" height="4" patternUnits="userSpaceOnUse"><rect width="3" height="1.5" rx=".4" fill="#cef0ff"/></pattern>
+  <linearGradient id="oumFade291" x2="0" y2="1">
+   <stop stop-color="white" stop-opacity="0"/>
+   <stop offset=".04" stop-color="white" stop-opacity=".73"/>
+   <stop offset=".14" stop-color="white"/>
+  </linearGradient>
+  <mask id="oumHorizon291" maskUnits="userSpaceOnUse" x="-12" y="142" width="414" height="138">
+   <rect x="-12" y="142" width="414" height="138" fill="url(#oumFade291)"/>
+  </mask>
+  <linearGradient id="oumTrail291">
+   <stop stop-color="white" stop-opacity="0"/>
+   <stop offset=".5" stop-color="white" stop-opacity=".96"/>
+   <stop offset="1" stop-color="white"/>
+  </linearGradient>
+  <clipPath id="oumTower291"><rect x="305" y="70" width="80" height="103"/></clipPath>
  </defs>
- <path d="M0 114Q37 90 74 98T130 99Q188 78 247 94T390 81V155H0Z" fill="#6da6ef" opacity=".35"/>
- <path d="M0 109Q16 98 61 101T144 90Q178 88 242 103T390 92V150H0Z" fill="#8fc2fa" opacity=".32"/>
- <g fill="#b6ddff" opacity=".28"><path d="M167 62h72c-5-6-9-7-14-6q-10-18-28-4-13-5-18 5-8 0-12 5"/><path d="M322 38h74V24q-14-10-26 4-13-6-20 3-19 0-28 7M0 71h52q-5-4-13-5-7-9-15-6-9-14-24-7Z"/></g>
- <path d="M-18 91C42 91 107 62 164 37" fill="none" stroke="#c4e6ff" stroke-width="1.4" stroke-dasharray="4 6" stroke-linecap="round" class="contrail"/>
- <g class="takeoff" color="#fff"><g transform="translate(164 16) rotate(-8 18 17) scale(.83)"><path fill="currentColor" d="M1 22.6 4 20l8 2 14-4-18-15 4-2L38 15l17-4c4-.9 10-.3 10 2 0 2-4 3-7 4l-19 5-15 20-5 1 7-18-13 2-6 1-5-1 2-2-3-2Z"/><path d="m6 24-6-9 3-1 10 7z" fill="currentColor"/></g></g>
- <g stroke-width="1" stroke="#b6dcff" fill="#4885ce"><path d="M304 6v26m-8-16v16m18-13v14m-28-10v9"/><circle cx="304" cy="6" r="1.6" fill="#ffccbb" stroke="none"/></g>
- <g transform="translate(304 0)">
- <path fill="#184f94" d="M-10 49H10L12 131H-11Z"/><path fill="#76afe9" d="M-9 53H-1V129H-11Z"/>
- <path fill="#aad2fa" d="M-7 55H-3L-5 119H-9Z"/>
- <path fill="#163e76" d="M-21 49H21L11 61H-11Z"/><path fill="#81bdf1" d="M-20 49H-3L-5 61H-11Z"/>
- <path fill="#1c5295" d="M-24 34H24L19 50H-19Z"/><path d="M-21 35h42l-4 10h-34Z" fill="url(#windowsAirport290)"/>
- <path fill="#387bca" d="M1 35h20l-4 10H2Z"/>
- <path d="M-14 34l3 12m4-12 1 12M1 34v12m7-12-1 12m8-12-2 12" stroke="#174984" stroke-width="1.6"/>
- <path d="M-26 31h52v4h-52M-25 48h50v3h-50" fill="#17487e"/>
- <path d="M-25 31l11-4h28l11 4zM-24 48h48v-1h-48" fill="#d2eaff"/><path d="M-12 27v-5h23v5" fill="#79b5ef"/><path d="M-16 24v-1h32v1" fill="#ddedff"/>
- <path d="M-24 47V43m48 0v4m-48-4h5m38 0h5" stroke="#d8f0ff" fill="none" stroke-width=".7"/>
- </g>
- <g fill="#2e68b2"><path d="M168 114h20V97h14v-4h13v5h9v-6h24v18h13V94h17v17h46V88h27v10h44v43H152Z"/>
- <path d="M-6 103h18V82h13v19h8v-8h36v21H0Z"/></g>
- <path fill="url(#dotsAirport290)" d="M198 100h51v14h-51zM325 92h22v16h-22zM8 96h40v8H8z"/>
- <path fill="#19549c" d="M-5 98Q66 138 145 96T275 99L395 85V159H-5Z"/>
- <path d="M-5 103Q68 137 145 100T280 101L390 89V141H-2" fill="url(#panesAirport290)"/>
- <path d="M240 101Q277 111 391 83L393 93Q292 116 243 106" fill="#17498f"/>
- <path d="M238 96Q273 109 391 82" fill="none" stroke="#b1d9ff" stroke-width="3.5"/>
- <path d="M-5 95Q54 118 124 88C163 72 207 73 248 93L276 107Q205 85 166 93T72 121Q34 126-5 109Z" fill="#d2eaff"/>
- <path d="M-5 99Q63 124 140 91Q197 68 276 107Q206 88 166 97T77 124Q31 128-5 105Z" fill="#5996d9"/>
- <path d="M-4 103Q54 129 138 98Q191 76 277 108" fill="none" stroke="#164688" stroke-width="4"/>
- <path d="M29 114l9 26m50-26-9 25m57-39 13 38m61-43-9 41m57-32 10 32m66-38-3 39m46-48-6 48" stroke="#e3f3ff" stroke-width="3"/>
- <path d="M0 128h390v25H0Z" fill="#123a79"/>
- </svg>
+ <image href="/oumtounsy-291.webp" x="-12" y="142" width="414" height="138" mask="url(#oumHorizon291)"/>
+ <g opacity=".9" clip-path="url(#oumTower291)"><g transform="translate(342 78) scale(0.62)">
+  <g fill="none" stroke="#334e69" stroke-linecap="round" stroke-width="1.15">
+   <path d="M0 0v26m-7-14v13M12 8v20m-26-11v9m30-10v10"/>
+   <path d="M-2 24V13h4v11M10 11h4M-2 8h4" stroke-width=".7"/>
+  </g>
+  <g class="beacon"><circle cy=".8" r="5.5" fill="#ff4837" opacity=".21"/><circle cy=".8" r="2.1" fill="#ff4837"/><circle cy=".8" r=".87" fill="#fff4de"/></g>
+  <rect x="-12" y="20" width="21" height="9" fill="#5c7a96"/>
+  <rect x="-10" y="20" width="8" height="8" fill="#f9f4e9"/>
+  <path d="M-14 21h26" stroke="#edf3f5" stroke-width="1.1"/>
+  <path d="M-10 66H10L13 158H-13Z" fill="#5c7a96"/>
+  <path d="M-10 66h10v92h-13Z" fill="#f9f4e9"/>
+  <path d="M-5 66h9l1 92H-6Z" fill="#afc2cd"/>
+  <path d="M-9 63h19l.4 14-20.7 5Z" fill="#334e69" opacity=".32"/>
+  <path d="M-2 79v63" stroke="#334e69" stroke-width="2.65" stroke-dasharray="4.4 3.4" opacity=".8"/>
+  <path d="M-9 78l-1.8 64" stroke="#edf3f5" fill="none" opacity=".7"/>
+  <path d="M-24 51H24L10 69H-10Z" fill="#334e69"/>
+  <path d="M-23 54h15l6 14h-9Z" fill="#afc2cd"/>
+  <path d="M-8 54H8L3 68h-6Z" fill="#5c7a96"/>
+  <path d="M-21 56h42M-14 66h28" stroke="#27394e" stroke-width="2"/>
+  <path d="M-30 31h60l-6 19H-24Z" fill="#27394e"/>
+  <path d="M-27 34h54l-4 12h-46Z" fill="#7ebdd8"/>
+  <path d="M-27 34h23l-7 12h-12Z" fill="#e7f9ff" opacity=".8"/>
+  <path d="M6 34h21l-4 12H5Z" fill="#5c7a96" opacity="0.7"/>
+  <path d="M-21 33l4 14m5-14 2 14m6-14 .6 14m7-14-.3 14m9-14-2 14m11-14-4 14" stroke="#334e69" fill="none" stroke-width="1.3"/>
+  <path d="M-32 31l16-6h32l16 6Z" fill="#f9f4e9"/>
+  <path d="M3 25H16L32 31H11Z" fill="#afc2cd"/>
+  <path d="M-32 31h64" stroke="#334e69" stroke-width="3"/>
+  <path d="M-30 29.5h58" stroke="#edf3f5" stroke-width="1.3"/>
+  <path d="M-29 48h58v5h-58Z" fill="#334e69"/>
+  <path d="M-29 48h58" stroke="#edf3f5" stroke-width="1.25"/>
+  <path d="M-29 48V43h4m54 5V43h-4M-28 51H28" stroke="#afc2cd" stroke-width=".9" fill="none"/>
+  <g fill="#e7f9ff"><rect x="-21" y="49.5" width="2.5" height=".9"/><rect x="-14.25" y="49.5" width="2.5" height=".9"/><rect x="-7.5" y="49.5" width="2.5" height=".9"/><rect x="-0.75" y="49.5" width="2.5" height=".9"/><rect x="6" y="49.5" width="2.5" height=".9"/><rect x="12.75" y="49.5" width="2.5" height=".9"/><rect x="19.5" y="49.5" width="2.5" height=".9"/></g>
+  <path d="M-11 69H11" stroke="#27394e" stroke-width="1.25"/>
+ </g></g>
+ <path class="route291" d="M-35 124Q87 134 173 138Q232 140 269 126" stroke="url(#oumTrail291)" stroke-width="1.55" stroke-dasharray="3 6" fill="none" stroke-linecap="round" opacity=".95"/>
+ <g class="aircraft291" transform="translate(269 126) rotate(-20) scale(.85)">
+ <g transform="translate(-36 -14)">
+ <path fill="#93caff" d="M23 15L10 2h6l21 11zM49 13 34 .5h5l23 12.7z"/>
+ <path fill="#fff" d="M5 12 0 1.5h5l10 10 45-.4 4.4 1c6 2.5 6.2 5.1-.5 5.8l-45 .4Q9 18 2 14L0 11Z"/>
+ <path fill="#93caff" d="M4 14.9Q27 17 68 16.1q-.7 2-7.8 2H17Q10 18.3 4 14.9"/>
+ <path fill="#fff" d="M27 15.4h19l-20 13.7h-6l9-11.3Z"/>
+ <path fill="#93caff" d="M22 28.8 39 16h7L26 29Z"/>
+ <path fill="#fff" d="M32.2 20h10.7v4H32q-4-.4.2-4Z"/>
+ <path d="M42.5 20v4.1" stroke="#93caff" stroke-width="2"/>
+ <path fill="#fff" d="m12 13-8 7H0l4-7Z"/>
+ <path d="M2.5 3h2.3l4.6 5H6Z" fill="#4380ca"/>
+ <path d="M58.6 12.5h4l2 1.2h-5Z" fill="#93caff"/>
+ <path d="M19 13.8h36" stroke="#93caff" stroke-width="1.35" stroke-linecap="round" stroke-dasharray=".38 3"/>
+ </g></g>
+</svg>

@@ -2,18 +2,19 @@
 function epsLoginView290(err) {
   return `<div class="auth290 eps-login"><div class="access-panel">
     <div class="brandArt"><div class="brandName"><div><img src="${LG_EPS}" alt="EPS"></div>
-      <div><strong>EPS OPERATIONS</strong><small>Aéroport de Nouakchott</small></div></div>
+      <div><strong>EPS OPERATIONS</strong><small>Nouakchott–Oumtounsy</small></div></div>
       <!-- airport290 -->
     </div>
     <div class="access-form"><h1>Connexion</h1>
+    <p class="welcome291">Accédez à votre espace de travail.</p>
     ${err ? `<div class="alert290" role="alert">${E(err)}</div>` : ""}
-    <div id="social290" aria-live="polite"><div class="enter290" aria-busy="true"><span class="spin290"></span>Options de connexion…</div><div class="divider290">ou</div></div>
     <form id="lf"><label for="t">Téléphone ou e-mail</label>
     <div class="field290"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4.5 21v-1.5a6 6 0 0 1 6-6h3a6 6 0 0 1 6 6V21"/></svg><input id="t" type="text" inputmode="email" autocomplete="username" placeholder="Votre identifiant" autocapitalize="none" spellcheck="false" required></div>
     <div class="pair290"><label for="pw">Mot de passe</label><button type="button" id="mdpo">Mot de passe oublié ?</button></div>
     <div class="field290"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg><input id="pw" type="password" autocomplete="current-password" placeholder="Votre mot de passe" autocapitalize="none" spellcheck="false" required>
       <button type="button" aria-label="Afficher le mot de passe" id="eye290"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg></button></div>
     <button type="submit" class="enter290 cta">Se connecter <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button></form>
+    <div id="social290" aria-live="polite"><div class="divider290">ou</div><div class="enter290" aria-busy="true"><span class="spin290"></span>Options de connexion…</div></div>
     <div id="help290"></div>
     <div class="access-foot"><button type="button" id="ins" style="display:none"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Installer l’application</button></div>
     </div></div></div>`;
@@ -41,13 +42,37 @@ function epsWait290(button,label) {
   addEventListener("pageshow",restore,{once:true});
   return restore;
 }
+// L'état statique du SVG correspond à la fin du décollage.
+function epsTakeoff291(scene) {
+  if (!scene || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const path=scene.querySelector(".route291"), plane=scene.querySelector(".aircraft291");
+  const beacon=scene.querySelector(".beacon"), length=path.getTotalLength();
+  const start=performance.now();
+  function draw(now) {
+    if (!scene.isConnected) return;
+    const t=Math.min(1,Math.max(0,(now-start)/2650));
+    const d=length*(1-(1-t)**2.25);
+    const pos=path.getPointAtLength(d), next=path.getPointAtLength(Math.min(length,d+2));
+    const prev=path.getPointAtLength(Math.max(0,d-2));
+    const angle=Math.atan2(next.y-prev.y,next.x-prev.x)*180/Math.PI;
+    plane.setAttribute("transform",`translate(${pos.x} ${pos.y}) rotate(${angle}) scale(.85)`);
+    const count=Math.max(0,Math.floor((d-30)/9));
+    path.setAttribute("stroke-dasharray","3 6 ".repeat(count)+"0 500");
+    path.style.opacity=count?".95":"0";
+    beacon.style.opacity=String(.62+.38*Math.cos(3*Math.PI*t)**2);
+    if (t<1) requestAnimationFrame(draw);
+  }
+  draw(start);
+}
 async function epsLogin289(anchor) {
+  epsTakeoff291($(".eps-login .oum291"));
   epsReveal290($("#pw"),$("#eye290"));
   const box=$("#social290");
-  const methods = await epsSettings289();
+  const available = await epsSettings289();
+  const methods = ["apple","google"].filter(p=>available.includes(p));
   if(!anchor?.isConnected || !box?.isConnected)return;
   if(!methods.length){box.replaceChildren();return;}
-  box.innerHTML=methods.map(p=>`<button class="enter290 provider290" type="button" data-social="${p}">${epsMethods289[p].icon}Continuer avec ${epsMethods289[p].name}</button>`).join("")+'<div class="divider290">ou</div>';
+  box.innerHTML='<div class="divider290">ou</div>'+methods.map(p=>`<button class="enter290 provider290" type="button" data-social="${p}">${epsMethods289[p].icon}Continuer avec ${epsMethods289[p].name}</button>`).join("");
   $("#help290").innerHTML=`<details class="access-help"><summary><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4.5 2.6Q12 12 12 14m0 3v.25"/></svg>Première connexion avec ${methods.map(p=>epsMethods289[p].name).join(" ou ")}</summary>
     <p>Connectez-vous d’abord avec votre mot de passe EPS. Dans <b>Mon profil</b>, ouvrez <b>Moyens de connexion</b> puis choisissez <b>Associer</b>.</p></details>`;
   box.onclick=async e=>{

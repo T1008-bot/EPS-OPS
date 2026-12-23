@@ -89,3 +89,20 @@ test('Confirmation et annulation ne retirent que le compte Google choisi',async(
     assert.deepEqual(removed,[drop]);
   }
 });
+
+test('Connexion v291 : mot de passe en premier, Google en dernier, uniquement les fournisseurs activés', async () => {
+  const nodes={'#pw':{},'#eye290':{},'#help290':{},'#social290':{isConnected:true,replaceChildren(){this.innerHTML=''}}};
+  const ctx={LG_EPS:'logo', $:key=>nodes[key], epsMethods289:{google:{name:'Google',icon:''},apple:{name:'Apple',icon:''}}};
+  runInNewContext(fs.readFileSync(new URL('interface.js',import.meta.url),'utf8'),ctx);
+  const markup=ctx.epsLoginView290();
+  assert.ok(markup.includes('</form>') && markup.indexOf('</form>') < markup.indexOf('id="social290"'));
+  for (const methods of [[],['google'],['apple'],['google','apple']]) {
+    ctx.epsSettings289=async()=>methods;
+    await ctx.epsLogin289({isConnected:true});
+    const html=nodes['#social290'].innerHTML;
+    const expected=['apple','google'].filter(k=>methods.includes(k));
+    assert.deepEqual(Array.from(html.matchAll(/data-social="(\w+)"/g),m=>m[1]),expected);
+    if(expected.length) assert.ok(html.startsWith('<div class="divider290">ou</div>'));
+    else assert.equal(html,'');
+  }
+});
