@@ -309,7 +309,7 @@ function safeCuts(code){
  let li=0;for(let i=0;i<begins.length&&begins[i]<=act;i++)li=i;
  let close=-1;for(let i=li;i<begins.length-1;i++)if(['};','};\n'].includes(code.slice(begins[i],begins[i+1]).trim())){close=i;break}
  const firstFloor=begins[close+1],first=c.find(x=>x>=firstFloor);if(first==null)throw Error('Safe script boundary missing');
- let cuts=[first],start=first;while(code.length-start>620000){let opts=c.filter(x=>x>=start+400000&&x<=start+580000);if(!opts.length)opts=c.filter(x=>x>start&&x<=start+615000);if(!opts.length)throw Error('Safe split missing');cuts.push(opts.at(-1));start=cuts.at(-1)}
+ let cuts=[first],start=first;while(code.length-start>640000){let opts=c.filter(x=>x>=start+400000&&x<=start+580000);if(!opts.length)opts=c.filter(x=>x>start&&x<=start+615000);if(!opts.length)throw Error('Safe split missing');cuts.push(opts.at(-1));start=cuts.at(-1)}
  return [0,...cuts,code.length].slice(0,-1).map((a,i,arr)=>code.slice(a,[...cuts,code.length][i]));
 }
 // v272 — Relève de SM Bagages affichée au titulaire, sans remplacer le relais Gmail.
@@ -342,11 +342,15 @@ html=subst(html,'+ sm272Card() +','+ bdmAdminTile() + sm272Card() +','bdm294 pro
 const n0=html.indexOf("async function ntOuvrir(n)"),n1=html.indexOf("function ntDemande()",n0);
 if(n0<0||n1<=n0)throw Error("Routage des notifications introuvable");
 html=html.slice(0,n0)+bdmFile("notify.js")+bdmFile("queue.js")+html.slice(n1);
+import {apply295} from "../eps-v295/apply.mjs";
+html=apply295(html);
+import {apply296} from "../eps-v296/apply.mjs";
+html=apply296(html);
 const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).sort((a,b)=>b.length-a.length);
 const code=scripts[0];if(!code||code.length<1000000)throw Error('Main app script not found');
 const pieces=safeCuts(code);if(pieces.some(x=>x.length>900000))throw Error('Oversized script chunk');
 pieces.forEach((x,i)=>{new Function(x);fs.writeFileSync(path.join(out,`eps-app-v266-${i+1}.js`),x)});
-const tags=pieces.map((_,i)=>`<script src="/eps-app-v266-${i+1}.js?v=294-bdm1"></script>`).join('\n');
+const tags=pieces.map((_,i)=>`<script src="/eps-app-v266-${i+1}.js?v=296-eb1"></script>`).join('\n');
 html=subst(html,'<script>'+code+'</script>',tags,'script links');
 fs.writeFileSync(path.join(out,'index.html'),html);
 const vol=path.join(out,'vols.html');if(fs.existsSync(vol)){let s=brand(fs.readFileSync(vol,'utf8'));fs.writeFileSync(vol,s)}
