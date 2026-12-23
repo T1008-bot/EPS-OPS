@@ -4735,7 +4735,15 @@ function dotQuotas() {
   const body = () => `<table><tr><th>Article</th><th>Unité</th><th>Quota mensuel</th></tr>${AR.map(a => `<tr><td>${E(a.nom)} <span class="m">${E(a.categorie || "")}</span></td><td>${E(a.unite)}</td><td><input class="qq" data-a="${a.id}" type="number" min="0" style="width:90px" value="${dotQuota(m, a.id) || ""}"></td></tr>`).join("")}</table>`;
   mdOpen(`<div class="row"><h2>Quotas mensuels par site</h2><button type="button" class="btn" id="no">✕</button></div><label>Magasin du site</label><select id="qM">${dests.map(x => `<option value="${x.id}">${E(x.nom)}</option>`).join("")}</select><div class="sc" id="qB">${body()}</div><div class="m">Au-delà du quota, le bon passe en validation (approvisionnement ou direction). Vide = pas de quota.</div><div class="row" style="justify-content:flex-end"><button type="button" class="btn p" id="qOk">Enregistrer</button></div>`);
   $("#no").onclick = mdClose; $("#qM").onchange = e => { m = +e.target.value; $("#qB").innerHTML = body(); };
-  $("#qOk").onclick = async () => { const R = [...document.querySelectorAll(".qq")].map(i => ({ magasin_id: m, article_id: +i.dataset.a, quantite: +i.value || 0 })); const { error } = await sb.from("dotation_quotas").upsert(R); if (error) return toast("Refusé : " + error.message); await dotLoad(); toast("Quotas enregistrés"); };
+  $("#qOk").onclick = async () => {
+    const fields = [...document.querySelectorAll("#qB .qq")];
+    if (!m || fields.some(i => !i.checkValidity())) return toast("Vérifiez le magasin et les quantités");
+    const R = fields.filter(i => i.value !== i.defaultValue).map(i => ({ magasin_id: m, article_id: +i.dataset.a, quantite: +i.value || 0 }));
+    if (!R.length) return mdClose();
+    const { error } = await sb.from("dotation_quotas").upsert(R);
+    if (error) return toast("Refusé : " + error.message);
+    mdClose(); await dotLoad(); toast("Quotas enregistrés");
+  };
 }
 Object.assign(ACT, { dotnew() { dotForm(null); }, dotvoir(b) { dotVoir(+b.dataset.i); }, dotq() { dotQuotas(); } });
 /* ---------- Mouvements, bilans (inventaires) ---------- */
@@ -4868,7 +4876,19 @@ async function seuilsForm(mid) {
 <div id="seL">${cats.map(c => { const A = AR.filter(a => (a.categorie || "Autre") == c); return A.length ? `<div class="m" style="font-weight:800;margin-top:8px">${E(c)}</div>` + A.map(a => `<div class="li"><div>${E(a.nom)}${cM(mid, a.id, a.conditionnement) ? `<div class="m">${E(cM(mid, a.id, a.conditionnement))}</div>` : ""}</div><div style="display:flex;gap:4px"><input class="seQ" data-a="${a.id}" type="number" min="0" step="any" style="width:80px" value="${SE[a.id] || ""}"><input class="seU" data-a="${a.id}" style="width:90px" placeholder="${E(a.unite || "unité")}" value="${E((MU[mid + ":" + a.id] || {}).u || "")}" title="Unité dans ce magasin (vide = ${E(a.unite || "")})"></div></div>`).join("") : ""; }).join("")}</div>
 <div class="row" style="justify-content:flex-end;margin-top:8px"><button type="button" class="btn p" id="seOk">Enregistrer</button></div>`);
   $("#no").onclick = mdClose;
-  $("#seOk").onclick = async () => { const R = [...document.querySelectorAll(".seQ")].map(i => ({ magasin_id: mid, article_id: +i.dataset.a, seuil: +i.value || 0, unite: (document.querySelector(`.seU[data-a="${i.dataset.a}"]`)?.value || "").trim() || null })); const { error } = await sb.from("magasin_seuils").upsert(R); if (error) return toast("Refusé : " + error.message); mdClose(); toast("Seuils enregistrés"); draw(); };
+  $("#seOk").onclick = async () => {
+    const R = [];
+    for (const i of document.querySelectorAll("#seL .seQ")) {
+      const u = i.closest(".li").querySelector(".seU");
+      if (!i.checkValidity()) return toast("Vérifiez les seuils");
+      if (i.value === i.defaultValue && u.value.trim() === u.defaultValue.trim()) continue;
+      R.push({magasin_id: mid, article_id: +i.dataset.a, seuil: +i.value || 0, unite: u.value.trim() || null});
+    }
+    if (!R.length) return mdClose();
+    const { error } = await sb.from("magasin_seuils").upsert(R);
+    if (error) return toast("Refusé : " + error.message);
+    mdClose(); toast("Seuils enregistrés"); draw();
+  };
 }
 /* ruptures et articles sous seuil : chaque alerte ouverte avec l’état de sa demande d’achat (visible magasin + approvisionnement) */
 const DA_ST = { envoyee: ["envoyée", "warn"], vue: ["vue", "info"], approuvee: ["approuvée", "info"], commandee: ["commandée", "info"], recue: ["reçue", "ok"], refusee: ["refusée", "bad"], annulee: ["annulée", "bad"] };
