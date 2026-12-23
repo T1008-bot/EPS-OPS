@@ -1,6 +1,6 @@
 self.addEventListener("install",e=>self.skipWaiting());
 self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));
-const C="eps-ops-v292-keys1";
+const C="eps-ops-v294-bdm1";
 const CDN="eps-cdn-1"; /* bibliothèques versionnées : conservées d'une version de l'app à l'autre */
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!=C&&k!=CDN&&k!="eps-nav").map(k=>caches.delete(k))))));
 self.addEventListener("fetch",e=>{
@@ -23,15 +23,46 @@ self.addEventListener("push",e=>{
   e.waitUntil(Promise.all(w));
 });
 self.addEventListener("notificationclick",e=>{
-  e.notification.close();
-  const d=e.notification.data||{},t=Date.now(),id=/^\d+$/.test(String(d.id??""))?String(d.id):"",lien=/^[a-z][a-z0-9_]{0,29}$/.test(String(d.lien??""))?String(d.lien):"",cle=id+":"+t;
-  const u=new URL("/",self.location.origin);
-  if(lien)u.searchParams.set("p",lien);if(id)u.searchParams.set("n",id);if(id||lien)u.searchParams.set("nt",cle);
-  const msg={nav:lien,id,t,cle};
-  e.waitUntil((async()=>{
-    try {if(id||lien) await (await caches.open("eps-nav")).put("/__nav",new Response(JSON.stringify({id,lien,t,cle})));}catch(_){}
-    const cs=await self.clients.matchAll({type:"window",includeUncontrolled:true});
-    for(const c of cs){if(!("focus" in c))continue;try{const x=await c.focus();(x||c).postMessage(msg);return;}catch(_){}}
-    await self.clients.openWindow(u.href);
-  })());
+ e.notification.close();
+ const d=e.notification.data||{},t=Date.now();
+ const id=/^\d{1,19}$/.test(String(d.id??""))?String(d.id):"";
+ const lien=/^[a-z][a-z0-9_]{0,29}$/.test(String(d.lien??""))?String(d.lien):"";
+ const cle=id+":"+t+":"+Math.random().toString(36).slice(2,9),u=new URL("/",self.location.origin);
+ if(lien)u.searchParams.set("p",lien);
+ if(id)u.searchParams.set("n",id);
+ if(id||lien)u.searchParams.set("nt",cle);
+ e.waitUntil((async()=>{
+  const payload={nav:lien,id,t,cle};
+  let saved=false;
+  try{if(id||lien){
+   const c=await caches.open("eps-nav");
+   const v=await c.match("/__nav");
+   if(v&&(await v.json()).t>t)return;
+   await c.put("/__nav",new Response(JSON.stringify({id,lien,t,cle})));saved=true;
+  }}catch{}
+  const cs=await self.clients.matchAll({type:"window",includeUncontrolled:true});
+  const apps=cs.filter(c=>{const loc=new URL(c.url);return "focus" in c&&loc.origin===u.origin&&["/","/index.html"].includes(loc.pathname)&&!loc.searchParams.has("code")&&!loc.searchParams.has("error");});
+  apps.sort((a,b)=>Number(b.focused)-Number(a.focused)||Number(b.visibilityState==="visible")-Number(a.visibilityState==="visible"));
+  for(const c of apps){
+   try{
+    const client=await c.focus()||c;
+    if(typeof MessageChannel==="undefined"){client.postMessage(payload);return;}
+    const channel=new MessageChannel();
+    const ack=new Promise(resolve=>{
+      const timer=setTimeout(()=>resolve(false),950);
+      channel.port1.onmessage=e=>{clearTimeout(timer);resolve(e.data===cle);};
+    });
+    client.postMessage(payload,[channel.port2]);
+    const received=await ack;channel.port1.close();
+    if(received)return;
+    if(saved){
+      const r=await (await caches.open("eps-nav")).match("/__nav");
+      if(!r||(await r.json()).cle!==cle)return;
+    }
+    // L’ancienne fenêtre ne répond pas. Ne pas la recharger si elle contient une saisie.
+    break;
+   }catch{}
+  }
+  await self.clients.openWindow(u.href);
+ })());
 });

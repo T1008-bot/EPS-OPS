@@ -19,6 +19,10 @@ for(const name of assets){
 const brand=s=>s.replace(/(?<![\w-])EPS OPS(?![\w-])/gi,'EPS OPERTAIONS').replaceAll('EPS-OPS-','EPS-OPERTAIONS-').replaceAll('EPS-Ops-','EPS-OPERTAIONS-');
 const subst=(s,a,b,label='replacement')=>{if(!s.includes(a))throw Error('Patch source absent: '+label);return s.split(a).join(b)};
 let html=fs.readFileSync(path.join(source,'index.html'),'utf8');
+for(const [a,b] of JSON.parse(fs.readFileSync(path.join(source,'scripts','eps-v294','changes.json'),'utf8'))){
+  if(!html.includes(a)||html.indexOf(a)!==html.lastIndexOf(a))throw Error("Point de montage 294 absent ou ambigu");
+  html=html.replace(a,()=>b);
+}
 html=subst(html,'</head>','<style>\n'+fs.readFileSync(path.join(patch,'style.css'),'utf8')+'\n</style></head>','style');
 for(const [i,[a,b]] of JSON.parse(fs.readFileSync(path.join(patch,'replacements.json'),'utf8')).entries())html=subst(html,a,b,'application update '+(i+1));
 const splice=(a,b,file)=>{const x=html.indexOf(a),y=html.indexOf(b,x+a.length);if(x<0||y<0)throw Error('Application section missing: '+a);html=html.slice(0,x)+fs.readFileSync(path.join(patch,file),'utf8')+'\n'+html.slice(y)};
@@ -331,11 +335,18 @@ html=apply289(html);
 for(const asset of ['eps-geist.woff2','geist-OFL.txt','oumtounsy-291.webp']){
   fs.copyFileSync(path.join(source,'scripts','eps-v289',asset),path.join(out,asset));
 }
+const bdmFile=n=>fs.readFileSync(path.join(source,'scripts','eps-v294',n),'utf8');
+html=subst(html,'</head>','<style>\n'+bdmFile('bdm.css')+'\n</style></head>','bdm294 css');
+html=subst(html,'async function relaisCarte() {',bdmFile('bdm.js')+'\nasync function relaisCarte() {','bdm294');
+html=subst(html,'+ sm272Card() +','+ bdmAdminTile() + sm272Card() +','bdm294 profil');
+const n0=html.indexOf("async function ntOuvrir(n)"),n1=html.indexOf("function ntDemande()",n0);
+if(n0<0||n1<=n0)throw Error("Routage des notifications introuvable");
+html=html.slice(0,n0)+bdmFile("notify.js")+bdmFile("queue.js")+html.slice(n1);
 const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).sort((a,b)=>b.length-a.length);
 const code=scripts[0];if(!code||code.length<1000000)throw Error('Main app script not found');
 const pieces=safeCuts(code);if(pieces.some(x=>x.length>900000))throw Error('Oversized script chunk');
 pieces.forEach((x,i)=>{new Function(x);fs.writeFileSync(path.join(out,`eps-app-v266-${i+1}.js`),x)});
-const tags=pieces.map((_,i)=>`<script src="/eps-app-v266-${i+1}.js?v=292-keys1"></script>`).join('\n');
+const tags=pieces.map((_,i)=>`<script src="/eps-app-v266-${i+1}.js?v=294-bdm1"></script>`).join('\n');
 html=subst(html,'<script>'+code+'</script>',tags,'script links');
 fs.writeFileSync(path.join(out,'index.html'),html);
 const vol=path.join(out,'vols.html');if(fs.existsSync(vol)){let s=brand(fs.readFileSync(vol,'utf8'));fs.writeFileSync(vol,s)}

@@ -1350,3 +1350,5 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 
 -- v291 · Connexion EPS OPERATIONS, vue oblique de Nouakchott–Oumtounsy.
 -- Identifiant et mot de passe en premier, puis Google. Aucun changement SQL ni de droits.
+
+-- v294 · SmartFM, relais indépendant de Gmail et liens directs des notifications. Configuration serveur conservée dans le dossier privé du relais.

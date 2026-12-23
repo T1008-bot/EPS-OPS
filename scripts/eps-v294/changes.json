@@ -1,0 +1,38 @@
+[
+  [
+    "    + (L.length ? \"\" : `<div class=\"card m\">${DSF == \"att\" ? \"Aucun dossier en attente.\" : \"Aucun dossier.\"}</div>`) + (L.map(d => { const a = d.agents || {}; return `<div class=\"card\"><div class=\"row\"><div><span class=\"lk\" data-a=\"fiche\" data-m=\"${E(d.matricule)}\">${E(a.nom)}</span> <span class=\"m\">ID ${E(d.matricule)} · ${E(equipeNomLong(a.equipe))}</span><div class=\"m\">${E(d.ref)}</div></div><div>${(() => { const e = dEtape(d); return `<span class=\"bd ${e[1]}\">${e[2] ? \"⏳ Étape : \" : \"✓ \"}${e[0]}</span>`; })()}</div></div>\n",
+    "    + (L.length ? \"\" : `<div class=\"card m\">${DSF == \"att\" ? \"Aucun dossier en attente.\" : \"Aucun dossier.\"}</div>`) + (L.map(d => { const a = d.agents || {}; return `<div class=\"card\" data-nt-disc=\"${Number(d.id)}\"><div class=\"row\"><div><span class=\"lk\" data-a=\"fiche\" data-m=\"${E(d.matricule)}\">${E(a.nom)}</span> <span class=\"m\">ID ${E(d.matricule)} · ${E(equipeNomLong(a.equipe))}</span><div class=\"m\">${E(d.ref)}</div></div><div>${(() => { const e = dEtape(d); return `<span class=\"bd ${e[1]}\">${e[2] ? \"⏳ Étape : \" : \"✓ \"}${e[0]}</span>`; })()}</div></div>\n"
+  ],
+  [
+    "  $(\"#mf\").innerHTML = `<div class=\"row\"><h2>${E(s.objet)}${tstB(s)}</h2><span class=\"bd ${SG_B[s.statut]}\">${SG_ST[s.statut]}</span></div>\n",
+    "  $(\"#mf\").innerHTML = `<div class=\"row\"><h2>${E(s.objet)}${tstB(s)}</h2><span class=\"bd ${SG_B[s.statut]}\">${SG_ST[s.statut]}</span></div>\n${s.bdm&&s.tache_id?`<button type=\"button\" class=\"btn p\" style=\"display:none\" data-a=\"bdmView\" data-i=\"${s.id}\">Fiche BDM · WhatsApp</button>`:\"\"}\n"
+  ],
+  [
+    "  $(\"#no\").onclick = () => $(\"#md\").classList.remove(\"on\"); $(\"#mf\").onsubmit = e => e.preventDefault(); $(\"#md\").classList.add(\"on\"); pjDraw(id); bdmHist(id);\n",
+    "  $(\"#no\").onclick = () => $(\"#md\").classList.remove(\"on\"); $(\"#mf\").onsubmit = e => e.preventDefault(); $(\"#md\").classList.add(\"on\"); pjDraw(id); bdmHist(id);\n  const btn294=$(\"#mf [data-a=bdmView]\");\n  if(btn294)bdmLookup(\"signalement_id\",id).then(row=>{if(row&&btn294.isConnected)btn294.style.display=\"\";}).catch(()=>{});\n"
+  ],
+  [
+    "<div class=\"m\">PSM / LDM : dernier e-mail reçu ${d(e?.dernier_msg)} · Flight Allocation : ${ALJ ? `dernier reçu le ${dt(ALJ.cree_le)} (planning du ${fd(ALJ.jour_principal)}, ${ALJ.lignes} lignes)` : \"aucun reçu par e-mail\"} · Complaintes BDM (rama@eps.mr) : dernière ${d(e?.dernier_bdm)} · ${e?.nb_bdm_7j || 0} sur 7 jours</div>\n",
+    "<div class=\"m\">PSM / LDM : dernier e-mail reçu ${d(e?.dernier_msg)} · Flight Allocation : ${ALJ ? `dernier reçu le ${dt(ALJ.cree_le)} (planning du ${fd(ALJ.jour_principal)}, ${ALJ.lignes} lignes)` : \"aucun reçu par e-mail\"} · Complaintes BDM (tous relais) : dernière ${d(e?.dernier_bdm)} · ${e?.nb_bdm_7j || 0} sur 7 jours</div>\n"
+  ],
+  [
+    "  /* Capturer le clic avant les appels de démarrage (compteur et abonnement push). */\n  const qs = new URLSearchParams(location.search), qn = qs.get(\"n\");\n  if (qn || qs.has(\"nt\")) ntRecu({id:qn,lien:qs.get(\"p\"),cle:qs.get(\"nt\"),t:Date.now()});\n  else if (qs.has(\"p\")) { try { history.replaceState(history.state,\"\",location.pathname + location.hash); } catch (_) {} }\n  if (\"serviceWorker\" in navigator && !NTMP) {\n    NTMP = true;\n    navigator.serviceWorker.addEventListener(\"message\", e => { const d=e.data||{}; if(d.nav===undefined && !d.id) return; if(d.t) ntRecu({lien:d.nav,id:d.id,t:d.t,cle:d.cle}); else ntAttente(); });\n  }\n  ntAttente();\n",
+    "  NTREADY=true;ntAttente();\n"
+  ],
+  [
+    "  async ntgo(b) { const n0 = NTL.find(x => x.id == b.dataset.i); if (n0) { if (!n0.lu) { await sb.from(\"notifications\").update({ lu: true }).eq(\"id\", n0.id); ntCount(); } mdClose(); return ntOuvrir(n0); } const n = NTL.find(x => x.id == b.dataset.i); if (!n) return; if (!n.lu) { await sb.from(\"notifications\").update({ lu: true }).eq(\"id\", n.id); ntCount(); } mdClose(); if (n.lien && (ACC[ME.role] || []).includes(n.lien)) { await navGo(n.lien); if (n.lien == \"mag\" && n.ref) besoinOuvrir(n.ref); } if (/^cr:\\d+$/.test(n.ref || \"\")) crOpen(+n.ref.slice(3)); },\n",
+    "  async ntgo(b) {\n    const id=String(b.dataset.i);if(!NTL.some(n=>String(n.id)===id))return;\n    const t=Date.now();return ntRecu({id,t,cle:id+\":\"+t+\":hist\"});\n  },\n"
+  ],
+  [
+    "  m = r.match(new RegExp(\"^msg:(\" + UUIDR + \"|\\\\d+)$\", \"i\")); if (!m) return; const { data: x } = await sb.from(\"messages_vol\").select(\"vol_id,type\").eq(\"id\", m[1]).maybeSingle(); if (!x || !x.vol_id) return; ACT.msgchip({ dataset: { i: x.vol_id, g: x.type == \"PSM\" ? \"PSM\" : \"LDM/CPM\" } }); }\n",
+    "  m = r.match(new RegExp(\"^msg:(\" + UUIDR + \"|\\\\d+)$\", \"i\")); if (!m) return; const { data: x } = await sb.from(\"messages_vol\").select(\"vol_id,type\").eq(\"id\", m[1]).maybeSingle(); if (!x || !x.vol_id) return; return ACT.msgchip({ dataset: { i: x.vol_id, g: x.type == \"PSM\" ? \"PSM\" : \"LDM/CPM\" } }); }\n"
+  ],
+  [
+    "  if (!ME) return; let deja = false; try { deja = sessionStorage.getItem(\"ntd\") == \"1\"; } catch (e) { }\n",
+    "  if (!ME || NTP || NTA || NTLAST || document.querySelector(\"#md.on\")) return; let deja = false; try { deja = sessionStorage.getItem(\"ntd\") == \"1\"; } catch (e) { }\n"
+  ],
+  [
+    "  draw(); ntInit(); msgInit().catch(() => { }); setTimeout(ntDemande, 1500);\n",
+    "  NTREADY=false;\n  msgInit().catch(() => {});\n  draw().catch(()=>{}).finally(()=>{ntInit().catch(()=>{});setTimeout(ntDemande,1500);});\n"
+  ]
+]
