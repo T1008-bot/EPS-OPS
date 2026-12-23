@@ -58,3 +58,34 @@ test('Un profil différent ou une identité manquante entraîne une déconnexion
     assert.deepEqual(events,['/','used','local','local']);
   }
 });
+
+test('Confirmation et annulation ne retirent que le compte Google choisi',async()=>{
+  for (const [keep,drop] of [['first','second'],['second','first']]) {
+    const ctx=scenario().c;
+    const removed=[];
+    const me={id:'agent',actif:true,email_confirmed_at:'2026-01-01',identities:[
+      {identity_id:'first',user_id:'agent',provider:'google'},
+      {identity_id:'second',user_id:'agent',provider:'google'},
+      {identity_id:'mail',user_id:'agent',provider:'email'},
+      {identity_id:'other',user_id:'someone',provider:'google'},
+    ]};
+    Object.assign(ctx,{ME:me,UID:me.id,ME0:null,PF:{m:''}});
+    ctx.sb.from=()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:me})})})});
+    ctx.sb.auth.getUser=async()=>({data:{user:me}});
+    ctx.sb.auth.unlinkIdentity=async row=>{
+      removed.push(row.identity_id);
+      me.identities=me.identities.filter(i=>i!==row);
+      return {error:null};
+    };
+    runInNewContext(fs.readFileSync(new URL('interface.js',import.meta.url),'utf8'),ctx);
+    for(const id of [keep,'mail','other',null]){
+      assert.equal(await ctx.epsFinish290(me.id,keep,id),false);
+    }
+    ctx.ME0={id:'admin'};
+    assert.equal(await ctx.epsFinish290(me.id,keep,drop),false);
+    ctx.ME0=null;
+    assert.equal(await ctx.epsFinish290(me.id,keep,drop),true);
+    assert.equal(await ctx.epsFinish290(me.id,keep,drop),false);
+    assert.deepEqual(removed,[drop]);
+  }
+});

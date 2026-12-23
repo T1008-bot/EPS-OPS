@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 156" class="illustration" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+ <defs>
+ <linearGradient id="windowsAirport290" x2="0.1" y2="1"><stop stop-color="#e6f5ff"/><stop offset="1" stop-color="#74afe8"/></linearGradient>
+ <pattern id="panesAirport290" width="10" height="8" patternUnits="userSpaceOnUse"><rect width="8.8" height="6.5" fill="#86bcf6"/></pattern>
+ <pattern id="dotsAirport290" width="6" height="4" patternUnits="userSpaceOnUse"><rect width="3" height="1.5" rx=".4" fill="#cef0ff"/></pattern>
+ </defs>
+ <path d="M0 114Q37 90 74 98T130 99Q188 78 247 94T390 81V155H0Z" fill="#6da6ef" opacity=".35"/>
+ <path d="M0 109Q16 98 61 101T144 90Q178 88 242 103T390 92V150H0Z" fill="#8fc2fa" opacity=".32"/>
+ <g fill="#b6ddff" opacity=".28"><path d="M167 62h72c-5-6-9-7-14-6q-10-18-28-4-13-5-18 5-8 0-12 5"/><path d="M322 38h74V24q-14-10-26 4-13-6-20 3-19 0-28 7M0 71h52q-5-4-13-5-7-9-15-6-9-14-24-7Z"/></g>
+ <path d="M-18 91C42 91 107 62 164 37" fill="none" stroke="#c4e6ff" stroke-width="1.4" stroke-dasharray="4 6" stroke-linecap="round" class="contrail"/>
+ <g class="takeoff" color="#fff"><g transform="translate(164 16) rotate(-8 18 17) scale(.83)"><path fill="currentColor" d="M1 22.6 4 20l8 2 14-4-18-15 4-2L38 15l17-4c4-.9 10-.3 10 2 0 2-4 3-7 4l-19 5-15 20-5 1 7-18-13 2-6 1-5-1 2-2-3-2Z"/><path d="m6 24-6-9 3-1 10 7z" fill="currentColor"/></g></g>
+ <g stroke-width="1" stroke="#b6dcff" fill="#4885ce"><path d="M304 6v26m-8-16v16m18-13v14m-28-10v9"/><circle cx="304" cy="6" r="1.6" fill="#ffccbb" stroke="none"/></g>
+ <g transform="translate(304 0)">
+ <path fill="#184f94" d="M-10 49H10L12 131H-11Z"/><path fill="#76afe9" d="M-9 53H-1V129H-11Z"/>
+ <path fill="#aad2fa" d="M-7 55H-3L-5 119H-9Z"/>
+ <path fill="#163e76" d="M-21 49H21L11 61H-11Z"/><path fill="#81bdf1" d="M-20 49H-3L-5 61H-11Z"/>
+ <path fill="#1c5295" d="M-24 34H24L19 50H-19Z"/><path d="M-21 35h42l-4 10h-34Z" fill="url(#windowsAirport290)"/>
+ <path fill="#387bca" d="M1 35h20l-4 10H2Z"/>
+ <path d="M-14 34l3 12m4-12 1 12M1 34v12m7-12-1 12m8-12-2 12" stroke="#174984" stroke-width="1.6"/>
+ <path d="M-26 31h52v4h-52M-25 48h50v3h-50" fill="#17487e"/>
+ <path d="M-25 31l11-4h28l11 4zM-24 48h48v-1h-48" fill="#d2eaff"/><path d="M-12 27v-5h23v5" fill="#79b5ef"/><path d="M-16 24v-1h32v1" fill="#ddedff"/>
+ <path d="M-24 47V43m48 0v4m-48-4h5m38 0h5" stroke="#d8f0ff" fill="none" stroke-width=".7"/>
+ </g>
+ <g fill="#2e68b2"><path d="M168 114h20V97h14v-4h13v5h9v-6h24v18h13V94h17v17h46V88h27v10h44v43H152Z"/>
+ <path d="M-6 103h18V82h13v19h8v-8h36v21H0Z"/></g>
+ <path fill="url(#dotsAirport290)" d="M198 100h51v14h-51zM325 92h22v16h-22zM8 96h40v8H8z"/>
+ <path fill="#19549c" d="M-5 98Q66 138 145 96T275 99L395 85V159H-5Z"/>
+ <path d="M-5 103Q68 137 145 100T280 101L390 89V141H-2" fill="url(#panesAirport290)"/>
+ <path d="M240 101Q277 111 391 83L393 93Q292 116 243 106" fill="#17498f"/>
+ <path d="M238 96Q273 109 391 82" fill="none" stroke="#b1d9ff" stroke-width="3.5"/>
+ <path d="M-5 95Q54 118 124 88C163 72 207 73 248 93L276 107Q205 85 166 93T72 121Q34 126-5 109Z" fill="#d2eaff"/>
+ <path d="M-5 99Q63 124 140 91Q197 68 276 107Q206 88 166 97T77 124Q31 128-5 105Z" fill="#5996d9"/>
+ <path d="M-4 103Q54 129 138 98Q191 76 277 108" fill="none" stroke="#164688" stroke-width="4"/>
+ <path d="M29 114l9 26m50-26-9 25m57-39 13 38m61-43-9 41m57-32 10 32m66-38-3 39m46-48-6 48" stroke="#e3f3ff" stroke-width="3"/>
+ <path d="M0 128h390v25H0Z" fill="#123a79"/>
+ </svg>
