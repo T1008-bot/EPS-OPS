@@ -19,6 +19,8 @@ for(const name of assets){
 const brand=s=>s.replace(/(?<![\w-])EPS OPS(?![\w-])/gi,'EPS OPERTAIONS').replaceAll('EPS-OPS-','EPS-OPERTAIONS-').replaceAll('EPS-Ops-','EPS-OPERTAIONS-');
 const subst=(s,a,b,label='replacement')=>{if(!s.includes(a))throw Error('Patch source absent: '+label);return s.split(a).join(b)};
 let html=fs.readFileSync(path.join(source,'index.html'),'utf8');
+import {apply301} from "../eps-v301/apply.mjs";
+html=apply301(html);
 for(const [a,b] of JSON.parse(fs.readFileSync(path.join(source,'scripts','eps-v294','changes.json'),'utf8'))){
   if(!html.includes(a)||html.indexOf(a)!==html.lastIndexOf(a))throw Error("Point de montage 294 absent ou ambigu");
   html=html.replace(a,()=>b);
@@ -350,7 +352,7 @@ const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).s
 const code=scripts[0];if(!code||code.length<1000000)throw Error('Main app script not found');
 const pieces=safeCuts(code);if(pieces.some(x=>x.length>900000))throw Error('Oversized script chunk');
 pieces.forEach((x,i)=>{new Function(x);fs.writeFileSync(path.join(out,`eps-app-v266-${i+1}.js`),x)});
-const tags=pieces.map((_,i)=>`<script src="/eps-app-v266-${i+1}.js?v=300-bdm1"></script>`).join('\n');
+const tags=pieces.map((_,i)=>`<script src="/eps-app-v266-${i+1}.js?v=301-psq09b"></script>`).join('\n');
 html=subst(html,'<script>'+code+'</script>',tags,'script links');
 fs.writeFileSync(path.join(out,'index.html'),html);
 const vol=path.join(out,'vols.html');if(fs.existsSync(vol)){let s=brand(fs.readFileSync(vol,'utf8'));fs.writeFileSync(vol,s)}
