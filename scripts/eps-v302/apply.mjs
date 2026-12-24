@@ -1,3 +1,4 @@
+import {apply306} from '../eps-v306/apply.mjs';
 import {apply303} from "../eps-v303/apply.mjs";
 import {resolve} from "node:path";
 import {apply304} from "../eps-v304/apply.mjs";
@@ -11,5 +12,5 @@ export function apply302(html){
   insert('  mdpliste() { mdpListe(); },',read('diffusion.js')+'\n');
   insert('<div class="card"><h2>🔔 Notifications</h2>', '${UID===SUPPR_UID?rgB("mail302","✉️ Diffusion des rapports"):""}\n');
   html=html.replace('</head>', '<style>'+read('diffusion.css')+'</style></head>');
-  return apply303(apply304(html),resolve(new URL("../../dist/",import.meta.url).pathname));
+  return apply306(apply303(apply304(html),resolve(new URL("../../dist/",import.meta.url).pathname)));
 }
