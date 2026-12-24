@@ -348,11 +348,13 @@ import {apply295} from "../eps-v295/apply.mjs";
 html=apply295(html);
 import {apply296} from "../eps-v296/apply.mjs";
 html=apply296(html);
+import {apply302} from "../eps-v302/apply.mjs";
+html=apply302(html);
 const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).sort((a,b)=>b.length-a.length);
 const code=scripts[0];if(!code||code.length<1000000)throw Error('Main app script not found');
 const pieces=safeCuts(code);if(pieces.some(x=>x.length>900000))throw Error('Oversized script chunk');
 pieces.forEach((x,i)=>{new Function(x);fs.writeFileSync(path.join(out,`eps-app-v266-${i+1}.js`),x)});
-const tags=pieces.map((_,i)=>`<script src="/eps-app-v266-${i+1}.js?v=301-psq09b"></script>`).join('\n');
+const tags=pieces.map((_,i)=>`<script src="/eps-app-v266-${i+1}.js?v=302-mail1"></script>`).join('\n');
 html=subst(html,'<script>'+code+'</script>',tags,'script links');
 fs.writeFileSync(path.join(out,'index.html'),html);
 const vol=path.join(out,'vols.html');if(fs.existsSync(vol)){let s=brand(fs.readFileSync(vol,'utf8'));fs.writeFileSync(vol,s)}

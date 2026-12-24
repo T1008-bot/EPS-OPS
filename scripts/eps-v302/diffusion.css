@@ -1,0 +1,19 @@
+#dm302{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr);font-size:15px}
+#dm302 h2{line-height:1.15;margin:0;font-size:21px}
+#dm302 label{color:inherit;font-weight:750;display:block;margin:0;font-size:15px}
+#dm302 select,#dm302 input[type=email]{display:block;font-size:16px;min-width:0;max-width:100%;width:100%;margin:6px 0 0}
+#dm302 .line{display:flex;gap:8px;align-items:center;justify-content:space-between}
+#dm302 [hidden]{display:none!important}
+#dm302 .list{display:flex;flex-wrap:wrap;gap:6px}
+#dm302 .chip{display:inline-flex;justify-content:space-between;align-items:center;gap:9px;max-width:100%;border:1px solid var(--b,#bbcae0);background:var(--s);color:inherit;font:inherit;font-weight:600;padding:6px 10px;min-height:38px;border-radius:11px}
+#dm302 .chip span{min-width:0;overflow-wrap:anywhere;text-align:left}
+#dm302 .chip b{font-size:20px}
+#dm302 .panel{padding:13px;background:rgba(76,132,209,.09);border-radius:13px;line-height:1.48}
+#dm302 .m{font-size:13.5px;line-height:1.45;margin:4px 0 0}
+#dm302 .btn{min-height:43px;font-size:15px;line-height:1.25;padding:10px 13px}
+#dm302 #dmOn{width:22px;height:22px;flex-shrink:0;accent-color:#1763c6;margin:0}
+#dm302 summary{font-weight:750;cursor:pointer}
+#dm302 #dmErr{color:#b52c28;font-size:14px;font-weight:700;line-height:1.4}
+#dm302 #dmErr:empty{display:none}
+#dm302 #dmStat{padding-bottom:8px;border-bottom:1px solid rgba(115,133,166,.3)}
+#dm302 #dmSave{width:100%}
