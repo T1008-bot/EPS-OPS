@@ -16,4 +16,12 @@
 .bm294 summary{cursor:pointer}
 .bm294 .bmFoot>*{justify-content:center;min-height:45px;flex:1;font-size:13.5px;padding:9px 4px;white-space:normal}
 .bm294 [data-bdm-share]{background:#107446;color:white;border:1px solid #107446;text-align:center}
-.bm294 .bmCopy{margin:8px auto 0;display:block;font-size:13px;padding:6px;font-weight:650}
+.bm294 .bmCopy{margin:8px auto 0;display:block;font-size:13px;padding:6px;font-weight:650}.bm294 .bmWho{display:flex;align-items:center;gap:10px;margin:14px 0 10px;font-size:14px;overflow-wrap:anywhere}
+.bm294 .bmWho>span{flex:none;border-radius:7px;padding:5px 8px;font-size:12px;font-weight:750}
+.bm294 .bmIn{background:#dcf6ea;color:#066343}
+.bm294 .bmCheck{background:#fff0cd;color:#7a4b00}
+.bm294 .bmOut{background:#e4edfa;color:#24497e}
+.bm294 .bmPlace{margin:10px 0 5px;overflow-wrap:anywhere}
+.bm294 .bmPlace div{font-size:15px}
+.bm294 details>div{margin-top:5px;overflow-wrap:anywhere}
+.bm294 .bmLine>*{min-width:0;overflow-wrap:anywhere}
