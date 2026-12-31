@@ -1,0 +1,81 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const source=fs.readFileSync(path.join(__dirname,'pdf343.js'),'utf8');
+
+// Isoler la mise en page. Les chiffres de paie proviennent du même contrat que l'export Excel.
+async function print(rows,alerts=[]){
+  const pages=[[]];
+  let current=pages[0];
+  const doc={
+    internal:{pageSize:{getWidth:()=>297,getHeight:()=>210}},
+    addPage(fmt,orientation){assert.equal(orientation,'landscape');pages.push(current=[]);},
+    setPage(n){current=pages[n-1];},
+    text(value,x,y){
+      assert.ok(Number.isFinite(x)&&x>=9&&x<=288&&y>0&&y<210);
+      current.push(value);
+    },
+    getTextWidth:v=>v.length,splitTextToSize:v=>[v],output:()=>[]
+  };
+  for(const key of ['setProperties','setFont','setFontSize','setTextColor','setFillColor','rect','setDrawColor','setLineWidth','line'])doc[key]=()=>doc;
+  const scope={
+    pdfDocumentA4:async landscape=>{assert.equal(landscape,true);return doc;},
+    tag:'Décembre',dates:'Du 26/11 au 25/12',annual:false,phone:r=>r.tel,
+    safeText:s=>String(s??''),amt:v=>v==null?null:Number(v),round:v=>Math.round(v*100)/100,
+    caisseExport350:()=>null,alertesHorsPaie349:()=>alerts,paie354:r=>r.totaux,
+    ...Object.fromEntries(['WHITE','NAVY','MINT','TEAL','BLUE','GRAY','AMBER','PEACH','INK'].map(k=>[k,'123456']))
+  };
+  const fn=new Function(...Object.keys(scope),source+'\nreturn pdf343;')(...Object.values(scope));
+  await fn({all:rows,selected:[{title:'Service',tint:'123456',people:rows,blocks:[{title:'Agents',people:rows}]}]});
+  return pages;
+}
+function agent(data){
+  const totaux={base:5000,retenues:0,complements:0,net:5000,heures:'',motifHs:'',attenteHs:0,
+    renforts:0,primes:0,hs:0,prets:0,absences:0,autres:0,...data,
+    conge:{plus:0,moins:0,attente:0,ecart:0,hausse:0,mention:'',...data.conge}};
+  return {matricule:'001',nom:'Agent test',fonction:'Agent',observation:'Note RH',tel:'00112233\n00445566',salaire_base:5000,totaux};
+}
+
+test('Synthèse et services compacts, ventilation des montants sur trois pages dédiées',async()=>{
+  const row=agent({renforts:500,hs:600,primes:100,complements:6200,net:10950,prets:100,absences:150,retenues:250,
+    conge:{plus:5000,mention:'Congé du mois suivant'}});
+  const [summary,service,withheld,earned,holiday]=await print([row]);
+  for(const page of [summary,service]){
+    for(const v of ['Base due','Retenues','Compléments','Net estimé','5 000','250','6 200','10 950'])assert.ok(page.includes(v),v);
+    for(const v of ['Prêts','Renforts','Congé brut','Congé du mois suivant','À régulariser'])assert.ok(!page.includes(v),v);
+  }
+  for(const v of ['Note RH','00112233','00445566'])assert.ok(service.includes(v),v);
+  assert.ok(withheld.includes('150')&&withheld.includes('100')&&withheld.includes('250'));
+  for(const v of ['Renforts','Primes','HS incluses','500','600','100','5 000','6 200'])assert.ok(earned.includes(v),v);
+  assert.ok(holiday.includes('Congés')&&holiday.includes('Congé du mois suivant'));
+});
+
+test('Heures proposées seules, détail paginé et aucun ajout au net',async()=>{
+  const motif=Array.from({length:110},(_,i)=>'Intervention '+(i+1));
+  const pages=await print([agent({heures:'102 h',attenteHs:5200,motifHs:motif.join('\n')})]);
+  const [summary,service,earned]=pages;
+  assert.ok(summary.includes('5 000')&&service.includes('5 000'));
+  assert.ok(summary.some(x=>x.includes('HS en attente hors net')));
+  assert.ok(earned.includes('HS en attente')&&earned.includes('102 h')&&earned.includes('5 200'));
+  assert.ok(pages.length>=5);
+  const printed=pages.flat().filter(s=>s.startsWith('Intervention '));
+  assert.deepEqual(printed,motif);
+  for(const page of pages.slice(2))assert.ok(page.some(s=>s.includes('Détail des heures supplémentaires')));
+});
+
+test('Congé déjà inclus, base contractuelle conservée et retenues neutralisées',async()=>{
+  const row=agent({base:0,net:0,absences:221,conge:{moins:4900,hausse:100,attente:221,mention:'Déjà avancé'}});
+  const [summary,service,withheld,holiday]=await print([row],['Matricule à vérifier']);
+  for(const page of [summary,service])assert.ok(!page.includes('221')&&!page.includes('4 900')&&!page.includes('5 000'));
+  assert.ok(withheld.includes('À régulariser')&&withheld.includes('221'));
+  for(const v of ['5 000','4 900','100','221','Déjà avancé','Matricule à vérifier'])assert.ok(holiday.includes(v),v);
+});
+
+test('Les sections vides ne créent pas de pages blanches',async()=>{
+  assert.equal((await print([agent({})])).length,2);
+  const pages=await print([agent({})],['Congé en attente']);
+  assert.equal(pages.length,3);
+  assert.ok(pages[2].includes('Congé en attente'));
+});

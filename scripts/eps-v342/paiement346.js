@@ -87,6 +87,7 @@ async function cpPay346(button){
       try{
         status.textContent='Préparation et vérification du classeur…';
         await cpIdle337();check();await xjLoad();check();
+        params.heures354=await cpHeures354(L);check();
         const exp=createPaie341(window.ExcelJS,L,params,{groupOf:pGrp,sectionOf:pBloc,sectionList:PB,siteOf:siteNom,statusOf:s=>STAT[s]||s,staffOrder:cpStaffOrder343,phoneOf:cpPhones346(AG)});
         const file=await exp.build('book');check();
         if(!active()||!box.checked)return;

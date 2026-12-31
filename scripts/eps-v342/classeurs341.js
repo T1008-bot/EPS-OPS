@@ -52,7 +52,7 @@ function createPaie341(ExcelJS,rows,params,helpers){
     const n=widths.length,last=col(n),endrow=lines+9;
     const sh=wb.addWorksheet(name,{properties:{tabColor:color(tint)},
       // L'ouverture des feuilles de détail doit toujours partir de la première cellule.
-      views:[kind==='PAIE'?{state:'normal',showGridLines:false,zoomScale:85,activeCell:'A1'}:
+      views:[kind.startsWith('PAIE')?{state:'normal',showGridLines:false,zoomScale:85,activeCell:'A1'}:
         {state:'frozen',xSplit:2,ySplit:8,showGridLines:false,zoomScale:85,topLeftCell:'C9',activeCell:'C9'}],
       pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:lines<=38?1:0,
         horizontalDpi:300,verticalDpi:300,horizontalCentered:true,margins:{left:.22,right:.22,top:.28,bottom:.42,header:.1,footer:.19}},
@@ -70,7 +70,7 @@ function createPaie341(ExcelJS,rows,params,helpers){
     band(sh,2,split+1,n,tag,NAVY,WHITE,15,true,'right');
     band(sh,3,1,split,caption,tint,WHITE,11);
     band(sh,3,split+1,n,dates,tint,WHITE,11,true,'right');
-    const blocks=[1,4,7,10,n+1];
+    const blocks=n<=9?[1,3,5,7,n+1]:[1,4,7,10,n+1];
     stats.forEach(([lab,val,fmt],i)=>{
       const l=blocks[i],h=blocks[i+1]-1;
       band(sh,4,l,h,lab,i===3?MINT:PALE,i===3?TEAL:GRAY,9,true,'center');

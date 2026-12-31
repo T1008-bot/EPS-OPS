@@ -45,6 +45,7 @@ change("Dès la paie de janvier 2027, la retenue mensuelle de chaque agent est c
 s=require('./conges349.cjs')(s);
 s=require('./planning349.cjs')(s);
 s=require('./controle353.cjs')(s);
+s=require('./planning354.cjs')(s);
 change('SPG.includes(CPT)) ? "p" : ""}" data-a="cpt" data-k="${k}">${l}</button>`).join("")}</div>`',
   'SPG.includes(CPT)) ? "p" : ""}" data-a="cpt" data-k="${k}">${l}</button>`).join("")}${!VUE&&cpRead339()?`<button type="button" class="btn" id="openCaisse350" data-a="caisse350">Alimentation de caisse</button>`:""}</div>`');
 s+='\n;\n'+part('caisse350.js')+'\n'+part('caisse350-api.js')+'\n';
@@ -57,7 +58,7 @@ new vm.Script(out[fiche]);
 for(const [f,n] of [['dist/index.html',10],['dist/sw.js',1]]){
   const txt=read(f);
   if(txt.split('341-paie-equipes').length!==n+1)throw Error('Version inattendue dans '+f);
-  out[f]=txt.replaceAll('341-paie-equipes','353-controle-conges');
+  out[f]=txt.replaceAll('341-paie-equipes','354-paie-compacte');
 }
 for(const [f,txt] of Object.entries(out))fs.writeFileSync(f,txt);
 }

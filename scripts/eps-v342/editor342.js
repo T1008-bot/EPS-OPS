@@ -70,10 +70,10 @@ async function importExpenses342(wb){
     values.lignes.set(code,{libelle:val(sh['B'+i]),...field,montant:val(sh['D'+i]),note:val(sh['E'+i])});
   }
   if(values.lignes.size!==d.lignes.length)throw Error("La liste des dépenses a changé. Utilisez un export à jour.");
-  const syn=sheets.find(x=>String(x.M1?.v||'').startsWith('EPS341|TOTAL|'));
-  const k=syn&&Object.keys(syn).find(c=>/^M\d+$/.test(c)&&syn[c].v==="PROVISION342");
+  const syn=sheets.find(x=>[x.M1,x.I1].some(c=>String(c?.v||'').startsWith('EPS341|TOTAL|')));
+  const k=syn&&Object.keys(syn).find(c=>/^[MI]\d+$/.test(c)&&syn[c].v==="PROVISION342");
   if(!k)throw Error('Ligne de prévision manquante en fin de synthèse.');
-  values.provision=val(syn['K'+k.slice(1)]);
+  values.provision=val(syn[(k[0]==='I'?'G':'K')+k.slice(1)]);
   return changes342(d,values);
 }
 

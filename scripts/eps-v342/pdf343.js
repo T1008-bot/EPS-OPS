@@ -11,29 +11,42 @@ async function pdf343({selected,all},extra){
   };
   const rect=(x,y,w,h,c)=>doc.setFillColor('#'+c).rect(x,y,w,h,'F');
   const line=y=>doc.setDrawColor('#CCD9E7').setLineWidth(.16).line(left,y,right,y);
-  const fields=['salaire_base','montant_renforts','prime','jours_retenus','retenue_absences','retenue','autres_retenues','net'];
-  const stats=a=>fields.map(k=>money(sum(a,k)));
-  const labels=['Base','Renforts','Prime','J.¹','Abs.¹','Prêts','Autres','Net estimé'];
-  const conges=bilan349(all),hasLeave=!!(conges.plus||conges.moins||conges.attente||conges.hausse||conges.ecart||conges.alertes);
-  const detail={labels:['Matr.','Nom et prénom',hasLeave?'Fonction et congé':'Fonction',...labels,'Observation','Téléphone'],
-    widths:[16,47,33,20,16,16,10,17,16,16,22,24,24],first:3,net:10};
-  const summary={labels:['Service','Groupe ou site','Effectif',...labels,'Bases²'],
-    widths:[42,50,16,22,19,18,11,19,17,17,30,16],first:2,net:10};
+  // Les pages par service et les annexes se fondent sur les mêmes montants que le classeur.
+  const amounts=new Map(all.map(r=>[r,paie354(r)]));
+  const fields=['base','retenues','complements','net'];
+  const total=(a,k)=>round(a.reduce((s,r)=>s+(amt(amounts.get(r)[k])||0),0));
+  const stats=a=>fields.map(k=>money(total(a,k)));
+  const labels=['Base due','Retenues','Compléments','Net estimé'];
+  const detail={labels:['Matr.','Nom et prénom','Fonction',...labels,'Observation','Téléphone'],
+    widths:[15,52,40,22,22,25,23,48,30],first:3,net:6};
+  const summary={labels:['Service','Groupe ou site','Effectif',...labels],
+    widths:[50,67,20,30,30,35,45],first:2,net:6};
+  const deductions={labels:['Matr.','Nom et prénom','NJ (j)','MAP (j)','J. retenus','Abs. et MAP','Prêts','Autres','À régulariser','Retenues','Observation'],
+    widths:[15,48,12,13,18,24,20,20,25,24,58],first:2,net:9,pending:8,
+    note:'Les montants à régulariser sont exclus des retenues appliquées.'};
+  const additions={labels:['Matr.','Nom et prénom','Durée HS','Renforts','Primes','HS incluses','HS en attente','Congé brut','Compléments','Observation'],
+    widths:[16,49,23,22,20,23,24,23,27,50],first:3,net:8,pending:6,
+    note:'Les heures supplémentaires en attente sont exclues du net.'};
+  const leave={labels:['Matr.','Nom et prénom','Base de réf.','Brut avancé','Déjà inclus','Hausse exclue','Écart de base','À régulariser','Base due','Suivi du congé'],
+    widths:[14,45,20,21,20,21,21,22,20,73],first:2,net:8,pending:7,
+    note:'Le brut du mois précédent est conservé hors hausse, primes, renforts et retenues.'};
   const spend={labels:['N°','Libellé','Fournisseur','Montant','Fonction, téléphone ou mode de paiement','Facture dans EPS'],
     widths:[11,77,45,27,75,42],first:3,net:3};
   const budget={labels:['N°','Désignation','Réalisé','Prévu','Observation','Reste à réaliser'],
     widths:[11,93,30,30,77,36],first:2,net:3};
   const receipts={labels:['N°','Date','Par','Mode','Montant (MRU)'],widths:[13,34,101,84,45],first:4,net:4};
   const caisse=caisseExport350();
-  const numeric=(t,j)=>j>=t.first&&(t===summary||j<=t.net||t===budget&&j===5);
+  const numeric=(t,j)=>j>=t.first&&(j<=t.net||t===budget&&j===5);
   const blank=a=>a.filter(r=>annual?!+r.salaire_base:r.salaire_base==null).length;
   const expenses=extra?expenseGroups345(extra):[];
   const expenseTotal=round(expenses.reduce((a,g)=>a+g.total,0));
   if(extra&&!expenses.length)throw Error('Aucune rubrique de dépenses disponible.');
   let y=0,page=0,table,heading,ink,caption,bandTitle='',stripe=0;
+  const pageNotes=[];
   doc.setProperties({title:'Paie · '+tag,subject:dates,author:'EPS OPERATIONS'});
   function pageStart(continued=false){
     if(page++)doc.addPage('a4','landscape');
+    pageNotes[page]=table.note||'Net estimé = base due - retenues + compléments.';
     text('EPS OPERATIONS    /    PAIE',left,10,8.5,true,ink);
     text(tag+'    /    '+dates,right,10,9,true,GRAY,'right');
     text(heading+(continued?'  ·  suite':''),left,19,15,true,NAVY);
@@ -42,7 +55,9 @@ async function pdf343({selected,all},extra){
     let x=left;
     table.labels.forEach((v,j)=>{
       const w=table.widths[j],r=numeric(table,j);
-      text(v,r?x+w-1.25:x+1.25,27.1,7.7,true,WHITE,r?'right':'left'); x+=w;
+      doc.setFont('helvetica','bold').setFontSize(8);
+      const size=Math.min(8,8*(w-2.65)/Math.max(1,doc.getTextWidth(v)));
+      text(v,r?x+w-1.25:x+1.25,27.1,size,true,WHITE,r?'right':'left'); x+=w;
     });
     y=30; stripe=0;
   }
@@ -64,8 +79,8 @@ async function pdf343({selected,all},extra){
       const num=numeric(table,j);
       const strong=bold||j===table.net||j===1;
       let sz=isExpense?(bold||j===1||num?9:8.5):bold?8.4:num?8.1:j===1?8.2:7.7;
-      const tel=table===detail&&j===12;
-      const parts=(tel||table===detail&&j===2)?safeText(values[j]).split('\n').map(clean):[clean(values[j])];
+      const tel=table===detail&&j===8;
+      const parts=num?[clean(values[j])]:safeText(values[j]).split(/\r?\n/).map(clean);
       doc.setFont('helvetica',strong?'bold':'normal').setFontSize(sz);
       if(num||tel){
         const widest=Math.max(...parts.map(line=>doc.getTextWidth(line)));
@@ -74,7 +89,8 @@ async function pdf343({selected,all},extra){
       doc.setFontSize(sz);
       const lines=parts.flatMap(line=>doc.splitTextToSize(line,w-2.55));
       h=Math.max(h,lines.length*3.42+1.95);
-      layout.push({j,x,w,num,sz,lines,strong});x+=w;
+      const warning=j===table.pending&&/[1-9]/.test(parts[0]);
+      layout.push({j,x,w,num,sz,lines,strong,warning});x+=w;
     }
     return {layout,h,total,subtotal};
   }
@@ -83,8 +99,9 @@ async function pdf343({selected,all},extra){
     const bg=total?NAVY:subtotal?'DCE8F3':stripe++%2?'F2F6FB':WHITE;
     rect(left,y,width,h,bg);
     for(const c of layout){
-      const net=c.j===table.net,fg=total?WHITE:net?TEAL:c.strong?NAVY:INK;
+      const net=c.j===table.net,fg=total?WHITE:c.warning?AMBER:net?TEAL:c.strong?NAVY:INK;
       if(net)rect(c.x,y,c.w,h,total?TEAL:MINT);
+      if(c.warning)rect(c.x,y,c.w,h,total?AMBER:PEACH);
       c.lines.forEach((s,i)=>text(s,c.num?c.x+c.w-1.2:c.x+1.2,y+h/2+1.05+(i-(c.lines.length-1)/2)*3.42,c.sz,c.strong,fg,c.num?'right':'left'));
     }
     y+=h;line(y);
@@ -93,14 +110,16 @@ async function pdf343({selected,all},extra){
     bandTitle=title;
     if(title){
       const first=list.slice(0,Math.min(list.length,3)).reduce((a,r)=>a+r.h,0);
-      if(y+first+9>bottom&&y>30)pageStart(true);
+      // Une note sur plusieurs pages peut commencer sous le tableau qui la précède.
+      const startHeight=list[0]?.h>bottom-37?35:first;
+      if(y+startHeight+9>bottom&&y>30)pageStart(true);
       if(y>30)y+=2;
       banner(title);
     }
     list.forEach((r,i)=>{
       let needed=r.h;
       for(let j=i+1;j<list.length&&(list[j].subtotal||list[j].total);j++)needed+=list[j].h;
-      if(y+needed>bottom&&y>37){
+      if(y+needed>bottom&&y>37&&(r.h<=bottom-37||bottom-y<9)){
         pageStart(true);
         if(bandTitle)banner(bandTitle+'  ·  suite');
       }
@@ -116,30 +135,22 @@ async function pdf343({selected,all},extra){
       drawRow(offset?{...r,layout:r.layout.map(c=>({...c,lines:c.lines.slice(offset)}))}:r);
     });
   }
-  const cap=a=>a.length+' pers.    /    Net estimé   '+money(sum(a,'net'))+' MRU';
+  const cap=a=>a.length+' pers.    /    Net estimé   '+money(total(a,'net'))+' MRU';
   section(summary,'Synthèse de la paie',cap(all),BLUE);
   const lines=[];
-  for(const s of selected)for(const b of s.blocks)lines.push(cells([s.title,b.title,b.people.length,...stats(b.people),blank(b.people)]));
-  lines.push(cells(['TOTAL DE LA PAIE','',all.length,...stats(all),blank(all)],'total',2));
+  for(const s of selected)for(const b of s.blocks)lines.push(cells([s.title,b.title,b.people.length,...stats(b.people)]));
+  lines.push(cells(['TOTAL DE LA PAIE','',all.length,...stats(all)],'total',2));
   printRows(lines);
-  if(hasLeave){
-    const cols=colonnesConges351(conges);
-    if(y+11+7*(cols.length+(conges.alertes?1:0))>bottom)pageStart(true);
-    y+=3;banner('Salaires de congé inclus dans le net estimé');
-    for(const [,,,key] of cols){
-      const pending=key==='attente';
-      text(legende349(key),left+1.5,y+4.7,9,true,pending?AMBER:NAVY);
-      text(money(conges[key]),right-1.5,y+4.7,9,true,pending?AMBER:TEAL,'right');y+=7;line(y);
-    }
-    if(conges.alertes){
-      text(alerte349(conges.alertes),left+1.5,y+4.7,8.5,true,AMBER);
-      y+=7;line(y);
-    }
-  }
   const orphelines=alertesHorsPaie349();
-  if(orphelines.length){
-    printRows(orphelines.map(message=>cells([message],'line',summary.labels.length)),
-      'Congés à vérifier en dehors des lignes de paie');
+  const pending=orphelines.length+all.filter(r=>amounts.get(r).conge.alerte).length;
+  const pendingHours=all.filter(r=>amounts.get(r).attenteHs>0).length;
+  const checks=[blank(all)&&('Bases manquantes ou nulles · '+blank(all)),
+    pending&&('Congés à vérifier · '+pending),
+    pendingHours&&('HS en attente hors net · '+pendingHours+' pers. (voir Compléments)')].filter(Boolean);
+  if(checks.length){
+    if(y+9>bottom)pageStart(true);
+    y+=2;rect(left,y,width,7,PEACH);
+    text(checks.join('    /    '),left+1.5,y+4.7,9,true,AMBER);y+=7;
   }
   if(caisse){
     if(y+12+(extra?27:0)>bottom)pageStart(true);
@@ -160,12 +171,54 @@ async function pdf343({selected,all},extra){
   for(const s of selected){
     section(detail,s.title,cap(s.people),s.tint);
     for(const b of s.blocks){
-      const lines=b.people.map(r=>cells([r.matricule,r.nom,[r.fonction||(b.key==='drivers'?'Chauffeur':''),mouvement349(r).mention].filter(Boolean).join('\n'),
-        ...fields.map(k=>money(r[k])),r.observation,phone(r)]));
+      const lines=b.people.map(r=>cells([r.matricule,r.nom,r.fonction||(b.key==='drivers'?'Chauffeur':''),
+        ...fields.map(k=>money(k==='base'&&r.salaire_base==null?null:amounts.get(r)[k])),r.observation,phone(r)]));
       if(s.blocks.length>1)lines.push(payTotal('Sous-total  ·  '+b.title,b.people,'sub'));
       if(b===s.blocks.at(-1))lines.push(payTotal('TOTAL  ·  '+s.title,s.people,'total'));
       printRows(lines,b.title);
     }
+  }
+  // Une ligne par agent concerné. Les intertitres de service suivent les sauts de page.
+  function movements(t,title,tint,include,part){
+    const services=selected.map(s=>({title:s.title,people:s.people.filter(r=>include(amounts.get(r)))
+      .map(r=>({r,a:amounts.get(r),values:part(amounts.get(r),r)}))})).filter(s=>s.people.length);
+    const people=services.flatMap(s=>s.people);
+    if(!people.length&&!(t===leave&&orphelines.length))return;
+    const key=t===leave?1:t.net-t.first;
+    const caption=people.length+' pers.    /    '+(t===leave?'Brut avancé   ':'')+money(totalBy(people,key))+' MRU';
+    section(t,title,caption,tint);
+    function totalBy(a,k){
+      return round(a.reduce((v,item)=>v+(amt(item.values[k])||0),0));
+    }
+    const aggregate=(a,name,kind)=>cells([name,...Array(t.first-1).fill(''),
+      ...Array.from({length:t.net-t.first+1},(_,i)=>money(totalBy(a,i))), ''],kind,t.first);
+    for(const s of services){
+      const rows=s.people.map(({r,a,values})=>cells([r.matricule,r.nom,...(t===additions?[a.heures]:[]),
+        ...values.map(money),t===leave?a.conge.mention:r.observation]));
+      if(services.length>1)rows.push(aggregate(s.people,'Sous-total  ·  '+s.title,'sub'));
+      if(s===services.at(-1))rows.push(aggregate(people,'TOTAL  ·  '+title.toUpperCase(),'total'));
+      printRows(rows,s.title);
+    }
+    if(t===additions){
+      const logs=people.filter(({a})=>safeText(a.motifHs).trim()).map(({r,a})=>{
+        const info=[r.matricule,r.nom].filter(Boolean);
+        return cells([info.join(' · ')+'\n'+safeText(a.motifHs).trim()],'line',t.labels.length);
+      });
+      if(logs.length)printRows(logs,'Détail des heures supplémentaires');
+    }
+  }
+  movements(deductions,'Retenues',AMBER,
+    a=>a.absences||a.prets||a.autres||a.conge.attente||a.retenues,
+    (a,r)=>[+r.nj||0,+r.map||0,r.jours_retenus,a.absences,a.prets,a.autres,a.conge.attente,a.retenues]);
+  movements(additions,'Compléments',TEAL,
+    a=>a.renforts||a.primes||a.hs||a.conge.plus||a.complements||a.attenteHs||a.heures||a.motifHs,
+    a=>[a.renforts,a.primes,a.hs,a.attenteHs||0,a.conge.plus,a.complements]);
+  movements(leave,'Congés',BLUE,
+    ({conge:c})=>c.plus||c.moins||c.hausse||c.ecart||c.attente||c.mention,
+    ({conge:c,base},r)=>[r.salaire_base,c.plus,c.moins,c.hausse,c.ecart,c.attente,base]);
+  if(orphelines.length){
+    printRows(orphelines.map(message=>cells([message],'line',leave.labels.length)),
+      'Congés à vérifier en dehors des lignes de paie');
   }
   const firstExpense=page+1;
   if(extra){
@@ -203,7 +256,7 @@ async function pdf343({selected,all},extra){
     text('EPS OPERATIONS    /    CONFIDENTIEL    /    MRU',left,H-6.5,7.5,true,GRAY);
     text(i>=firstReceipt?'Les encaissements sont indépendants des dépenses et des salaires.':
       i>=firstExpense?'Le total inclut les autres dépenses prévues. Le réalisé réduit le reste à réaliser.':
-      conges.attente?'¹ Retenues théoriques. Le net exclut les sommes à régulariser.    ² Bases manquantes ou nulles.':'¹ Jours retenus et retenues pour absences et mises à pied.    ² Bases manquantes ou nulles.',W/2,H-6.5,7.3,false,GRAY,'center');
+      pageNotes[i],W/2,H-6.5,7.3,false,GRAY,'center');
     text(i+' / '+page,right,H-6.5,8,true,GRAY,'right');
   }
   return new Uint8Array(doc.output('arraybuffer'));

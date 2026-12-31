@@ -2,6 +2,14 @@
 
 La branche `main` est la référence de production de [EPS OPERATIONS](https://eps-ops-nkc.vercel.app/). Le dépôt contient les sources web. Les dossiers d’agents, les classeurs de paie, les identifiants privés et les données d’exploitation restent hors du dépôt.
 
+## Version 354
+
+Les exports mensuels et annuels Excel et PDF présentent la base due, le total des retenues, le total des compléments et le net par agent et par service. Trois annexes détaillent les retenues, les compléments et les congés. Les heures supplémentaires proposées figurent en attente. Une fois validées et incluses dans la prime, elles sont présentées séparément et comptées une seule fois.
+
+Dans Excel, les cellules modifiables figurent en bleu clair. La réimportation rapproche les montants par identifiant, vérifie la période et conserve la compatibilité avec les classeurs précédents. Les cumuls annuels restent en lecture seule.
+
+Le planning des congés classe le personnel selon la fonction et l’équipe du dossier RH. Les congés sans rattachement actif et les lignes en attente restent hors du planning à imprimer. Le tableau de saisie de paie et les règles de calcul restent inchangés.
+
 ## Version 353
 
 Dans **Congés**, les lignes planifiées sans matricule apparaissent en attente au-dessus du planning. Elles ne figurent ni dans l’appel automatique, ni dans le planning Excel, ni dans les avances de congé.

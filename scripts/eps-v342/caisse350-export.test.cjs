@@ -56,7 +56,7 @@ function exportTest(params){
 test('Les quatre modes sont détaillés en Excel, avec un seul total en synthèse et la prévision en dernière ligne',async()=>{
   const {exp,sheets,cell}=exportTest({expenses,caisse});
   await exp.build();
-  assert.deepEqual([...sheets.keys()],['Synthèse','Nettoyage AINO','Dépenses particulières',title]);
+  assert.deepEqual([...sheets.keys()],['Synthèse','Nettoyage AINO','Retenues','Compléments','Congés','Dépenses particulières',title]);
   assert.equal(cell(5,2).toISOString(),'2026-11-27T00:00:00.000Z');
   assert.deepEqual(caisse.map((r,i)=>cell(5+i,3)),caisse.map(r=>r.par));
   assert.deepEqual(caisse.map((r,i)=>cell(5+i,4)),['Chèque','Virement','Cash','Autre · Dépôt mobile']);
@@ -64,12 +64,12 @@ test('Les quatre modes sont détaillés en Excel, avec un seul total en synthès
   assert.deepEqual(cell(9,5),{formula:'ROUND(SUM(E5:E8),2)',result:1528.49});
   const syn=sheets.get('Synthèse');
   assert.equal([...syn.cells.values()].filter(c=>String(c.value).startsWith(title)).length,1);
-  assert.deepEqual(cell(14,11,'Synthèse'),{formula:"'Alimentation de caisse'!E9",result:1528.49});
-  assert.equal(cell(10,11,'Synthèse').result,5000);
-  assert.equal(cell(17,11,'Synthèse').result,75);
-  assert.equal(cell(18,11,'Synthèse'),120);
-  assert.equal(cell(18,13,'Synthèse'),'PROVISION342');
-  assert.equal(syn.pageSetup.printArea,'A$1:L$18');
+  assert.deepEqual(cell(14,7,'Synthèse'),{formula:"'Alimentation de caisse'!E9",result:1528.49});
+  assert.equal(cell(10,7,'Synthèse').result,5000);
+  assert.equal(cell(17,7,'Synthèse').result,75);
+  assert.equal(cell(18,7,'Synthèse'),120);
+  assert.equal(cell(18,9,'Synthèse'),'PROVISION342');
+  assert.equal(syn.pageSetup.printArea,'A$1:H$18');
   assert.equal(sheets.get(title).pageSetup.printArea,'A$1:E$9');
 });
 
@@ -89,7 +89,7 @@ test('Un mois vide indique zéro, les exports sans caisse et le cumul annuel son
   await exp.build();
   assert.match(cell(5,1),/Aucun encaissement/);
   assert.equal(cell(6,5).result,0);
-  assert.equal(cell(14,11,'Synthèse').result,0);
+  assert.equal(cell(14,7,'Synthèse').result,0);
   for(const params of [{},{caisse:null},{annual:true,caisse}]){
     const e=exportTest(params);
     await e.exp.build();
