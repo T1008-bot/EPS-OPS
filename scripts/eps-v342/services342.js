@@ -107,6 +107,59 @@ function alertesHorsPaie349(){
   const liste=typeof cpAlerts349==='function'?cpAlerts349(rows):[];
   return liste.map(x=>safeText(x).replace(/\s+/g,' ').trim()).filter(Boolean);
 }
+// Une alimentation finance la paie. Elle ne change ni les nets ni les dépenses.
+// La même liste et les mêmes centimes alimentent le classeur et le PDF.
+function caisseExport350(){
+  if(annual||params.caisse==null)return null;
+  if(!Array.isArray(params.caisse))throw Error('Liste des encaissements indisponible.');
+  const labels=new Map([['cheque','Chèque'],['virement','Virement'],['cash','Cash'],['autre','Autre']]);
+  let cents=0;
+  const entries=params.caisse.map(r=>{
+    const day=String(r.date||''),when=new Date(day+'T00:00:00Z');
+    const par=safeText(r.par).trim(),mode=labels.get(r.mode),other=safeText(r.precision_mode).trim();
+    const amount=parseMoney342(r.montant);
+    if(!Number.isFinite(+when)||when.toISOString().slice(0,10)!==day||!par||!mode||r.mode==='autre'&&!other||!(amount>0))
+      throw Error('Encaissement incomplet. Vérifiez les données de caisse.');
+    cents+=Math.round(amount*100);
+    if(!Number.isSafeInteger(cents))throw Error('Le total des encaissements est trop élevé.');
+    return {day,when,par,mode:r.mode==='autre'?mode+' · '+other:mode,amount};
+  });
+  return {title:'Alimentation de caisse',entries,total:cents/100};
+}
+function feuilleCaisse350(wb,caisse){
+  const {title,entries,total}=caisse;
+  const sh=wb.addWorksheet(title,{properties:{tabColor:color(TEAL)},
+    views:[{state:'frozen',ySplit:4,showGridLines:false,zoomScale:85,topLeftCell:'A5',activeCell:'A5'}],
+    pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true,
+      margins:{left:.22,right:.22,top:.28,bottom:.42,header:.1,footer:.19}},
+    headerFooter:{oddFooter:'&L&8EPS OPERATIONS   /   CONFIDENTIEL&R&8Page &P / &N'}});
+  [9,20,54,49,25].forEach((w,i)=>sh.getColumn(i+1).width=w);
+  band(sh,1,1,3,'EPS OPERATIONS      /      COMPTABILITÉ',NAVY,'A8D5FF');
+  band(sh,1,4,5,'CONFIDENTIEL     •     MRU',NAVY,'CDE0F3',10,true,'right');
+  band(sh,2,1,3,title,NAVY,WHITE,18);
+  band(sh,2,4,5,tag,NAVY,WHITE,15,true,'right');
+  band(sh,3,1,5,'Compte paie     /     Les encaissements sont indépendants des dépenses et des salaires. Saisie dans EPS.',TEAL,WHITE,11);
+  ['N°','Date','Par','Mode','Montant (MRU)'].forEach((v,i)=>band(sh,4,i+1,i+1,v,'DCE8F3',NAVY,11,true,'center'));
+  [20,32,22,25].forEach((h,i)=>sh.getRow(i+1).height=h);
+  const lines=(v,n)=>v.split(/\r?\n/).reduce((s,t)=>s+Math.max(1,Math.ceil(t.length/n)),0);
+  entries.forEach((r,i)=>{
+    body(sh,i+5,[i+1,r.when,r.par,r.mode,r.amount],{green:5,money:[5],center:[2],wrap:[3,4],
+      h:Math.min(408,Math.max(25,6+16*Math.max(lines(r.par,42),lines(r.mode,38))))});
+    sh.getCell(i+5,2).numFmt='dd/mm/yyyy';
+    sh.getCell(i+5,3).numFmt=sh.getCell(i+5,4).numFmt='@';
+  });
+  if(!entries.length){
+    band(sh,5,1,5,'Aucun encaissement enregistré pour ce mois de paie.',PALE,GRAY,11,false);
+    sh.getRow(5).height=25;
+  }
+  const i=5+Math.max(1,entries.length);
+  band(sh,i,1,4,'TOTAL DES ENCAISSEMENTS',NAVY,WHITE,12);
+  band(sh,i,5,5,fx(`ROUND(SUM(E5:E${i-1}),2)`,total),TEAL,WHITE,12,true,'right').numFmt='#,##0.00';
+  sh.getRow(i).height=30;
+  sh.pageSetup.printArea=`A1:E${i}`;
+  sh.pageSetup.printTitlesRow='1:4';
+  return "'"+title+"'!E"+i;
+}
 function services342(wb,layout,extra){
   const {selected,groups,all}=layout;
   const money=[4,5,6,8,9,10,11];
@@ -282,23 +335,30 @@ function services342(wb,layout,extra){
     overview.pageSetup.printArea=`A1:L${at-1}`;
     if(at>38)overview.pageSetup.fitToHeight=0;
   }
-  if(extra){
-    const details=expensesSheet342(wb,extra);
-    if(details){
-      overview.getRow(at++).height=9;
-      band(overview,at,1,12,'DÉPENSES ET PRÉVISIONS HORS PAIE',NAVY,WHITE,10);
-      overview.getRow(at++).height=21;
-      const line=(label,ref,value,highlight)=>{
-        const bg=highlight?MINT:PALE,fg=highlight?TEAL:NAVY,editable=highlight&&!ref&&!annual;
-        band(overview,at,1,10,label,bg,fg,11,true);
-        const amount=ref?fx(String(ref).replace(/^=/,''),value==null?0:amt(value)):amt(value);
-        band(overview,at,11,12,amount,editable?'E6F2FF':bg,editable?BLUE:fg,12,true,'right').numFmt=mr;
-        if(editable)overview.getCell(at,13).value='PROVISION342';
-        overview.getRow(at++).height=26;
-      };
-      line('Dépenses particulières',details.totalRef,details.total,false);
-      line(details.label||'Prévision des heures supplémentaires de manutention',details.provisionRef,details.provision,true);
-      overview.pageSetup.printArea=`A1:L${at-1}`;
-    }
+  const details=extra?expensesSheet342(wb,extra):null;
+  const caisse=caisseExport350();
+  if(caisse){
+    const ref=feuilleCaisse350(wb,caisse);
+    overview.getRow(at++).height=9;
+    band(overview,at,1,10,caisse.title+' · Total des encaissements du compte paie',MINT,TEAL,11);
+    band(overview,at,11,12,fx(ref,caisse.total),TEAL,WHITE,12,true,'right').numFmt='#,##0.00';
+    overview.getRow(at++).height=26;
+    overview.pageSetup.printArea=`A1:L${at-1}`;
+  }
+  if(details){
+    overview.getRow(at++).height=9;
+    band(overview,at,1,12,'DÉPENSES ET PRÉVISIONS HORS PAIE',NAVY,WHITE,10);
+    overview.getRow(at++).height=21;
+    const line=(label,ref,value,highlight)=>{
+      const bg=highlight?MINT:PALE,fg=highlight?TEAL:NAVY,editable=highlight&&!ref&&!annual;
+      band(overview,at,1,10,label,bg,fg,11,true);
+      const amount=ref?fx(String(ref).replace(/^=/,''),value==null?0:amt(value)):amt(value);
+      band(overview,at,11,12,amount,editable?'E6F2FF':bg,editable?BLUE:fg,12,true,'right').numFmt=mr;
+      if(editable)overview.getCell(at,13).value='PROVISION342';
+      overview.getRow(at++).height=26;
+    };
+    line('Dépenses particulières',details.totalRef,details.total,false);
+    line(details.label||'Prévision des heures supplémentaires de manutention',details.provisionRef,details.provision,true);
+    overview.pageSetup.printArea=`A1:L${at-1}`;
   }
 }

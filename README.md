@@ -2,6 +2,12 @@
 
 La branche `main` est la référence de production de [EPS OPERATIONS](https://eps-ops-nkc.vercel.app/). Le dépôt contient les sources web. Les dossiers d’agents, les classeurs de paie, les identifiants privés et les données d’exploitation restent hors du dépôt.
 
+## Version 350
+
+Dans **Comptabilité**, choisir le mois dans **Salaire et paie → Situation globale** puis ouvrir **Alimentation de caisse**, à côté de **Dépenses diverses**. Le compte habilité peut enregistrer plusieurs encaissements, corriger les lignes et retirer une ligne avant validation de la paie. Pour chaque entrée, indiquer le montant en MRU, la date réelle, la personne qui remet les fonds et le mode. Le choix **Autre** demande une précision. Le mois sélectionné reste celui de la paie, même si la date de l’encaissement est différente.
+
+L’export mensuel **Tout (tous les sites et services)** inclut un onglet Excel dédié et une seule ligne de total dans la synthèse. Le PDF reprend le même détail. Les encaissements sont indépendants des salaires et des dépenses. Les modifications de caisse passent par EPS et sont exclues de la réimportation Excel. Avant de figer le classeur, le serveur vérifie que la version de la caisse est toujours à jour. La caisse du mois validé passe en consultation seule.
+
 ## Version 349
 
 Dans **Salaire et paie → Situation globale → Congés annuels**, contrôler les salaires avancés avec la paie précédente, les imputations et les éventuels dossiers sans matricule. Les classeurs Excel et les PDF reprennent ces montants dans le net. L’export indique les montants par agent et dans la synthèse.
@@ -30,7 +36,7 @@ Dans **Salaire et paie → Exporter la paie**, le PDF A4 et le classeur Excel re
 
 Le PDF regroupe toutes les pages dans un fichier. Pour le mois complet avec les dépenses particulières, choisir « Tout (tous les sites et services) ». Excel conserve les formules et la réimportation mensuelle. Le cumul annuel reste en lecture seule.
 
-## Compiler et vérifier la version 349
+## Compiler et vérifier la version 350
 
 Depuis la racine du dépôt avec Node.js 22 ou 24, exécuter les commandes suivantes.
 

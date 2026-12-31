@@ -1,0 +1,105 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const source=name=>fs.readFileSync(path.join(__dirname,name+'.js'),'utf8');
+const create=new Function('pdfDocumentA4',source('expenses342')+'\n'+source('classeurs341').replace(
+  '/* DÉTAIL PAR SERVICE */',()=>source('services342')+'\n'+source('pdf343'))+'\nreturn createPaie341;');
+const title='Alimentation de caisse';
+const monthly={annual:false,month:'Décembre',period:{a:2026,m:12},scope:'Test'};
+const helpers={sectionOf:()=> 'nett',sectionList:[['nett']],groupOf:r=>r.groupe,statusOf:()=>''};
+const agent={nom:'Test',salaire_base:5000,periode_debut:'2026-11-26',periode_fin:'2026-12-25',
+  groupe:'Équipe 1',fonction:'Agent',matricule:'01',cle:'0001',net:5000};
+const expenses={mois:'2026-12-01',titre:'Salaire manutention (particulier)',revision:2,provision:120,
+  lignes:[{rubrique:'bagagiste',code:'essai',libelle:'Recharge',montant:75}]};
+const caisse=[
+  {date:'2026-11-27',par:'Antoine & Co',mode:'cheque',montant:102.35},
+  {date:'2026-12-01',par:'=123 + 10',mode:'virement',montant:'1056.09'},
+  {date:'2026-12-24',par:'Ali <Z>',mode:'cash',montant:370},
+  {date:'2026-12-26',par:'Diane',mode:'autre',precision_mode:'Dépôt mobile',montant:0.05}
+];
+
+// Capturer les valeurs et les formules sans dépendance externe.
+function exportTest(params){
+  const sheets=new Map(),pages=[[]];
+  class Workbook{
+    constructor(){
+      this.calcProperties={};
+      this.xlsx={writeBuffer:async()=>[80,75,3,4]};
+    }
+    addWorksheet(name,options){
+      const cells=new Map();
+      const sh={...options,cells,mergeCells(){},getColumn(){return {}},
+        getRow:r=>({getCell:c=>sh.getCell(r,c),addPageBreak(){}}),
+        getCell(r,c){
+          const key=c?r+','+c:String(r);
+          if(!cells.has(key))cells.set(key,{});
+          return cells.get(key);
+        }};
+      sheets.set(name,sh);
+      return sh;
+    }
+    eachSheet(fn){sheets.forEach(fn)}
+  }
+  let current=pages[0];
+  const doc={
+    internal:{pageSize:{getWidth:()=>297,getHeight:()=>210}},setProperties(){},
+    addPage(){pages.push(current=[])},setPage(i){current=pages[i-1]},
+    text(v){current.push(v)},splitTextToSize:t=>[t],getTextWidth:v=>v.length,output:()=>[]
+  };
+  for(const op of ['setFont','setFontSize','setTextColor','setFillColor','rect','setDrawColor','setLineWidth','line'])doc[op]=()=>doc;
+  const exp=create(()=>doc)({Workbook},[agent],{...monthly,...params},helpers);
+  return {exp,sheets,pages,cell:(r,c,name=title)=>sheets.get(name).getCell(r,c).value};
+}
+
+test('Les quatre modes sont détaillés en Excel, avec un seul total en synthèse et la prévision en dernière ligne',async()=>{
+  const {exp,sheets,cell}=exportTest({expenses,caisse});
+  await exp.build();
+  assert.deepEqual([...sheets.keys()],['Synthèse','Nettoyage AINO','Dépenses particulières',title]);
+  assert.equal(cell(5,2).toISOString(),'2026-11-27T00:00:00.000Z');
+  assert.deepEqual(caisse.map((r,i)=>cell(5+i,3)),caisse.map(r=>r.par));
+  assert.deepEqual(caisse.map((r,i)=>cell(5+i,4)),['Chèque','Virement','Cash','Autre · Dépôt mobile']);
+  assert.equal(cell(6,5),1056.09);
+  assert.deepEqual(cell(9,5),{formula:'ROUND(SUM(E5:E8),2)',result:1528.49});
+  const syn=sheets.get('Synthèse');
+  assert.equal([...syn.cells.values()].filter(c=>String(c.value).startsWith(title)).length,1);
+  assert.deepEqual(cell(14,11,'Synthèse'),{formula:"'Alimentation de caisse'!E9",result:1528.49});
+  assert.equal(cell(10,11,'Synthèse').result,5000);
+  assert.equal(cell(17,11,'Synthèse').result,75);
+  assert.equal(cell(18,11,'Synthèse'),120);
+  assert.equal(cell(18,13,'Synthèse'),'PROVISION342');
+  assert.equal(syn.pageSetup.printArea,'A$1:L$18');
+  assert.equal(sheets.get(title).pageSetup.printArea,'A$1:E$9');
+});
+
+test('La même somme est imprimée en synthèse et sur la page de caisse du PDF',async()=>{
+  const {exp,pages}=exportTest({expenses,caisse});
+  await exp.pdf();
+  assert.equal(pages.length,4);
+  assert.equal(pages[0].filter(t=>t.startsWith(title)).length,1);
+  assert.equal(pages[0].filter(t=>t==='1 528,49').length,1);
+  assert.ok(pages.at(-1).includes('Autre · Dépôt mobile'));
+  assert.ok(pages.at(-1).includes('1 528,49'));
+  assert.ok(!pages.at(-1).includes('Hors paie'));
+});
+
+test('Un mois vide indique zéro, les exports sans caisse et le cumul annuel sont inchangés',async()=>{
+  const {exp,cell}=exportTest({caisse:[]});
+  await exp.build();
+  assert.match(cell(5,1),/Aucun encaissement/);
+  assert.equal(cell(6,5).result,0);
+  assert.equal(cell(14,11,'Synthèse').result,0);
+  for(const params of [{},{caisse:null},{annual:true,caisse}]){
+    const e=exportTest(params);
+    await e.exp.build();
+    assert.equal(e.sheets.has(title),false);
+  }
+});
+test('Une erreur de montant, de date ou de mode interrompt les deux exports au lieu de fausser la synthèse',async()=>{
+  for(const patch of [{montant:0},{montant:-1},{date:'2026-11-31'},{mode:'autre'},{mode:'invalide'},{par:'  '}]){
+    const {exp}=exportTest({caisse:[{...caisse[0],...patch}]});
+    await assert.rejects(exp.build(),/Encaissement|montant/);
+    await assert.rejects(exp.pdf(),/Encaissement|montant/);
+  }
+});

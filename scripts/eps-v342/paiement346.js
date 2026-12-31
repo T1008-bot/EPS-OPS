@@ -54,18 +54,22 @@ async function cpPay346(button){
         throw Error('Rechargez et vérifiez la paie avant validation.');
     }
     check();
-    const expenses=await readExpenses342(mois);check();
+    const {expenses,etat}=await annexesPaie350(mois);check();
+    if(!etat?.modifiable||etat.ferme)throw Error('La caisse est clôturée ou indisponible. Rechargez le mois.');
+    const caisse=etat.lignes,encaisse=caisse.reduce((sum,r)=>sum+Math.round(r.montant*100),0)/100;
+    const annexes={...expenses,caisse350:{version:etat.version,lignes:caisse}};
     const total=L.reduce((s,x)=>s+Math.round(Number(x.net||0)*100),0)/100;
     const missing=L.filter(x=>x.salaire_base==null||Number(x.salaire_base)===0).length;
     const frais=expenseGroups345(expenses).reduce((s,g)=>s+Math.round(g.total*100),0)/100;
     const period={a:PAIE.a,m:PAIE.m};
-    const params={annual:false,period,scope:pSelLab(),month:MOIS[period.m-1],expenses};
+    const params={annual:false,period,scope:pSelLab(),month:MOIS[period.m-1],expenses,caisse};
     mdOpen(`<div id="confirm346" style="display:grid;gap:14px">
       <div class="row"><h2 style="margin:0">Valider le paiement</h2><button type="button" class="btn" id="no" aria-label="Fermer">✕</button></div>
       <div><strong>${E(period342(mois))} · Tous les services</strong><br>Du ${E(fd(L[0].periode_debut))} au ${E(fd(L[0].periode_fin))}</div>
       <div style="padding:12px;background:#edf5ff;color:#173a60;border-radius:10px"><div>${L.length} personnes · Net de la paie</div>
         <strong style="font-size:24px">${total.toLocaleString('fr-FR')} MRU</strong>
-        <div style="margin-top:7px">Dépenses hors paie · ${frais.toLocaleString('fr-FR')} MRU</div></div>
+        <div style="margin-top:7px">Dépenses hors paie · ${frais.toLocaleString('fr-FR')} MRU</div>
+        <div style="margin-top:7px;color:#09604e">Alimentation de caisse · <strong>${encaisse.toLocaleString('fr-FR')} MRU</strong></div></div>
       ${missing?`<div style="background:#fff1da;color:#7d3900;padding:10px;border-radius:9px"><b>${missing} salaire(s) de base manquant(s) ou nul(s).</b> Vérifiez ces lignes avant de confirmer.</div>`:''}
       <div>Cette action enregistre votre nom, la date et le classeur définitif pour archivage. Elle ne déclenche aucun virement bancaire et ne règle aucune facture.</div>
       <label style="display:flex;align-items:flex-start;gap:10px;font-size:16px"><input type="checkbox" id="transfer346" style="width:21px;height:21px;flex-shrink:0"><span>Je valide cette situation de paie et je confirme que les virements ont été effectués.</span></label>
@@ -87,7 +91,7 @@ async function cpPay346(button){
         const file=await exp.build('book');check();
         if(!active()||!box.checked)return;
         status.textContent='Enregistrement de la validation…';
-        const result=await sb.rpc('paie_valider346',{p_mois:mois,p_lignes:L,p_depenses:expenses,p_classeur:bufToB64(file),p_virements:true});
+        const result=await sb.rpc('paie_valider346',{p_mois:mois,p_lignes:L,p_depenses:annexes,p_classeur:bufToB64(file),p_virements:true});
         if(result.error)throw result.error;
         if(!result.data?.valide_le||result.data.mois!==mois)throw Error('Réponse incomplète. Rechargez le mois pour vérifier.');
         if(active())mdClose();

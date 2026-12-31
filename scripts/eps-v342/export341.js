@@ -91,7 +91,7 @@ async function cpExcel341(){
       <button id="book341" type="button" class="btn" style="white-space:normal">Excel · Un onglet par service</button>
       <div class="m">Équipes regroupées dans chaque feuille.${params.annual?' Cumul annuel en lecture seule.':' Modifiable et réimportable dans EPS.'}</div>
     </div>
-    <div id="info341" class="m" role="status" aria-live="polite">${expenses?'Les deux formats incluent la synthèse et les dépenses particulières.':params.annual?'Synthèse annuelle et détail des services.':'Pour inclure les dépenses particulières, sélectionnez tous les sites et services.'}</div>
+    <div id="info341" class="m" role="status" aria-live="polite">${expenses?'Les deux formats incluent la synthèse et les dépenses particulières.'+(!VUE?' Les encaissements se modifient dans EPS uniquement.':''):params.annual?'Synthèse annuelle et détail des services.':'Pour inclure les dépenses particulières et la caisse, sélectionnez tous les sites et services.'}</div>
   </div>`);
   const root=$("#export341"),status=$("#info341");
   let busy=false,closed=false;
@@ -107,7 +107,11 @@ async function cpExcel341(){
     try{
       await cpIdle337();check();
       if(!pdf){await xjLoad();check()}
-      if(expenses){params.expenses=await readExpenses342(month342(params.period));check()}
+      if(expenses){
+        const annexes=await annexesPaie350(month342(params.period));check();
+        params.expenses=annexes.expenses;
+        params.caisse=annexes.etat?.lignes;
+      }
       const exp=make(),bytes=await (pdf?exp.pdf():exp.build("book"));
       check();
       const a=document.createElement("a");

@@ -23,6 +23,8 @@ async function pdf343({selected,all},extra){
     widths:[11,77,45,27,75,42],first:3,net:3};
   const budget={labels:['N°','Désignation','Réalisé','Prévu','Observation','Reste à réaliser'],
     widths:[11,93,30,30,77,36],first:2,net:3};
+  const receipts={labels:['N°','Date','Par','Mode','Montant (MRU)'],widths:[13,34,101,84,45],first:4,net:4};
+  const caisse=caisseExport350();
   const numeric=(t,j)=>j>=t.first&&(t===summary||j<=t.net||t===budget&&j===5);
   const blank=a=>a.filter(r=>annual?!+r.salaire_base:r.salaire_base==null).length;
   const expenses=extra?expenseGroups345(extra):[];
@@ -55,7 +57,7 @@ async function pdf343({selected,all},extra){
   }
   function cells(values,kind='line',span=1){
     const total=kind==='total',subtotal=kind==='sub',bold=total||subtotal,layout=[];
-    const isExpense=table===spend||table===budget;
+    const isExpense=table===spend||table===budget||table===receipts;
     let x=left,h=total?8:subtotal?6.2:isExpense?7.1:5.8;
     for(let j=0;j<values.length;j+=j===0?span:1){
       const w=j===0?table.widths.slice(0,span).reduce((a,b)=>a+b,0):table.widths[j];
@@ -137,6 +139,12 @@ async function pdf343({selected,all},extra){
     printRows(orphelines.map(message=>cells([message],'line',summary.labels.length)),
       'Congés à vérifier en dehors des lignes de paie');
   }
+  if(caisse){
+    if(y+12+(extra?27:0)>bottom)pageStart(true);
+    y+=3;rect(left,y,width,8,MINT);
+    text(caisse.title+' · Total des encaissements du compte paie',left+1.5,y+5.3,9,true,TEAL);
+    text(money(caisse.total),right-1.5,y+5.3,9,true,TEAL,'right');y+=8;
+  }
   if(extra){
     if(y+27>bottom)pageStart(true);
     y+=3;banner('Dépenses et prévisions hors paie');
@@ -180,10 +188,19 @@ async function pdf343({selected,all},extra){
       printRows(lines,g.label);
     }
   }
+  const firstReceipt=page+1;
+  if(caisse){
+    section(receipts,caisse.title,'Compte paie    /    '+money(caisse.total)+' MRU',TEAL);
+    const lines=caisse.entries.map((r,i)=>cells([i+1,date(r.day),r.par,r.mode,money(r.amount)]));
+    if(!lines.length)lines.push(cells(['Aucun encaissement enregistré pour ce mois de paie.'],'line',5));
+    lines.push(cells(['TOTAL DES ENCAISSEMENTS','','','',money(caisse.total)],'total',4));
+    printRows(lines);
+  }
   for(let i=1;i<=page;i++){
     doc.setPage(i);line(H-11);
     text('EPS OPERATIONS    /    CONFIDENTIEL    /    MRU',left,H-6.5,7.5,true,GRAY);
-    text(i>=firstExpense?'Le total inclut les autres dépenses prévues. Le réalisé réduit le reste à réaliser.':'¹ Jours retenus et retenues pour absences et mises à pied.    ² Bases manquantes ou nulles.',W/2,H-6.5,7.3,false,GRAY,'center');
+    text(i>=firstReceipt?'Les encaissements sont indépendants des dépenses et des salaires.':
+      i>=firstExpense?'Le total inclut les autres dépenses prévues. Le réalisé réduit le reste à réaliser.':'¹ Jours retenus et retenues pour absences et mises à pied.    ² Bases manquantes ou nulles.',W/2,H-6.5,7.3,false,GRAY,'center');
     text(i+' / '+page,right,H-6.5,8,true,GRAY,'right');
   }
   return new Uint8Array(doc.output('arraybuffer'));
