@@ -398,3 +398,5 @@ brandWebFiles(out);
 const ase=path.join(out,'asecna.html');if(fs.existsSync(ase)){let s=brand(fs.readFileSync(ase,'utf8'));s=s.replace('Ce lien fonctionne une seule fois et autorise cet appareil pour 30 jours.','Ce lien à usage unique expire après 24 h. Une fois activé, cet appareil reste autorisé sans limite de durée jusqu’à révocation.');const i=s.indexOf('<script>'),j=s.indexOf('</script>',i),script=s.slice(i+8,j);s=s.replace(/sha256-[^']+/,'sha256-'+crypto.createHash('sha256').update(script).digest('base64'));fs.writeFileSync(ase,s)}
 console.log('EPS OPERTAIONS build complete',pieces.map(x=>x.length),out);
 await import('../eps-v342/build.cjs');
+
+await import('../eps-v343/apply343.cjs');

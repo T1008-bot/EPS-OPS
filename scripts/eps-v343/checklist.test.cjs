@@ -1,0 +1,37 @@
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const {PGlite}=require('@electric-sql/pglite');
+(async()=>{
+ const db=new PGlite();
+ const a='00000000-0000-4000-a000-000000000001',b='00000000-0000-4000-a000-000000000002',c='00000000-0000-4000-a000-000000000003';
+ await db.exec(`create role anon;create role authenticated;create schema auth;create schema eps_paie342;
+ create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.test.uid',true),'')::uuid$$;
+ create table public.profiles(id uuid primary key,role text,actif boolean);
+ create table eps_paie342.modeles(code text primary key,fournisseur_id bigint);
+ create table eps_paie342.mois(mois date primary key,revision integer);
+ create table public.paie_ajustements(periode date,cle text,salaire_base numeric,maj_par uuid);
+ insert into public.profiles values ('${a}','responsable_comptabilite',true),('${b}','responsable_comptabilite',true),('${c}','approvisionnement',true);
+ insert into eps_paie342.modeles values ('test',null);
+ insert into eps_paie342.mois values ('2026-12-01',0);
+ `);
+ await db.exec(fs.readFileSync(require('node:path').join(__dirname,'checklist.sql'),'utf8'));
+ await db.query("insert into eps_paie342.informations343(mois,assignee,kind,label,target) values ('2026-12-01',$1,'source','source test',null),('2026-12-01',$1,'supplier','supplier test','test'),('2026-12-01',$1,'salary','salary test','testkey')",[a]);
+ const uid=async v=>db.query("select set_config('request.test.uid',$1,false)",[v]);
+ const role=async r=>db.exec("set role "+r);
+ const read=async(month='2026-12-01')=>(await db.query("select public.paie_infos_manquantes343($1) as x",[month])).rows[0].x;
+ const count=async()=> (await read()).filter(x=>!x.done).length;
+ await uid(a);await role('authenticated');assert.equal(await count(),3);
+ await assert.rejects(()=>db.query("select public.paie_infos_confirmer_source343(1,'source-test.xlsx')"));
+ await db.exec('reset role');await db.query("insert into public.paie_ajustements values ('2026-11-26','testkey',123,$1)",[b]);
+ await role('authenticated');assert.equal(await count(),3); // Another actor, not confirmation by assigned accountant.
+ await db.exec('reset role');await db.query("update public.paie_ajustements set maj_par=$1",[a]);await role('authenticated');assert.equal(await count(),2);
+ await db.exec('reset role');await db.exec("update eps_paie342.modeles set fournisseur_id=10");await role('authenticated');assert.equal(await count(),1);
+ await db.exec('reset role');await db.exec("update eps_paie342.mois set revision=1");await role('authenticated');
+ await assert.rejects(()=>db.query("select public.paie_infos_confirmer_source343(1,' ')"));
+ await db.query("select public.paie_infos_confirmer_source343(1,'source-test.xlsx')");assert.equal(await count(),0);
+ assert.deepEqual(await read('2027-01-01'),[]);
+ const out=JSON.stringify(await read());assert(!out.includes('123'));assert(!out.includes('source-test.xlsx'));
+ await uid(b);assert.deepEqual(await read(),[]);await assert.rejects(()=>db.query("select public.paie_infos_confirmer_source343(1,'bad')"));
+ await uid(c);await assert.rejects(()=>read());
+ await db.exec('reset role');await role('anon');await assert.rejects(()=>read());
+ await db.exec('reset role');await db.close();console.log('SQL: 3→2→1→0, contrôle attribution/acteur/période, référence source, accès anonyme refusé, aucune valeur de salaire renvoyée');
+})().catch(e=>{console.error(e);process.exitCode=1});
