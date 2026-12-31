@@ -73,7 +73,7 @@ function cpLeavePanel349(rows, payment = false) {
     (count > 1 ? ' points à vérifier' : ' point à vérifier') + (payment ? ' avant de confirmer les virements' : '') + '</div>' : '';
   const items = leaves.slice().sort((a,b) => Number(review(b))-Number(review(a)));
   return '<details class="card" style="border-left:4px solid ' + (count ? '#d97706' : '#2358a8') + '"' +
-    (count && payment ? ' open' : '') + '><summary style="cursor:pointer;overflow-wrap:anywhere"><b>' + title + '</b>' +
+    ((count && payment) || missing.length ? ' open' : '') + '><summary style="cursor:pointer;overflow-wrap:anywhere"><b>' + title + '</b>' +
     (amounts ? '<div class="m" style="margin-top:4px;color:#175377">' + E(amounts) + '</div>' : '') +
     (pending ? '<div style="margin-top:4px;color:#8a4300"><b>' + E(pending) + '</b> · Non déduites du salaire</div>' : '') +
     warning + '</summary><div style="margin-top:10px;overflow-wrap:anywhere">' +

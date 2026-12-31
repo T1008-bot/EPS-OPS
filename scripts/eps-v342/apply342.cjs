@@ -44,14 +44,20 @@ s=require('./justificatif348.cjs')(s);
 change("Dès la paie de janvier 2027, la retenue mensuelle de chaque agent est calculée sur le salaire mensuel applicable × jours retenus ÷ 30.", "À partir de décembre 2026, la retenue est égale au salaire mensuel de base × jours retenus ÷ 30. Pour un mois complet, la base ajustée est prioritaire. Pour un mois incomplet, le tarif journalier reste calculé sur le salaire mensuel avant prorata.");
 s=require('./conges349.cjs')(s);
 s=require('./planning349.cjs')(s);
+s=require('./controle353.cjs')(s);
 change('SPG.includes(CPT)) ? "p" : ""}" data-a="cpt" data-k="${k}">${l}</button>`).join("")}</div>`',
   'SPG.includes(CPT)) ? "p" : ""}" data-a="cpt" data-k="${k}">${l}</button>`).join("")}${!VUE&&cpRead339()?`<button type="button" class="btn" id="openCaisse350" data-a="caisse350">Alimentation de caisse</button>`:""}</div>`');
 s+='\n;\n'+part('caisse350.js')+'\n'+part('caisse350-api.js')+'\n';
 new vm.Script(s);const out={[file]:s};
+const fiche='dist/eps-app-v266-1.js', before=read(fiche);
+const marker='cg: cgR.data || []';
+if(before.split(marker).length!==2)throw Error('Fiche agent introuvable');
+out[fiche]=before.replace(marker,'cg: (cgR.data || []).filter(c=>c.statut!=="en_attente")');
+new vm.Script(out[fiche]);
 for(const [f,n] of [['dist/index.html',10],['dist/sw.js',1]]){
   const txt=read(f);
   if(txt.split('341-paie-equipes').length!==n+1)throw Error('Version inattendue dans '+f);
-  out[f]=txt.replaceAll('341-paie-equipes','352-brut-precedent');
+  out[f]=txt.replaceAll('341-paie-equipes','353-controle-conges');
 }
 for(const [f,txt] of Object.entries(out))fs.writeFileSync(f,txt);
 }

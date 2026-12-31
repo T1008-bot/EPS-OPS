@@ -2,6 +2,14 @@
 
 La branche `main` est la référence de production de [EPS OPERATIONS](https://eps-ops-nkc.vercel.app/). Le dépôt contient les sources web. Les dossiers d’agents, les classeurs de paie, les identifiants privés et les données d’exploitation restent hors du dépôt.
 
+## Version 353
+
+Dans **Congés**, les lignes planifiées sans matricule apparaissent en attente au-dessus du planning. Elles ne figurent ni dans l’appel automatique, ni dans le planning Excel, ni dans les avances de congé.
+
+Lors d’une saisie, d’un import ou d’une validation depuis cette page, EPS relit la fiche RH et vérifie les dates d’emploi et les chevauchements. Un congé annuel avec ancienneté inconnue ou de moins de 12 mois, ou un écart de moins de 12 mois entre deux débuts de congé annuel, nécessite une confirmation motivée par la direction, le responsable RH ou le responsable des opérations. Si la confirmation manque, la saisie reste à reprendre. Les imports signalent les lignes refusées.
+
+Ces contrôles s’appliquent à la page Congés. Les autres voies d’écriture et les anciennes versions de l’application ne bénéficient pas du contrôle de saisie.
+
 ## Version 352
 
 Pour les congés annuels prévus à partir de janvier 2027, EPS ajoute à la paie précédente le **salaire brut de congé**. Pour tous les agents, le calcul utilise le brut de base enregistré le mois précédent, même si la base du mois du congé est inférieure ou supérieure. Le mois du congé, l’écart entre les deux bases ne crée ni dette ni versement supplémentaire. Le calcul ne reprend ni les retenues, ni les primes, ni les renforts. La planification déclenche la prévision et le montant enregistré lors de la validation sert de référence pour le mois du départ.
