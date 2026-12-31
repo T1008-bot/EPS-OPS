@@ -2,7 +2,13 @@
 
 La branche `main` est la référence de production de [EPS OPERATIONS](https://eps-ops-nkc.vercel.app/). Le dépôt contient les sources web. Les dossiers d’agents, les classeurs de paie, les identifiants privés et les données d’exploitation restent hors du dépôt.
 
-## Version 345
+## Version 346
+
+Les feuilles de service s'ouvrent en haut à gauche sans volet figé. Les téléphones sont en colonne M, avec un numéro par ligne, et la clé d'import se trouve en Y. Les anciennes clés en M restent prises en charge. Les numéros disponibles sur les fiches administratives proviennent de la fiche ou du profil associé.
+
+Dans la situation de paie mensuelle, choisissez « Tout » puis « Dépenses particulières » pour ajouter une dépense au mois affiché. Les coordonnées des dépenses récurrentes sont conservées. Le site du Centre hospitalier national reste dans les paies historiques jusqu'à novembre 2026 inclus.
+
+Seul le compte habilité par la base peut confirmer les virements avec « VALIDER LE PAIEMENT ». EPS conserve une copie du classeur et les données présentées au moment de la confirmation, sans effectuer de transaction bancaire. Une modification ultérieure est signalée à la relecture du mois. La copie Drive est confirmée séparément après vérification du fichier. Les droits, les identifiants, les données de paie et la configuration privée de l'archivage restent hors des sources web.
 
 Les dépenses particulières suivent l’ordre du classeur comptable. La rubrique Autres dépenses distingue le budget, les dépenses réalisées et le solde. Seul le budget entre dans le total hors paie. La prévision des heures supplémentaires apparaît une seule fois, en fin de synthèse.
 
@@ -12,7 +18,7 @@ Dans **Salaire et paie → Exporter la paie**, le PDF A4 et le classeur Excel re
 
 Le PDF regroupe toutes les pages dans un fichier. Pour le mois complet avec les dépenses particulières, choisir « Tout (tous les sites et services) ». Excel conserve les formules et la réimportation mensuelle. Le cumul annuel reste en lecture seule.
 
-## Compiler et vérifier la version 345
+## Compiler et vérifier la version 346
 
 Depuis la racine du dépôt avec Node.js 22 ou 24, exécuter les commandes suivantes.
 

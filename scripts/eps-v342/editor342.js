@@ -19,7 +19,7 @@ function changes342(d,values){
   for(const x of d.lignes){
     const y=values.lignes.get(x.code);
     if(!y)throw Error("Ligne de dépense manquante. Téléchargez à nouveau le classeur.");
-    const libelle=String(y.libelle||'').trim(),montant=parseMoney342(y.montant),note=String(y.note||'').trim();
+    const libelle=String(y.libelle||'').trim(),montant=parseMoney342(y.montant),note=expNote346(x.note,y.note,y.tel);
     const planned=x.rubrique==='autres';
     const realise=planned?parseMoney342(y.realise):null;
     if(planned&&parseMoney342(x.realise)!==realise)
@@ -78,10 +78,15 @@ async function importExpenses342(wb){
 }
 
 async function saveExpenses342(change,rows=[]){
-  if(!cpRead339()||VUE||!cpVisible337()||CPY||PSEL!=='tout'||month342()!==change.data.p_mois)throw Error("Rechargez le mois de paie avant d’enregistrer.");
-  const {data,error}=await sb.rpc("paie_depenses_sauver342",{...change.data,p_paie:rows});
-  if(error)throw error;
+  const data=await writeExpenses346(change.data,rows);
   return "Dépenses enregistrées"+(data?.creees?' · '+data.creees+' facture(s) créée(s)':'')+(data?.mises_a_jour?' · '+data.mises_a_jour+' facture(s) actualisée(s)':'')+(rows.length?' · Paie mise à jour':'');
+}
+
+async function writeExpenses346(params,rows=[]){
+  if(!cpRead339()||VUE||!cpVisible337()||CPY||PSEL!=='tout'||month342()!==params.p_mois)throw Error("Rechargez le mois de paie avant d’enregistrer.");
+  const {data,error}=await sb.rpc("paie_depenses_sauver342",{...params,p_paie:rows});
+  if(error)throw error;
+  return data;
 }
 
 async function editExpenses342(b){
@@ -93,10 +98,9 @@ async function editExpenses342(b){
     const valid=()=>id===cpId337()&&cpVisible337()&&role===ME?.role&&cpRead339();
     if(!valid())return;
     const input=(attr,value,options='')=>`<input ${attr} value="${E(value)}" ${options} ${can?'':'disabled'} style="width:100%;min-width:0;box-sizing:border-box;font-size:16px">`;
-    const markup=expenseGroups345(d).map(g=>`<section data-exp-group="${E(g.key)}" style="min-width:0">
-      <div style="background:#e6f2ff;color:#153962;padding:9px;border-radius:9px;font-weight:800">${g.key==='bagagiste'?`<label>Titre de rubrique ${input('id="title342"',g.label,'maxlength="100"')}</label><div class="m">Ce titre ne change aucun salaire.</div>`:E(g.label)}</div>
-      ${g.items.map((x,index)=>{
-        const code=E(x.code),f=x.fournisseur;
+    const groups=expenseGroups345(d);
+    const rowMarkup=(g,x,index)=>{
+        const code=E(x.code),f=x.fournisseur,contact=expContact346(x.note);
         return `<div data-exp-row="${code}" style="padding:10px 0;border-bottom:1px solid #dce6ef;min-width:0">
           <label>${index+1}. Libellé ${input('data-exp-label',x.libelle,'maxlength="160"')}</label>
           ${x.code==='pneus'&&!f?`<label>Fournisseur de pneus ${input('data-exp-vendor','','maxlength="110" placeholder="Nom du vendeur"')} </label><div class="m">Le nom renseigné sera repris pour les prochains mois.</div>`:f?`<div style="margin:6px 0"><b>${E(f)}</b> · ${E(invoiceLabel342(x))}</div>`:''}
@@ -104,14 +108,35 @@ async function editExpenses342(b){
           <div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px">
           <label>${g.planned?'Prévu':'Montant'} (MRU) ${input(`data-exp-amount="${code}"`,x.montant??'',`inputmode="decimal" ${x.facture&&x.statut!=='a_payer'?'readonly':''}`)}</label>
           ${g.planned?`<label>Réalisé (MRU) ${input('data-exp-paid',x.realise??'','inputmode="decimal"')}</label>`:''}
-          <label style="grid-column:1/-1">${g.planned?'Observation':'Fonction, téléphone ou mode de paiement'} ${input('data-exp-note',x.note||'','maxlength="400"')}</label></div>
+          <label${g.planned?' style="grid-column:1/-1"':''}>Téléphone ${input('data-exp-tel',contact.tel,'type="tel" maxlength="32" autocomplete="off"')}</label>
+          <label style="grid-column:1/-1">${g.planned?'Observation':'Fonction ou mode de paiement'} ${input('data-exp-note',contact.note,'maxlength="400"')}</label></div>
           ${g.planned?'<div class="m">Reste à réaliser · <span data-exp-left></span></div>':''}</div>`;
-      }).join('')}
-      <div style="text-align:right;padding:5px;font-weight:700">${g.planned?'Prévu':'Sous-total'} · <span data-exp-sub></span>${g.planned?'<div>Réalisé · <span data-exp-sub-paid></span></div><div>Reste à réaliser · <span data-exp-sub-left></span></div>':''}</div></section>`).join('');
+    };
+    const markup=groups.map(g=>`<section data-exp-group="${E(g.key)}" style="min-width:0">
+      <div style="background:#e6f2ff;color:#153962;padding:9px;border-radius:9px;font-weight:800">${g.key==='bagagiste'?`<label>Titre de rubrique ${input('id="title342"',g.label,'maxlength="100"')}</label><div class="m">Ce titre ne change aucun salaire.</div>`:E(g.label)}</div>
+      ${g.items.map((x,index)=>rowMarkup(g,x,index)).join('')}
+      <div data-exp-footer style="text-align:right;padding:5px;font-weight:700">${g.planned?'Prévu':'Sous-total'} · <span data-exp-sub></span>${g.planned?'<div>Réalisé · <span data-exp-sub-paid></span></div><div>Reste à réaliser · <span data-exp-sub-left></span></div>':''}</div></section>`).join('');
     mdOpen(`<div id="editor342" style="min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px">
       <div class="row"><h2 style="font-size:18px;margin:0">Dépenses particulières</h2><button type="button" id="no" class="btn">Fermer</button></div>
       <div><b>${E(period342(d.mois))}</b> · ${can?'Le montant saisi pour un fournisseur crée ou actualise sa facture à payer lors de l’enregistrement.':'Consultation seule.'}</div>
-      <div class="m">${d.lignes.length} lignes · Le total hors paie reprend le montant prévu des autres dépenses. Les montants réalisés diminuent le reste à réaliser.</div>
+      ${can?`<button type="button" class="btn p" id="newExpense346">+ Nouvelle dépense</button>
+      <div id="addBox346" hidden style="background:#f3f7fc;border:1px solid #bdd4ef;border-radius:12px;padding:12px">
+        <div style="display:grid;grid-template-columns:minmax(0,1fr);gap:9px">
+        <b>Nouvelle dépense · ${E(period342(d.mois))}</b>
+        <label>Rubrique <select id="newGroup346" style="width:100%;min-width:0;font-size:16px">
+        ${groups.map(g=>`<option value="${E(g.key)}" ${g.planned?'selected':''}>${E(g.label)}</option>`).join('')}</select></label>
+        <label>Libellé ${input('id="newLabel346"','','maxlength="160"')}</label>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+          <label><span id="newKind346">Prévu</span> (MRU) ${input('id="newAmount346"','','inputmode="decimal"')}</label>
+          <label id="newPaidLabel346">Réalisé (MRU) ${input('id="newPaid346"','','inputmode="decimal"')}</label>
+        </div>
+        <label>Téléphone ${input('id="newTel346"','','type="tel" maxlength="32" autocomplete="off"')}</label>
+        <label>Observation ${input('id="newNote346"','','maxlength="400"')}</label>
+        <div class="m">Cette dépense sera enregistrée uniquement pour le mois affiché. Les autres modifications restent à enregistrer.</div>
+        <div role="alert" id="newErr346" style="color:#93330d"></div>
+        <div class="row"><button type="button" class="btn" id="cancelAdd346">Annuler</button>
+        <button type="button" class="btn p" id="createExpense346">Créer la dépense</button></div></div></div>`:''}
+      <div class="m"><span id="expCount346">${d.lignes.length}</span> lignes · Le total hors paie reprend le montant prévu des autres dépenses. Les montants réalisés diminuent le reste à réaliser.</div>
       ${markup}
       <label>${E(provisionLabel342(d))} (MRU) ${input('id="provision342"',d.provision??'','inputmode="decimal"')}</label>
       <div class="m">Les renforts de manutention sont réglés en fin de service. Cette prévision figure uniquement en fin de synthèse.</div>
@@ -142,21 +167,71 @@ async function editExpenses342(b){
       }$('#total342').textContent=fmt(total);err.textContent=''}catch(e){$('#total342').textContent='—';err.textContent=e.message}
     };
     root.oninput=totals;totals();$('#no').onclick=mdClose;
+    if(can){
+      const add=$('#newExpense346'),box=$('#addBox346'),choose=$('#newGroup346'),send=$('#createExpense346');
+      const selectGroup=()=>{
+        const planned=choose.value==='autres';
+        $('#newKind346').textContent=planned?'Prévu':'Montant';
+        $('#newPaidLabel346').style.display=planned?'':'none';
+      };
+      choose.onchange=selectGroup;
+      box.oninput=()=>{$('#newErr346').textContent=''};
+      const openAddition=opened=>{
+        box.hidden=!opened;add.style.display=opened?'none':'';$('#save342').disabled=opened;
+        $('#newErr346').textContent='';
+        if(!opened)return;
+        choose.value='autres';selectGroup();
+        for(const el of box.querySelectorAll('input'))el.value='';
+        $('#newLabel346').focus();
+      };
+      add.onclick=()=>openAddition(true);
+      $('#cancelAdd346').onclick=()=>openAddition(false);
+      send.onclick=async()=>{
+        if(send.disabled)return;
+        const controls=[...box.querySelectorAll('input,select,button'),$('#no')];
+        try{
+          if(!valid())throw Error('La période a changé.');
+          const rubrique=choose.value,g=groups.find(x=>x.key===rubrique);
+          const libelle=$('#newLabel346').value.trim(),montant=parseMoney342($('#newAmount346').value);
+          if(!libelle)throw Error('Renseignez le libellé.');
+          if(!(montant>0))throw Error('Renseignez un montant supérieur à zéro.');
+          const note=expNote346('',$('#newNote346').value,$('#newTel346').value);
+          if(note.length>400)throw Error('Raccourcissez l’observation.');
+          const realise=g.planned?parseMoney342($('#newPaid346').value):null;
+          const code='extra_'+crypto.randomUUID().replaceAll('-','');
+          const x={code,rubrique,libelle,montant,note,realise,facturable:false,fournisseur:null,facture:null,statut:null};
+          // Sauvegarder uniquement la nouvelle dépense. Le reste du formulaire peut contenir des brouillons.
+          controls.forEach(el=>el.disabled=true);
+          const saved=await writeExpenses346({p_mois:d.mois,p_revision:d.revision,p_titre:d.titre,
+            p_provision:d.provision,p_lignes:[...d.lignes,x]});
+          if(!valid()||!root.isConnected)return;
+          d.revision=saved.revision;d.lignes.push(x);
+          const section=[...root.querySelectorAll('[data-exp-group]')].find(el=>el.dataset.expGroup===rubrique);
+          const footer=section.querySelector('[data-exp-footer]');
+          footer.insertAdjacentHTML('beforebegin',rowMarkup(g,x,g.items.length));g.items.push(x);
+          $('#expCount346').textContent=d.lignes.length;
+          openAddition(false);totals();
+          footer.previousElementSibling.scrollIntoView({block:'center'});
+          toast('Dépense enregistrée · '+libelle);
+        }catch(e){if(root.isConnected)$('#newErr346').textContent=e.message}
+        finally{controls.forEach(el=>el.disabled=false)}
+      };
+    }
     if(can)$('#save342').onclick=async()=>{
-      const ok=$('#save342'),no=$('#no');ok.disabled=no.disabled=true;
+      const ok=$('#save342'),no=$('#no'),add=$('#newExpense346');ok.disabled=no.disabled=add.disabled=true;
       try{
         const values={titre:$('#title342').value,provision:$('#provision342').value,lignes:new Map()};
         for(const r of root.querySelectorAll('[data-exp-row]')){
           const code=r.dataset.expRow;
           values.lignes.set(code,{libelle:r.querySelector('[data-exp-label]').value,montant:r.querySelector('[data-exp-amount]').value,
-            realise:r.querySelector('[data-exp-paid]')?.value,note:r.querySelector('[data-exp-note]').value,fournisseur:r.querySelector('[data-exp-vendor]')?.value??d.lignes.find(x=>x.code===code).fournisseur});
+            realise:r.querySelector('[data-exp-paid]')?.value,note:r.querySelector('[data-exp-note]').value,tel:r.querySelector('[data-exp-tel]').value,fournisseur:r.querySelector('[data-exp-vendor]')?.value??d.lignes.find(x=>x.code===code).fournisseur});
         }
         const change=changes342(d,values);
         if(!change){err.textContent='Aucune modification.';return}
         if(!valid())throw Error('La période a changé.');
         const result=await saveExpenses342(change);
         if(valid()&&root.isConnected){mdClose();toast(result)}
-      }catch(e){err.textContent=e.message}finally{ok.disabled=no.disabled=false}
+      }catch(e){err.textContent=e.message}finally{ok.disabled=no.disabled=add.disabled=false}
     };
   }catch(e){toast(e.message)}finally{b.disabled=false}
 }

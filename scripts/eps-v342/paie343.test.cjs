@@ -113,3 +113,28 @@ test('Autres dépenses · réimporter le réalisé modifie le reste sans changer
   sh.G1.v='DEP342|2026-12-01|2';
   await assert.rejects(importExpenses342(wb),/export à jour/);
 });
+
+test('Téléphones en texte, contacts conservés et matricules ambigus ignorés',()=>{
+  const phone=new Function(code('function cpPhones346(','function cpStaffOrder343(')+'return cpPhones346')();
+  const resolve=phone([{matricule:1,tel:'01 02 03 04'},{matricule:2,tel:'11111111'},{matricule:2,tel:'22222222'}]);
+  assert.equal(resolve({matricule:'1'}),'01 02 03 04');
+  assert.equal(resolve({matricule:'2'}),'');
+  const join=new Function(code('function expContact346(','function parseMoney342(')+'return expNote346')();
+  assert.equal(join('Poste · 01 23 45 67','Contact corrigé',''),'Contact corrigé · 01 23 45 67');
+  assert.equal(join('Poste · 01 23 45 67','Poste','01 23 45 68'),'Poste · 01 23 45 68');
+  assert.throws(()=>join('','','001'),/téléphone/);
+});
+
+test('Le bouton de paiement exige une habilitation individuelle et le mois complet',()=>{
+  const can=new Function('cpState346','ME','CPY','VUE','PSEL',
+    "const cpId337=()=>1,month342=()=>'2027-01-01';"+code('function cpCan346(','function cpPanel346(')+'return cpCan346()');
+  const current={view:1,mois:'2027-01-01',autorise:true,validation:null},me={role:'responsable_comptabilite'};
+  assert.equal(can(current,me,false,false,'tout'),true);
+  for(const args of [
+    [{...current,autorise:false},me,false,false,'tout'],
+    [current,{role:'direction'},false,false,'tout'],
+    [current,me,true,false,'tout'],[current,me,false,true,'tout'],[current,me,false,false,'manut'],
+    [{...current,mois:'2026-12-01'},me,false,false,'tout'],
+    [{...current,validation:{}},me,false,false,'tout']
+  ])assert.equal(can(...args),false);
+});

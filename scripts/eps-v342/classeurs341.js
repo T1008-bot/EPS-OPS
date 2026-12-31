@@ -1,6 +1,8 @@
 function createPaie341(ExcelJS,rows,params,helpers){
   const {annual,period,scope}=params, {groupOf,sectionOf,sectionList,siteOf,statusOf}=helpers;
   const safeText=v=>String(v??'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
+  // Les téléphones sont des chaînes. Conserver les zéros initiaux, indicatifs et séparateurs.
+  const phone=r=>safeText(r.tel??r.telephone??helpers.phoneOf?.(r)).trim().replace(/\s+\/\s+/g,'\n');
   const cmp=(a,b)=>String(a||'').localeCompare(String(b||''),'fr',{numeric:true,sensitivity:'base'});
   const round=n=>Math.round((n+Number.EPSILON)*100)/100;
   const amt=v=>{if(v==null||v==='')return null;if(!Number.isFinite(+v))throw Error('Montant non numérique dans la paie.');return +v};
@@ -46,19 +48,21 @@ function createPaie341(ExcelJS,rows,params,helpers){
     if(l<h)s.mergeCells(r,l,r,h);
     const v=s.getCell(r,l);v.value=text;paint(v,bg,ink,bold,size,align,wrap);return v
   }
-  function header(wb,name,kind,widths,title,caption,tint,items,lines,stats,groups,filterEnd=widths.length){
+  function header(wb,name,kind,widths,title,caption,tint,items,lines,stats,groups,metadata=widths.length+1){
     const n=widths.length,last=col(n),endrow=lines+9;
-    const sh=wb.addWorksheet(name,{properties:{tabColor:color(tint),defaultRowHeight:22},
-      views:[{state:'frozen',xSplit:2,ySplit:8,showGridLines:false,zoomScale:85,topLeftCell:'C9',activeCell:'C9'}],
+    const sh=wb.addWorksheet(name,{properties:{tabColor:color(tint)},
+      // L'ouverture des feuilles de détail doit toujours partir de la première cellule.
+      views:[kind==='PAIE'?{state:'normal',showGridLines:false,zoomScale:85,activeCell:'A1'}:
+        {state:'frozen',xSplit:2,ySplit:8,showGridLines:false,zoomScale:85,topLeftCell:'C9',activeCell:'C9'}],
       pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:lines<=38?1:0,
-        horizontalCentered:true,margins:{left:.22,right:.22,top:.28,bottom:.42,header:.1,footer:.19}},
+        horizontalDpi:300,verticalDpi:300,horizontalCentered:true,margins:{left:.22,right:.22,top:.28,bottom:.42,header:.1,footer:.19}},
       headerFooter:{oddFooter:'&L&8EPS OPERATIONS   /   CONFIDENTIEL&C&8'+dates+'&R&8Page &P / &N'}});
     widths.forEach((w,i)=>sh.getColumn(i+1).width=w);
     sh.pageSetup.printArea=`A1:${last}${endrow+2}`;
     sh.pageSetup.printTitlesRow='1:8';
-    const meta=sh.getColumn(n+1);meta.hidden=true;meta.width=14;
-    sh.getCell(1,n+1).value=`EPS341|${kind}|${annual?'A':'M'}|${start}|${end}`;
-    sh.getCell(8,n+1).value='Clé';
+    const meta=sh.getColumn(metadata);meta.hidden=true;meta.width=14;
+    sh.getCell(1,metadata).value=`EPS341|${kind}|${annual?'A':'M'}|${start}|${end}`;
+    sh.getCell(8,metadata).value='Clé';
     const split=n-4;
     band(sh,1,1,split,'EPS OPERATIONS      /      RESSOURCES HUMAINES',NAVY,'A8D5FF',10);
     band(sh,1,split+1,n,'CONFIDENTIEL     •     MRU',NAVY,'CDE0F3',10,true,'right');
@@ -66,7 +70,7 @@ function createPaie341(ExcelJS,rows,params,helpers){
     band(sh,2,split+1,n,tag,NAVY,WHITE,15,true,'right');
     band(sh,3,1,split,caption,tint,WHITE,11);
     band(sh,3,split+1,n,dates,tint,WHITE,11,true,'right');
-    const blocks=n===12?[1,4,7,10,13]:[1,4,7,11,n+1];
+    const blocks=[1,4,7,10,n+1];
     stats.forEach(([lab,val,fmt],i)=>{
       const l=blocks[i],h=blocks[i+1]-1;
       band(sh,4,l,h,lab,i===3?MINT:PALE,i===3?TEAL:GRAY,9,true,'center');
@@ -75,7 +79,7 @@ function createPaie341(ExcelJS,rows,params,helpers){
     for(const [lo,hi,label,bg] of groups)band(sh,7,lo,hi,label,bg||tint,WHITE,9.5,true,'center');
     items.forEach((x,i)=>{const c=sh.getCell(8,i+1);c.value=x;paint(c,'DCE8F3',NAVY,true,10,'center',true)});
     [21,title.length>51?50:32,22,19,25,6,19,34].forEach((v,i)=>sh.getRow(i+1).height=v);
-    sh.autoFilter=`A8:${col(filterEnd)}${endrow-1}`;
+    if(kind==='TOTAL')sh.autoFilter=`A8:${last}${endrow-1}`;
     return sh
   }
   function body(s,i,v,opt={}){
@@ -116,6 +120,12 @@ function createPaie341(ExcelJS,rows,params,helpers){
     wb.creator='EPS OPERATIONS';wb.title=`Paie ${tag} · ${scope}`;wb.subject=dates;
     wb.calcProperties.fullCalcOnLoad=true;
     services342(wb,layout,params.expenses);
+    // ExcelJS ajoute le $ des colonnes. Fixer également les lignes pour que
+    // Calc et Excel respectent la zone imprimable et excluent le détail RH.
+    wb.eachSheet(sh=>{
+      const page=sh.pageSetup;
+      if(page.printArea)page.printArea=page.printArea.replace(/([A-Z]+)(\d+)/g,(_,c,r)=>c+'$'+r);
+    });
     const bytes=new Uint8Array(await wb.xlsx.writeBuffer());
     if(bytes.length<4||bytes[0]!==80||bytes[1]!==75)throw Error('Le classeur n’a pas pu être créé.');
     return bytes;

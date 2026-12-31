@@ -33,11 +33,18 @@ change('      mdClose();await cpWrite337(L,L.length+" ligne(s) importée(s)");',
       }
       mdClose();await cpWrite337(L,L.length+" ligne(s) importée(s)");`);
 s+='\n;\n'+part('expenses342.js')+'\n'+part('editor342.js')+'\nObject.assign(ACT,{dep342:editExpenses342});\n';
+change('const siteNom = c => c == "global"', 'const siteNom = c => c==="chn"?"Centre hospitalier national (CHN)":c == "global"');
+change('sb.rpc("paie_periode", { p_annee: PAIE.a, p_mois: PAIE.m })','cpData346({ p_annee: PAIE.a, p_mois: PAIE.m })');
+change('sb.rpc("paie_periode", { p_annee: PAIE.a, p_mois: i + 1 })','cpData346({ p_annee: PAIE.a, p_mois: i + 1 })');
+change('E(String(x.cle || "").startsWith("adm:") ? (PATEL[String(x.cle).slice(4)] || "") : (nm[x.matricule]?.tel || ""))',
+  'E(x.tel??(String(x.cle || "").startsWith("adm:") ? (PATEL[String(x.cle).slice(4)] || "") : (nm[x.matricule]?.tel || "")))');
+change('   + (att.length && !CPY ?', '   + \`<div data-cp-live>\${cpPanel346()}</div>\`\n   + (att.length && !CPY ?');
+s+='\n;\n'+part('paiement346.js')+'\n';
 new vm.Script(s);const out={[file]:s};
 for(const [f,n] of [['dist/index.html',10],['dist/sw.js',1]]){
   const txt=read(f);
   if(txt.split('341-paie-equipes').length!==n+1)throw Error('Version inattendue dans '+f);
-  out[f]=txt.replaceAll('341-paie-equipes','345-depenses');
+  out[f]=txt.replaceAll('341-paie-equipes','346-paie');
 }
 for(const [f,txt] of Object.entries(out))fs.writeFileSync(f,txt);
 }

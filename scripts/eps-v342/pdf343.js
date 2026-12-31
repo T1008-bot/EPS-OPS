@@ -14,8 +14,8 @@ async function pdf343({selected,all},extra){
   const fields=['salaire_base','montant_renforts','prime','jours_retenus','retenue_absences','retenue','autres_retenues','net'];
   const stats=a=>fields.map(k=>money(sum(a,k)));
   const labels=['Base','Renforts','Prime','J.¹','Abs.¹','Prêts','Autres','Net estimé'];
-  const detail={labels:['Matr.','Nom et prénom','Fonction',...labels,'Observation'],
-    widths:[16,47,33,20,16,16,10,17,16,16,22,48],first:3,net:10};
+  const detail={labels:['Matr.','Nom et prénom','Fonction',...labels,'Observation','Téléphone'],
+    widths:[16,47,33,20,16,16,10,17,16,16,22,24,24],first:3,net:10};
   const summary={labels:['Service','Groupe ou site','Effectif',...labels,'Bases²'],
     widths:[42,50,16,22,19,18,11,19,17,17,30,16],first:2,net:10};
   const spend={labels:['N°','Libellé','Fournisseur','Montant','Fonction, téléphone ou mode de paiement','Facture dans EPS'],
@@ -61,11 +61,15 @@ async function pdf343({selected,all},extra){
       const num=numeric(table,j);
       const strong=bold||j===table.net||j===1;
       let sz=isExpense?(bold||j===1||num?9:8.5):bold?8.4:num?8.1:j===1?8.2:7.7;
-      const v=clean(values[j]);
+      const tel=table===detail&&j===12;
+      const parts=tel?safeText(values[j]).split('\n').map(clean):[clean(values[j])];
       doc.setFont('helvetica',strong?'bold':'normal').setFontSize(sz);
-      if(num&&doc.getTextWidth(v)>w-2.5)sz=Math.max(6,(w-2.5)*sz/doc.getTextWidth(v));
+      if(num||tel){
+        const widest=Math.max(...parts.map(line=>doc.getTextWidth(line)));
+        if(widest>w-2.6)sz=Math.max(6,(w-2.6)*sz/widest);
+      }
       doc.setFontSize(sz);
-      const lines=doc.splitTextToSize(v,w-2.55);
+      const lines=parts.flatMap(line=>doc.splitTextToSize(line,w-2.55));
       h=Math.max(h,lines.length*3.42+1.95);
       layout.push({j,x,w,num,sz,lines,strong});x+=w;
     }
@@ -123,13 +127,13 @@ async function pdf343({selected,all},extra){
     }
   }
   function payTotal(label,a,kind){
-    return cells([label+'   ·   '+a.length+' pers.','','',...stats(a),''],kind,3);
+    return cells([label+'   ·   '+a.length+' pers.','','',...stats(a),'',''],kind,3);
   }
   for(const s of selected){
     section(detail,s.title,cap(s.people),s.tint);
     for(const b of s.blocks){
       const lines=b.people.map(r=>cells([r.matricule,r.nom,r.fonction||(b.key==='drivers'?'Chauffeur':''),
-        ...fields.map(k=>money(r[k])),r.observation]));
+        ...fields.map(k=>money(r[k])),r.observation,phone(r)]));
       if(s.blocks.length>1)lines.push(payTotal('Sous-total  ·  '+b.title,b.people,'sub'));
       if(b===s.blocks.at(-1))lines.push(payTotal('TOTAL  ·  '+s.title,s.people,'total'));
       printRows(lines,b.title);

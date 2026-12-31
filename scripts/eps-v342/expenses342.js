@@ -28,6 +28,29 @@ function groups342(d){
   return [...labels].filter(([key])=>byKey.has(key)).map(([key,label])=>({key,label,items:byKey.get(key)}));
 }
 
+// La colonne de contact est lue en texte. Les anciens classeurs utilisent
+// le même séparateur pour la fonction, le téléphone et le mode de paiement.
+function expContact346(raw){
+  const parts=String(raw??'').split('·').map(v=>v.trim()).filter(Boolean);
+  const i=parts.findIndex(s=>/^([0-9]{8}|[+]?[0-9]{9,15})$/.test(s.replace(/[\s().-]+/g,'')));
+  const tel=i===-1?'':parts.splice(i,1)[0];
+  return {tel,note:parts.join(' · '),index:i};
+}
+
+function expNote346(raw,note,tel){
+  const original=expContact346(raw);
+  note=String(note??'').trim();
+  // Un effacement de la colonne dans Excel ne doit pas faire disparaître le numéro.
+  if(tel==null&&expContact346(note).tel)return note;
+  const phone=String(tel??'').trim()||original.tel;
+  if(phone&&expContact346(phone).tel!==phone)throw Error('Vérifiez le numéro de téléphone.');
+  if(note===original.note&&phone===original.tel)return String(raw??'');
+  if(!phone)return note;
+  const parts=note.split('·').map(s=>s.trim()).filter(Boolean);
+  if(!parts.includes(phone))parts.splice(original.index===-1?parts.length:original.index,0,phone);
+  return parts.join(' · ');
+}
+
 function parseMoney342(x){
   const v=String(x??'').replace(/\s/g,'').replace(',','.');
   if(!v)return null;
@@ -94,7 +117,7 @@ function expensesSheet342(wb,d){
       const editable=g.key==='bagagiste'&&!suite;
       if(editable)sh.getCell(i,7).value='TITRE342';
       label(i++,g.label+(suite?'  ·  suite':''),editable?'D1E8FF':blue,editable?navy:white,11,24);
-      const cols=g.planned?['N°','Désignation','Réalisé (MRU)','Prévu (MRU)','Observation','Reste à réaliser (MRU)']:
+      const cols=g.planned?['N°','Désignation','Réalisé (MRU)','Prévu (MRU)','Téléphone ou observation','Reste à réaliser (MRU)']:
         ['N°','Libellé','Fournisseur','Montant (MRU)','Fonction, téléphone ou mode de paiement','Facture dans EPS'];
       cols.forEach((v,j)=>cell(i,j+1,v,'DCE8F3',navy,true,10,'center'));
       sh.getRow(i++).height=22;height+=46;

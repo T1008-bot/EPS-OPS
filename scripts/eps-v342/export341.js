@@ -1,6 +1,8 @@
 function cpRows341(wb,snapshot,filename=""){
   const all=wb.SheetNames.map(name=>wb.Sheets[name]);
-  const marker=s=>[s.M1?.v,s.O1?.v].find(v=>typeof v==='string'&&v.startsWith('EPS341|'));
+  // Les exports précédents utilisent les colonnes M ou O pour leurs identifiants.
+  const marker=s=>[s.Y1?.v,s.M1?.v,s.O1?.v].find(v=>typeof v==='string'&&v.startsWith('EPS341|'));
+  const hasKey=s=>[s.Y8,s.M8,s.O8].some(c=>c?.v==='Clé');
   const first=snapshot?.[0];
   if(!first||!all.length)throw Error("Rechargez la paie avant l’import.");
   const dates=first.periode_debut+'|'+first.periode_fin;
@@ -9,19 +11,20 @@ function cpRows341(wb,snapshot,filename=""){
     const match=filename.match(/^Paie_.*_(\d{4}-\d\d-\d\d)_au_(\d{4}-\d\d-\d\d)(?:\s*\(\d+\))?\.xlsx?$/i);
     if(match&&match.slice(1).join('|')!==dates)periodErr();
     if(/^Paie_.*_annee_\d{4}/i.test(filename))throw Error("Le cumul annuel est en lecture seule.");
-    if(all[0].M8?.v==='Clé'||all[0].O8?.v==='Clé')throw Error("La période de ce classeur est absente.");
+    if(hasKey(all[0]))throw Error("La période de ce classeur est absente.");
     return XLSX.utils.sheet_to_json(all[0],{defval:""});
   }
   const rows=[],seen=new Set(),people=new Map(snapshot.map(x=>[String(x.cle).trim(),x]));
-  const cols={A:"Matricule",B:"Nom et prénom",D:"Salaire de base",F:"Prime",I:"Retenue prêts",J:"Autres retenues",L:"Observation",M:"Clé"};
+  const cols={A:"Matricule",B:"Nom et prénom",D:"Salaire de base",F:"Prime",I:"Retenue prêts",J:"Autres retenues",L:"Observation"};
   for(const s of all){
     const meta=marker(s);
-    if(!meta){if(s.M8?.v==="Clé"||s.O8?.v==="Clé")throw Error("La période manque sur une feuille.");continue}
+    if(!meta){if(hasKey(s))throw Error("La période manque sur une feuille.");continue}
     const [,kind,mode,from,to]=meta.split('|');
     if(mode==='A')throw Error("Le cumul annuel est en lecture seule.");
     if(mode!=='M'||from+'|'+to!==dates)periodErr();
     if(kind==='JOURS'||kind==='TOTAL')continue;
-    if(kind!=='PAIE'||Object.entries(cols).some(([k,v])=>s[k+8]?.v!==v))throw Error("Vérifiez les colonnes de l’onglet de paie.");
+    const columns=s.Y1?.v===meta?{...cols,M:'Téléphone',Y:'Clé'}:{...cols,M:'Clé'};
+    if(kind!=='PAIE'||Object.entries(columns).some(([k,v])=>s[k+8]?.v!==v))throw Error("Vérifiez les colonnes de l’onglet de paie.");
     for(const r of XLSX.utils.sheet_to_json(s,{range:7,defval:""})){
       const k=String(r["Clé"]??'').trim();
       if(!k){if(r["Nom et prénom"])throw Error("Une ligne de paie a perdu son identifiant.");continue}
@@ -40,6 +43,16 @@ function cpRows341(wb,snapshot,filename=""){
   }
   if(!rows.length)throw Error("Choisissez un classeur de paie mensuel contenant le détail des agents.");
   return rows;
+}
+
+function cpPhones346(profiles){
+  // En cas de matricule partagé, ne jamais attribuer un numéro au hasard.
+  const byId=new Map();
+  for(const a of profiles){
+    const id=String(a.matricule??'').trim();
+    if(id)byId.set(id,byId.has(id)?'':String(a.tel||a.telephone||'').trim());
+  }
+  return r=>byId.get(String(r.matricule??'').trim())||'';
 }
 
 function cpStaffOrder343(entries){
@@ -61,7 +74,7 @@ async function cpExcel341(){
   if(!current())return toast("Rechargez la paie avant l’export.");
   if(!L?.length)return toast("Aucune donnée à exporter");
   const params={annual:!!CPY,period:{a:PAIE.a,m:PAIE.m},scope:pSelLab(),month:MOIS[PAIE.m-1]};
-  const make=()=>createPaie341(window.ExcelJS,L,params,{groupOf:pGrp,sectionOf:pBloc,sectionList:PB,siteOf:siteNom,statusOf:s=>STAT[s]||s,staffOrder:cpStaffOrder343});
+  const make=()=>createPaie341(window.ExcelJS,L,params,{groupOf:pGrp,sectionOf:pBloc,sectionList:PB,siteOf:siteNom,statusOf:s=>STAT[s]||s,staffOrder:cpStaffOrder343,phoneOf:cpPhones346(AG)});
   let cfg;
   try{cfg=make()}catch(err){return toast(err.message)}
   const ns=cfg.services,missing=L.filter(x=>x.salaire_base==null).length;
