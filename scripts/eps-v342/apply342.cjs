@@ -42,11 +42,13 @@ change('   + (att.length && !CPY ?', '   + \`<div data-cp-live>\${cpPanel346()}<
 s+='\n;\n'+part('paiement346.js')+'\n';
 s=require('./justificatif348.cjs')(s);
 change("Dès la paie de janvier 2027, la retenue mensuelle de chaque agent est calculée sur le salaire mensuel applicable × jours retenus ÷ 30.", "À partir de décembre 2026, la retenue est égale au salaire mensuel de base × jours retenus ÷ 30. Pour un mois complet, la base ajustée est prioritaire. Pour un mois incomplet, le tarif journalier reste calculé sur le salaire mensuel avant prorata.");
+s=require('./conges349.cjs')(s);
+s=require('./planning349.cjs')(s);
 new vm.Script(s);const out={[file]:s};
 for(const [f,n] of [['dist/index.html',10],['dist/sw.js',1]]){
   const txt=read(f);
   if(txt.split('341-paie-equipes').length!==n+1)throw Error('Version inattendue dans '+f);
-  out[f]=txt.replaceAll('341-paie-equipes','348-paie');
+  out[f]=txt.replaceAll('341-paie-equipes','349-paie-conges');
 }
 for(const [f,txt] of Object.entries(out))fs.writeFileSync(f,txt);
 }

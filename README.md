@@ -2,6 +2,12 @@
 
 La branche `main` est la référence de production de [EPS OPERATIONS](https://eps-ops-nkc.vercel.app/). Le dépôt contient les sources web. Les dossiers d’agents, les classeurs de paie, les identifiants privés et les données d’exploitation restent hors du dépôt.
 
+## Version 349
+
+Dans **Salaire et paie → Situation globale → Congés annuels**, contrôler les salaires avancés avec la paie précédente, les imputations et les éventuels dossiers sans matricule. Les classeurs Excel et les PDF reprennent ces montants dans le net. L’export indique les montants par agent et dans la synthèse.
+
+Pour les départs à partir de janvier 2027, la planification ajoute une seule fois le salaire net du mois de départ à la paie du mois précédent. Le calcul prend la base ajustée du mois du congé et les retenues connues. Les primes et les renforts restent sur leur mois. Les congés annulés avant validation sont exclus. Le salaire du mois de congé apparaît en prévision jusqu’à la confirmation comptable de la paie précédente. Le montant confirmé sert ensuite de référence, même si le planning change. Examiner les écarts avant la validation. Les paiements historiques sans justificatif de versement restent à contrôler.
+
 ## Version 348
 
 Dans la fiche de l’agent, ouvrir **Permissions et demandes → Justificatifs et autres documents**. Le responsable des opérations peut vérifier les dates proposées puis choisir **Valider le justificatif**. EPS requalifie les absences non justifiées affichées et actualise la paie. La confirmation est bloquée en cas de modification des dates, de conflit de pointage ou de paie déjà clôturée. Le dépôt seul conserve le document en attente.
@@ -24,7 +30,7 @@ Dans **Salaire et paie → Exporter la paie**, le PDF A4 et le classeur Excel re
 
 Le PDF regroupe toutes les pages dans un fichier. Pour le mois complet avec les dépenses particulières, choisir « Tout (tous les sites et services) ». Excel conserve les formules et la réimportation mensuelle. Le cumul annuel reste en lecture seule.
 
-## Compiler et vérifier la version 348
+## Compiler et vérifier la version 349
 
 Depuis la racine du dépôt avec Node.js 22 ou 24, exécuter les commandes suivantes.
 

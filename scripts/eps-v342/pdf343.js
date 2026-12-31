@@ -14,7 +14,8 @@ async function pdf343({selected,all},extra){
   const fields=['salaire_base','montant_renforts','prime','jours_retenus','retenue_absences','retenue','autres_retenues','net'];
   const stats=a=>fields.map(k=>money(sum(a,k)));
   const labels=['Base','Renforts','Prime','J.¹','Abs.¹','Prêts','Autres','Net estimé'];
-  const detail={labels:['Matr.','Nom et prénom','Fonction',...labels,'Observation','Téléphone'],
+  const conges=bilan349(all),hasLeave=!!(conges.plus||conges.moins||conges.alertes);
+  const detail={labels:['Matr.','Nom et prénom',hasLeave?'Fonction et congé':'Fonction',...labels,'Observation','Téléphone'],
     widths:[16,47,33,20,16,16,10,17,16,16,22,24,24],first:3,net:10};
   const summary={labels:['Service','Groupe ou site','Effectif',...labels,'Bases²'],
     widths:[42,50,16,22,19,18,11,19,17,17,30,16],first:2,net:10};
@@ -62,7 +63,7 @@ async function pdf343({selected,all},extra){
       const strong=bold||j===table.net||j===1;
       let sz=isExpense?(bold||j===1||num?9:8.5):bold?8.4:num?8.1:j===1?8.2:7.7;
       const tel=table===detail&&j===12;
-      const parts=tel?safeText(values[j]).split('\n').map(clean):[clean(values[j])];
+      const parts=(tel||table===detail&&j===2)?safeText(values[j]).split('\n').map(clean):[clean(values[j])];
       doc.setFont('helvetica',strong?'bold':'normal').setFontSize(sz);
       if(num||tel){
         const widest=Math.max(...parts.map(line=>doc.getTextWidth(line)));
@@ -119,6 +120,23 @@ async function pdf343({selected,all},extra){
   for(const s of selected)for(const b of s.blocks)lines.push(cells([s.title,b.title,b.people.length,...stats(b.people),blank(b.people)]));
   lines.push(cells(['TOTAL DE LA PAIE','',all.length,...stats(all),blank(all)],'total',2));
   printRows(lines);
+  if(hasLeave){
+    if(y+(conges.alertes?32:25)>bottom)pageStart(true);
+    y+=3;banner('Salaires de congé inclus dans le net estimé');
+    for(const key of ['plus','moins']){
+      text(legende349(key),left+1.5,y+4.7,9,true,NAVY);
+      text(money(conges[key]),right-1.5,y+4.7,9,true,TEAL,'right');y+=7;line(y);
+    }
+    if(conges.alertes){
+      text(alerte349(conges.alertes),left+1.5,y+4.7,8.5,true,AMBER);
+      y+=7;line(y);
+    }
+  }
+  const orphelines=alertesHorsPaie349();
+  if(orphelines.length){
+    printRows(orphelines.map(message=>cells([message],'line',summary.labels.length)),
+      'Congés à vérifier en dehors des lignes de paie');
+  }
   if(extra){
     if(y+27>bottom)pageStart(true);
     y+=3;banner('Dépenses et prévisions hors paie');
@@ -132,7 +150,7 @@ async function pdf343({selected,all},extra){
   for(const s of selected){
     section(detail,s.title,cap(s.people),s.tint);
     for(const b of s.blocks){
-      const lines=b.people.map(r=>cells([r.matricule,r.nom,r.fonction||(b.key==='drivers'?'Chauffeur':''),
+      const lines=b.people.map(r=>cells([r.matricule,r.nom,[r.fonction||(b.key==='drivers'?'Chauffeur':''),mouvement349(r).mention].filter(Boolean).join('\n'),
         ...fields.map(k=>money(r[k])),r.observation,phone(r)]));
       if(s.blocks.length>1)lines.push(payTotal('Sous-total  ·  '+b.title,b.people,'sub'));
       if(b===s.blocks.at(-1))lines.push(payTotal('TOTAL  ·  '+s.title,s.people,'total'));
