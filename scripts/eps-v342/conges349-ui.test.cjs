@@ -28,6 +28,7 @@ function simulate(byMonth) {
     }},
   };
   vm.runInNewContext(
+    part('const ventilation359=', 'async function preparerRenforts359(')+
     part('const NUMF =','let cpQueue337')+
     part('const cpMissing349','let PATEL = null;')+
     part('function cpRender337(','/* Entrée :')+
@@ -86,7 +87,7 @@ test('Congés · aucun décalage des panneaux lors de la disparition ou du retou
   assert.match(ctx.cpLeavePanel349(a),/départ à vérifier/);
   const count=rows=>ctx.cpRender337(rows,{data:[]}).match(/data-cp-live/g).length;
   assert.equal(count(a),count(b));
-  assert.match(build,/cpPatch337\(cpFilter349\(data\)\)/);
+  assert.match(build,/const lignes=await preparerRenforts359\(cpFilter349\(data\)\);[\s\S]{0,140}cpPatch337\(lignes\)/);
   assert.match(build,/cpLeavePanel349\(L,true\)/);
 });
 test('Mois du salaire anticipé, passage de décembre à janvier et congés exclus',()=>{

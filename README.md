@@ -2,11 +2,21 @@
 
 La branche `main` est la référence de production de [EPS OPERATIONS](https://eps-ops-nkc.vercel.app/). Le dépôt contient les sources web. Les dossiers d’agents, les classeurs de paie, les identifiants privés et les données d’exploitation restent hors du dépôt.
 
+## Version 359
+
+Dans **Comptabilité → Salaire et paie → Situation globale**, choisir le mois et tous les services. Le récapitulatif regroupe les salaires nets, les dépenses particulières et les prévisions d’heures supplémentaires. Il se termine par trois lignes consécutives dans l’application, Excel et le PDF.
+
+- Le **total global des dépenses** additionne ces trois postes.
+- L’**alimentation de caisse** cumule les encaissements du mois.
+- Le **solde** correspond aux encaissements moins le total global, positif en cas d’excédent.
+
+Les transports validés des chauffeurs sont comptés dans **Renforts (nb)** et **Montant renforts** à 100 MRU par transport. Ils restent consultables dans le détail des heures supplémentaires. La colonne des primes et frais exclut ces transports et conserve les frais de gardiennage. La ventilation préserve les nets et les écritures d’origine, y compris lors d’une réimportation Excel. Les documents déjà validés restent inchangés.
+
 ## Version 358
 
 Dans **Comptabilité → Salaire et paie → Situation globale**, le détail des heures supplémentaires du mois se trouve sous le sélecteur de période. Le groupe Chauffeurs s’ouvre directement. Sélectionner un nom dans ce détail pour lire les dates et le motif. Les fiches d’équipe et les lignes des agents indiquent aussi les montants.
 
-La colonne **Primes, HS et frais** conserve le total saisi en paie. Les heures supplémentaires incluses dans ce total sont affichées pour information. Les propositions en attente et les montants à vérifier sont signalés séparément.
+Les propositions en attente et les montants à vérifier sont signalés séparément.
 
 ## Version 357
 

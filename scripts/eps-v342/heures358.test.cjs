@@ -91,3 +91,30 @@ test('Même source que les exports · lecture du 26 au 25 sur les matricules du 
   assert.ok(calls.some(x=>x.join()=='lte,periode,2026-12-25'));
   assert.ok(calls.some(x=>x.join()=='eq,type,Heures supplémentaires'));
 });
+
+test('Transports · la grille et les détails reprennent les mêmes renforts sans altérer la paie',async()=>{
+  const chauffeurs=lignes.slice(0,4).map(x=>({...x,net:5000+Number(x.prime),shifts_renfort:0,montant_renforts:0}));
+  const avant=JSON.stringify(chauffeurs);
+  const transports=hs.slice(0,4).map((x,i)=>({...x,motif:'Transport des agents en renfort · '+(i?1:8)+' × 100 MRU'}));
+  const ctx=init({CPD:chauffeurs,cpHeures354:async()=>transports,cpAlerts349:()=>[],cpMoney337:n=>n,
+    setTimeout,clearTimeout});
+  vm.runInNewContext(fs.readFileSync(__dirname+'/expenses342.js','utf8'),ctx);
+  assert.equal(await ctx.preparerRenforts359(chauffeurs),chauffeurs);
+  const vue=ctx.lignesVisibles359(chauffeurs);
+  assert.deepEqual(vue.map(x=>[x.shifts_renfort,x.montant_renforts,x.prime]),[[8,800,1200],[1,100,600],[1,100,0],[1,100,1500]]);
+  assert.equal(vue.reduce((n,r)=>n+r.montant_renforts,0),1100);
+  assert.equal(ctx.montantSaisi359(chauffeurs,'A',{prime:1200}).prime,2000);
+  assert.equal(ctx.montantSaisi359(chauffeurs,'B',{prime:null}).prime,100);
+  assert.equal(ctx.montantSaisi359(chauffeurs,'D',{retenue:50}).retenue,50);
+  await ctx.actualiserHeures358();
+  assert.match(ctx.badges[0].innerHTML,/8 renforts · 800 MRU/);
+  assert.match(ctx.badges[1].innerHTML,/11 renforts · 1\s100 MRU/);
+  assert.equal(JSON.stringify(chauffeurs),avant);
+  assert.deepEqual(vue.map(x=>x.net),chauffeurs.map(x=>x.net));
+  const h=transports[0],r=chauffeurs[0];
+  assert.equal(ctx.transports359(r,[{...h,statut:'propose'}]),0);
+  assert.equal(ctx.transports359(r,[{...h,motif:'Autre intervention'}]),0);
+  assert.equal(ctx.transports359({...r,groupe:'Équipe 4'},[h]),0);
+  assert.equal(ctx.transports359({...r,prime:400},[h]),0);
+  assert.equal(ctx.transports359(r,[{...h,montant:700}]),0);
+});

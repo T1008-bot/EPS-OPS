@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const source=n=>fs.readFileSync(path.join(__dirname,n+'.js'),'utf8');
-const create=new Function('cpAlerts349','pdfDocumentA4',source('classeurs341').replace('/* DÉTAIL PAR SERVICE */',()=>source('services342')+'\n'+source('pdf343'))+'\nreturn createPaie341;');
+const create=new Function('cpAlerts349','pdfDocumentA4',source('expenses342')+'\n'+source('classeurs341').replace('/* DÉTAIL PAR SERVICE */',()=>source('services342')+'\n'+source('pdf343'))+'\nreturn createPaie341;');
 const monthly={annual:false,month:'Décembre',period:{a:2026,m:12},scope:'Test'};
 const helpers={sectionOf:()=> 'nett',sectionList:[['nett']],groupOf:r=>r.groupe,statusOf:()=>''};
 const row={nom:'Essai',salaire_base:5000,periode_debut:'2026-11-26',periode_fin:'2026-12-25',
@@ -198,4 +198,13 @@ test('Le PDF reprend le même décompte et les écarts par agent',async()=>{
   assert.ok(additions.includes('740'));
   assert.ok(conges.some(t=>t.includes('Retenues à régulariser · 326 MRU.')));
   assert.ok(conges.some(x=>x.includes('Hausse exclue du congé · 500 MRU')));
+});
+
+test('Compléments · les forfaits des chauffeurs rejoignent les renforts sans doubler le net',async()=>{
+  const chauffeur={...row,groupe:'Chauffeurs',prime:2000,shifts_renfort:1,montant_renforts:150,net:7150};
+  const heures354=[{matricule:row.cle,statut:'valide',montant:800,motif:'Transport des agents en renfort · 8 × 100 MRU'}];
+  const c=await exportCells([chauffeur],{...monthly,heures354});
+  const col=n=>c(9,n,'Compléments');
+  assert.deepEqual([col(4),col(5),col(6),col(7),col(10).result,col(14)],[9,950,1200,0,2150,800]);
+  assert.equal(c(10,7).result,7150);
 });

@@ -77,11 +77,43 @@ function expenseGroups345(d){
   });
 }
 
+// Un transport validé des agents en renfort est déjà inclus dans le complément
+// enregistré. Seule cette part change de colonne, à raison de 100 MRU par transport.
+function transports359(r,heures){
+  const groupe=String(r.groupe||'').trim(),poste=String(r.fonction||'').trim();
+  if(!/^chauffeurs?$/i.test(groupe)&&!/^chauffeur\b/i.test(poste))return 0;
+  let valide=0,transports=0;
+  for(const h of heures){
+    if(h.statut!=='valide'||String(h.matricule)!==String(r.cle))continue;
+    const cents=centimes359(Number(h.montant));
+    valide+=cents;
+    if(cents<=0||cents%10000!==0)continue;
+    const motif=String(h.motif||'').split('\n')[0];
+    if(!/\btransport(?:s)?\b.*\brenforts?\b/i.test(motif))continue;
+    const tarif=motif.match(/(\d+)\s*[×x]\s*(\d+)/i);
+    if(tarif&&(+tarif[2]!==100||+tarif[1]*10000!==cents))continue;
+    transports+=cents;
+  }
+  return valide<=centimes359(Number(r.prime||0))?transports/100:0;
+}
+
 // Solde du mois en MRU. La prévision des heures figure à part et n’entre qu’une fois dans le solde.
+function centimes359(valeur){
+  const cents=Number.isFinite(valeur)?Math.round(valeur*100):NaN;
+  if(!Number.isSafeInteger(cents))throw Error('Montant du récapitulatif indisponible ou hors limites.');
+  return cents;
+}
+function depensesCentimes359(salaires,prevision,depenses){
+  const total=centimes359(salaires)+centimes359(prevision)+centimes359(depenses);
+  if(!Number.isSafeInteger(total))throw Error('Total des dépenses hors limites.');
+  return total;
+}
+function totalDepenses359(salaires,prevision,depenses){
+  return depensesCentimes359(salaires,prevision,depenses)/100;
+}
 function solde355(salaires,prevision,depenses,alimentations){
-  const cents=[salaires,prevision,depenses,alimentations].map(m=>Number.isFinite(m)?Math.round(m*100):NaN);
-  const total=cents[0]+cents[1]+cents[2],solde=cents[3]-total;
-  if(![...cents,total,solde].every(Number.isSafeInteger))throw Error('Montant du récapitulatif indisponible ou hors limites.');
+  const solde=centimes359(alimentations)-depensesCentimes359(salaires,prevision,depenses);
+  if(!Number.isSafeInteger(solde))throw Error('Solde hors limites.');
   return solde/100;
 }
 function sensSolde355(valeur){

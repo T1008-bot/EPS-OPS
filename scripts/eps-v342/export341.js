@@ -27,6 +27,11 @@ function cpRows341(wb,snapshot,filename=""){
   function read354(s,meta,kind){
     const key=kind==='PAIE354'?'J':'M';
     const expected={A:'Matricule',B:'Nom et prénom',...headings[kind],[key]:'Clé'};
+    const ventilations=kind==='PLUS354'&&s.F8?.v==='Primes et frais';
+    if(ventilations){
+      expected.F='Primes et frais';
+      expected.N='Transport inclus';
+    }
     if(s[key+'1']?.v!==meta||Object.entries(expected).some(([k,v])=>s[k+'8']?.v!==v))
       throw Error("Vérifiez les colonnes des services, des retenues et des compléments.");
     // Utiliser les positions validées même si les titres libres se répètent.
@@ -66,7 +71,8 @@ function cpRows341(wb,snapshot,filename=""){
         parts[kind].set(k,{'Retenue prêts':editable('H',x.retenue),'Autres retenues':editable('I',x.autres_retenues)});
       }else{
         // La prime est en lecture seule pendant le traitement des heures supplémentaires.
-        const keep=number(money('G'))>0||number(money('K'))>0;
+        const keep=number(money('G'))>0||number(money('K'))>0||
+          (ventilations&&number(money('N'))>0);
         parts[kind].set(k,{Prime:keep?(x.prime??''):editable('F',x.prime)});
       }
     }

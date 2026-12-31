@@ -63,18 +63,24 @@ test('Les quatre modes sont détaillés en Excel, avec un seul total dans le ré
   assert.equal(cell(6,5),1056.09);
   assert.deepEqual(cell(9,5),{formula:'ROUND(SUM(E5:E8),2)',result:1528.49});
   const syn=sheets.get('Récapitulatif');
-  assert.equal([...syn.cells.values()].filter(c=>String(c.value).startsWith(title)).length,1);
-  assert.deepEqual(cell(12,7,'Récapitulatif'),{formula:"'Alimentation de caisse'!E9",result:1528.49});
-  assert.equal(cell(10,7,'Récapitulatif').result,5000);
-  assert.equal(cell(15,7,'Récapitulatif').result,75);
-  assert.equal(cell(17,1,'Récapitulatif'),'Solde');
-  assert.equal(cell(18,1,'Récapitulatif'),undefined);
+  const overview=(r,c=1)=>cell(r,c,'Récapitulatif');
+  assert.equal(overview(10),'TOTAL DES SALAIRES NETS');
+  assert.equal(overview(10,7).result,5000);
+  for(const i of [11,14,18])for(let c=1;c<=8;c++)assert.equal(overview(i,c),undefined);
+  assert.equal(overview(12),'Dépenses particulières');
+  assert.equal(overview(12,7).result,75);
+  assert.match(overview(13),/^Prévisions heures supplémentaires · Manutention · janvier 2027$/);
+  assert.equal(overview(13,7),120);
+  assert.equal(overview(13,9),'PROVISION342');
+  assert.equal(overview(15),'TOTAL GLOBAL DES DÉPENSES');
+  assert.deepEqual(overview(15,7),{formula:'ROUND(G10+G12+G13,2)',result:5195});
+  assert.equal(overview(16),'ALIMENTATION DE CAISSE');
+  assert.equal([...syn.cells.values()].filter(c=>c.value==='ALIMENTATION DE CAISSE').length,1);
+  assert.deepEqual(overview(16,7),{formula:"'Alimentation de caisse'!E9",result:1528.49});
+  assert.equal(overview(17),'Solde');
   assert.ok(![...syn.cells.values()].some(c=>/à renseigner|Net estimé =|Congés à vérifier|Les propositions/.test(String(c.value))));
-  assert.deepEqual(cell(17,7,'Récapitulatif'),{formula:'ROUND(G12-G10-G16-G15,2)',result:-3666.51});
-  assert.equal(cell(17,2,'Récapitulatif').result,'Reste à financer');
-  assert.match(cell(16,1,'Récapitulatif'),/^Prévisions heures supplémentaires · Manutention · janvier 2027$/);
-  assert.equal(cell(16,7,'Récapitulatif'),120);
-  assert.equal(cell(16,9,'Récapitulatif'),'PROVISION342');
+  assert.deepEqual(overview(17,7),{formula:'ROUND(G16-G15,2)',result:-3666.51});
+  assert.equal(overview(17,2).result,'Reste à financer');
   assert.equal(syn.pageSetup.printArea,'A$1:H$17');
   assert.equal(sheets.get(title).pageSetup.printArea,'A$1:E$9');
 });
@@ -83,7 +89,7 @@ test('La même somme est imprimée dans le récapitulatif et sur la page de cais
   const {exp,pages}=exportTest({expenses,caisse});
   await exp.pdf();
   assert.equal(pages.length,4);
-  assert.equal(pages[0].filter(t=>t.startsWith(title)).length,1);
+  assert.equal(pages[0].filter(t=>t===title.toUpperCase()).length,1);
   assert.equal(pages[0].filter(t=>t==='1 528,49').length,1);
   assert.equal(pages[0].filter(t=>t==='Solde · Reste à financer').length,1);
   assert.ok(pages[0].includes('-3 666,51'));
@@ -108,6 +114,14 @@ test('Le solde mensuel se recalcule en centimes et conserve son signe dans les d
     assert.ok(pages[0].includes(montant));
   }
 });
+test('Le total des dépenses se calcule sans caisse, sans inventer ni alimentation ni solde',async()=>{
+  const {exp,cell}=exportTest({expenses:{...expenses,provision:'120,08',lignes:[{...expenses.lignes[0],montant:'75,03'}]}});
+  await exp.build();
+  assert.deepEqual(cell(15,7,'Récapitulatif'),{formula:'ROUND(G10+G12+G13,2)',result:5195.11});
+  assert.equal(cell(16,1,'Récapitulatif'),undefined);
+  assert.equal(cell(17,1,'Récapitulatif'),undefined);
+});
+
 test('Une caisse ou des dépenses indisponibles empêchent de produire un solde partiel',async()=>{
   for(const params of [{expenses},{caisse},{expenses,caisse:null},{annual:true,caisse}]){
     const {exp,sheets,pages}=exportTest(params);

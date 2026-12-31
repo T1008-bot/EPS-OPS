@@ -94,3 +94,14 @@ test('Les anciens classeurs restent réimportables avec leurs clés en M ou Y',(
     assert.equal(read(book({service:sheet}),people)[0]['Salaire de base'],5600);
   }
 });
+
+test('Réimport · les frais du chauffeur affichés en F ne remplacent pas le total qui inclut le transport',()=>{
+  const wb=fixture(),s=wb.Sheets.plus;
+  row(s,8,{F:'Primes et frais',N:'Transport inclus'});
+  row(s,10,{D:8,E:800,F:1200,G:0,N:800});
+  const data=people.map(x=>x.cle==='02'?{...x,prime:2000}:x);
+  assert.equal(read(wb,data).find(x=>x['Clé']==='02').Prime,2000);
+  assert.equal(read(wb,data).find(x=>x['Clé']==='adm:7').Prime,420);
+  delete s.N8;
+  assert.throws(()=>read(wb,data),/colonnes/);
+});

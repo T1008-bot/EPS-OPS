@@ -68,6 +68,23 @@ change('Prime · retenues calculées<br>', 'Primes, HS et frais · retenues<br>'
 change('prime: "Primes et retenues"', 'prime: "Primes, HS, frais et retenues"');
 change(' · primes ${n0(t("prime"))}', ' · primes, HS et frais ${n0(t("prime"))}');
 change('salaire de base, prime, retenues, observation','salaire de base, total des primes, HS et frais, retenues, observation');
+// Les paiements et les exports utilisent les écritures d'origine. La grille,
+// les sous-totaux et les listes de détail partagent la même ventilation.
+change('cpPatch337(cpFilter349(data));',`const lignes=await preparerRenforts359(cpFilter349(data));
+        if(rev!==cpRev337||id!==cpView337||!cpVisible337())return;
+        cpPatch337(lignes);`);
+change('}while(rev!==cpRev337);\n  cpView337=id; cpCe337=ce; cpError337=false; CPD=cpFilter349(D);',
+  `  D=await preparerRenforts359(cpFilter349(D));
+    if(id!==cpId337())return '';
+  }while(rev!==cpRev337);
+  cpView337=id; cpCe337=ce; cpError337=false; CPD=D;`);
+change('function cpRender337(L,ce){','function cpRender337(rows,ce){\n  const L=lignesVisibles359(rows);');
+change('cptk(b) { const L = CPD || [],', 'cptk(b) { const L = lignesVisibles359(CPD || []),');
+change('return cpWrite337([{cle,...champs}]', 'return cpWrite337([{cle,...montantSaisi359(CPD,cle,champs)}]');
+change('<th>Shifts renfort</th><th>Montant renforts</th>','<th>Renforts (nb)</th><th>Montant renforts</th>');
+change('kp("renf", "Shifts de renfort"', 'kp("renf", "Renforts"');
+change('renf: "Shifts de renfort"', 'renf: "Renforts"');
+change('x.shifts_renfort + " shift(s) · "', 'x.shifts_renfort + " renfort(s) · "');
 new vm.Script(s);const out={[file]:s};
 const fiche='dist/eps-app-v266-1.js', before=read(fiche);
 const marker='cg: cgR.data || []';
@@ -77,7 +94,7 @@ new vm.Script(out[fiche]);
 for(const [f,n] of [['dist/index.html',10],['dist/sw.js',1]]){
   const txt=read(f);
   if(txt.split('341-paie-equipes').length!==n+1)throw Error('Version inattendue dans '+f);
-  out[f]=txt.replaceAll('341-paie-equipes','358-heures-paie');
+  out[f]=txt.replaceAll('341-paie-equipes','359-recap-renforts');
 }
 for(const [f,txt] of Object.entries(out))fs.writeFileSync(f,txt);
 }

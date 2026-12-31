@@ -16,18 +16,19 @@ function situation355(rows,expenses,caisse){
     return amount;
   });
   const prevision=parseMoney342(expenses.provision)??0;
-  return {total,prevision,frais,encaisse,solde:solde355(total,prevision,frais,encaisse)};
+  const depenses=totalDepenses359(total,prevision,frais);
+  return {total,prevision,frais,depenses,encaisse,solde:solde355(total,prevision,frais,encaisse)};
 }
 
-function montant355(n,unite=true){
-  return n.toLocaleString('fr-FR',{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2})+(unite?' MRU':'');
+function montant355(n){
+  return n.toLocaleString('fr-FR',{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2});
 }
 
 function ligneSolde355(solde){
-  const color=solde<0?'#8a4300':'#075c4b';
-  return `<span style="display:inline-flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;width:100%;color:${color}">
-    <span><b>Solde</b> · ${sensSolde355(solde)}</span>
-    <strong style="font-size:17px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere">${montantSolde355(solde)} MRU</strong></span>`;
+  const color=solde<0?'#8a4300':'#075c4b',fond=solde<0?'#fff4e2':'#e4f6ee';
+  return `<div style="display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;background:${fond};color:${color};padding:9px var(--marge359);margin-top:5px">
+    <span style="display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;flex:1;min-width:min-content"><b style="font-size:15px">Solde</b><span>${sensSolde355(solde)}</span></span>
+    <strong style="font-size:clamp(14px,4vw,17px);margin-left:auto;overflow-wrap:anywhere">${montantSolde355(solde)} MRU</strong></div>`;
 }
 
 function soldeGlobal355(){
@@ -38,15 +39,19 @@ function zoneSolde355(){
   return soldeGlobal355()?'<div id="solde355" aria-live="polite" style="margin:9px 0"></div>':'';
 }
 
-function detailSolde355({total,prevision,frais,encaisse,solde},ouvert){
-  const poste=(label,value)=>`<div style="display:flex;flex-wrap:wrap;gap:2px 6px;padding-top:6px;align-items:baseline;letter-spacing:-.01em">
-    <span>${label}</span><b style="font-variant-numeric:tabular-nums;text-align:right;margin-left:auto;overflow-wrap:anywhere">${montant355(value,false)}</b></div>`;
-  return `<div style="border:1px solid var(--b);border-radius:10px;background:${solde<0?'#fff6e9':'#e9f8f3'};color:#183450;padding:10px clamp(8px,2.5vw,13px)">
-    <details${ouvert?' open':''} style="margin-bottom:6px"><summary style="cursor:pointer"><b>Récapitulatif</b> · MRU</summary>
-    <div style="margin-top:8px;border-top:1px solid var(--b);font-size:clamp(12px,3.35vw,14px)">
-    ${poste('Total des alimentations',encaisse)}${poste('− Salaires nets',total)}
-    ${poste('− '+libellePrevision356,prevision)}${poste('− Dépenses particulières',frais)}
-    </div></details>
+function detailSolde355({total,prevision,frais,depenses,encaisse,solde},ouvert=true,confirmation=false){
+  const poste=(label,value,style='')=>`<div style="display:flex;flex-wrap:wrap;gap:2px 6px;padding:5px var(--marge359) 0;align-items:baseline;letter-spacing:-.01em;${style}">
+    <span>${label}</span><b style="text-align:right;margin-left:auto;overflow-wrap:anywhere">${montant355(value)}</b></div>`;
+  const titre='<b>Récapitulatif</b> · MRU';
+  const entete='padding:8px var(--marge359);background:#edf4ff;font-size:15px;color:#184d92';
+  const detail=`${poste('Total des salaires nets',total,'font-weight:700')}
+    ${poste('Dépenses particulières',frais,'margin-top:1.3em')}
+    ${poste(libellePrevision356,prevision,'margin-bottom:1.3em')}`;
+  return `<div style="--marge359:clamp(8px,2.5vw,13px);border:1px solid var(--b);border-radius:12px;overflow:hidden;background:white;color:#183450;font-size:clamp(12px,3.35vw,14px);line-height:1.3;font-variant-numeric:tabular-nums">
+    ${confirmation?`<div style="${entete}">${titre}</div>${detail}`:
+      `<details${ouvert?' open':''}><summary style="${entete};cursor:pointer">${titre}</summary>${detail}</details>`}
+    ${poste('Total global des dépenses',depenses,'border-top:1px solid var(--b);font-weight:800')}
+    ${poste('Alimentation de caisse',encaisse)}
     ${ligneSolde355(solde)}
   </div>`;
 }
