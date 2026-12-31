@@ -2,6 +2,12 @@
 
 La branche `main` est la référence de production de [EPS OPERATIONS](https://eps-ops-nkc.vercel.app/). Le dépôt contient les sources web. Les dossiers d’agents, les classeurs de paie, les identifiants privés et les données d’exploitation restent hors du dépôt.
 
+## Version 358
+
+Dans **Comptabilité → Salaire et paie → Situation globale**, le détail des heures supplémentaires du mois se trouve sous le sélecteur de période. Le groupe Chauffeurs s’ouvre directement. Sélectionner un nom dans ce détail pour lire les dates et le motif. Les fiches d’équipe et les lignes des agents indiquent aussi les montants.
+
+La colonne **Primes, HS et frais** conserve le total saisi en paie. Les heures supplémentaires incluses dans ce total sont affichées pour information. Les propositions en attente et les montants à vérifier sont signalés séparément.
+
 ## Version 357
 
 Dans **Comptabilité → Salaire et paie → Situation globale**, sélectionner un mois et tous les sites et services. Le récapitulatif affiche le solde en MRU. Déplier le détail pour consulter les quatre montants en MRU. Le libellé « Prévisions heures supplémentaires » tient sur une ligne sur mobile.

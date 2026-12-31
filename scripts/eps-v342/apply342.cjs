@@ -54,6 +54,20 @@ change('${cpPanel346()}${cpLeavePanel349(L)}','${cpPanel346()}${zoneSolde355()}$
 change('mn.innerHTML = backBar(h) + h; post(mn);','mn.innerHTML = backBar(h) + h; post(mn); if(ref==="compta")void actualiserSolde355();');
 change('cpPatch337(cpFilter349(data));\n        cpError337=false;', 'cpPatch337(cpFilter349(data));\n        cpError337=false;void actualiserSolde355();');
 change("cpError337=true;\n        toast((accepted?", "cpError337=true;void actualiserSolde355();\n        toast((accepted?");
+// Le détail vient de la même lecture mensuelle que les exports. Le net ne change pas.
+s+='\n;\n'+part('heures358.js')+'\n';
+change('<style>.cpi{','<style>'+part('heures358.css')+'\n.cpi{');
+change('${cpPanel346()}${zoneSolde355()}', '<div id="hs358" aria-live="polite"></div>${cpPanel346()}${zoneSolde355()}');
+change('if(ref==="compta")void actualiserSolde355();','if(ref==="compta"){void actualiserHeures358();void actualiserSolde355()}');
+for(const flag of ['true','false'])change('cpError337='+flag+';void actualiserSolde355();','cpError337='+flag+';void actualiserHeures358();void actualiserSolde355();');
+change('</td><td>${x.date_embauche ? fd(x.date_embauche)', '<span data-hs358="${E(x.cle)}"></span></td><td>${x.date_embauche ? fd(x.date_embauche)');
+change('${n0(t("net", X))}</b></div>', '${n0(t("net", X))}</b></div><span data-hsg358="${E(b + "|" + k)}"></span>');
+change('<th>Prime</th><th>Retenue prêts</th>', '<th>Primes, HS et frais</th><th>Retenue prêts</th>');
+change('Primes · retenues calculées','Primes, HS et frais · retenues');
+change('Prime · retenues calculées<br>', 'Primes, HS et frais · retenues<br>');
+change('prime: "Primes et retenues"', 'prime: "Primes, HS, frais et retenues"');
+change(' · primes ${n0(t("prime"))}', ' · primes, HS et frais ${n0(t("prime"))}');
+change('salaire de base, prime, retenues, observation','salaire de base, total des primes, HS et frais, retenues, observation');
 new vm.Script(s);const out={[file]:s};
 const fiche='dist/eps-app-v266-1.js', before=read(fiche);
 const marker='cg: cgR.data || []';
@@ -63,7 +77,7 @@ new vm.Script(out[fiche]);
 for(const [f,n] of [['dist/index.html',10],['dist/sw.js',1]]){
   const txt=read(f);
   if(txt.split('341-paie-equipes').length!==n+1)throw Error('Version inattendue dans '+f);
-  out[f]=txt.replaceAll('341-paie-equipes','357-signe-solde');
+  out[f]=txt.replaceAll('341-paie-equipes','358-heures-paie');
 }
 for(const [f,txt] of Object.entries(out))fs.writeFileSync(f,txt);
 }
