@@ -11,9 +11,9 @@ function regleConges349() {
   if (mois) {
     paiement.value=mois;
     montant.value='';
-    montant.placeholder='Salaire brut de base';
+    montant.placeholder='Brut du mois précédent';
     paiement.dataset.auto='oui';
-    $('#cgmx').textContent='La paie précédente inclut le salaire brut de congé, hors augmentation, primes et renforts. Les retenues s’appliquent uniquement au salaire ordinaire.';
+    $('#cgmx').textContent='Le salaire de congé correspond au brut de base du mois précédent, hors augmentation, primes et renforts. Il est versé avec la paie de ce mois. Les retenues s’appliquent uniquement au salaire ordinaire.';
   } else if(paiement.dataset.auto) {
     paiement.value='';
     montant.value='';

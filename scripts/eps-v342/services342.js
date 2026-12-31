@@ -82,21 +82,22 @@ function payrollLayout343(){
 // ne passent jamais par les champs modifiables de l’import (prime, retenue, note).
 function mouvement349(r){
   const v=r.conge349||{},plus=amt(v.ajout)||0,moins=amt(v.deduction)||0;
-  const attente=amt(v.a_regulariser)||0,hausse=amt(v.hausse_exclue)||0;
+  const attente=amt(v.a_regulariser)||0,hausse=amt(v.hausse_exclue)||0,ecart=amt(v.ecart_base)||0;
   const lib=safeText(v.libelle).trim();
   const alerte=safeText(v.alerte).trim()||(attente?'Retenues à régulariser · '+attente+' MRU':'');
   const fallback=[plus&&('Congé brut +'+plus+' MRU'),moins&&('Congé déjà inclus −'+moins+' MRU'),
-    hausse&&('Hausse exclue du congé · '+hausse+' MRU')].filter(Boolean).join(' · ');
-  return {plus,moins,attente,hausse,alerte,mention:[lib||fallback,alerte].filter(Boolean).join('\n')};
+    hausse&&('Hausse exclue du congé · '+hausse+' MRU'),
+    ecart&&('Écart de base · '+ecart+' MRU sans mouvement de fonds')].filter(Boolean).join(' · ');
+  return {plus,moins,attente,hausse,ecart,alerte,mention:[lib||fallback,alerte].filter(Boolean).join('\n')};
 }
 function bilan349(a){
-  let plus=0,moins=0,attente=0,hausse=0,alertes=0;
+  let plus=0,moins=0,attente=0,hausse=0,ecart=0,alertes=0;
   for(const r of a){
     const m=mouvement349(r);
-    plus+=m.plus;moins+=m.moins;attente+=m.attente;hausse+=m.hausse;
+    plus+=m.plus;moins+=m.moins;attente+=m.attente;hausse+=m.hausse;ecart+=m.ecart;
     if(m.alerte)alertes++;
   }
-  return {plus:round(plus),moins:round(moins),attente:round(attente),hausse:round(hausse),alertes};
+  return {plus:round(plus),moins:round(moins),attente:round(attente),hausse:round(hausse),ecart:round(ecart),alertes};
 }
 // Les montants de retenue du détail restent ceux du pointage. La fraction
 // à régulariser est isolée dans AB pour préserver le brut du congé.
@@ -104,12 +105,14 @@ function colonnesConges351(c){
   const cols=[[26,'Z','Congé brut','plus'],[27,'AA','Déjà inclus¹','moins']];
   if(c.attente)cols.push([28,'AB','À régulariser','attente']);
   if(c.hausse)cols.push([29,'AC','Hausse exclue','hausse']);
+  if(c.ecart)cols.push([30,'AD','Écart de base','ecart']);
   return cols;
 }
 function legende349(key){
   if(key==='attente')return 'Retenues à régulariser · montants théoriques non déduits du net';
   if(key==='hausse')return 'Hausses exclues du salaire de congé';
-  if(key==='plus')return (annual?'Congés':'Congés du mois suivant')+' · brut ajouté hors hausse, retenues, primes et renforts';
+  if(key==='ecart')return 'Écarts de base · aucun montant à verser ni à récupérer';
+  if(key==='plus')return (annual?'Congés':'Congés du mois suivant')+' · brut du mois précédent, hors hausse, retenues, primes et renforts';
   return annual?'Salaires de congé déjà inclus dans une paie précédente':'Congés du mois en cours · part déjà incluse dans la paie précédente';
 }
 function alerte349(n){
@@ -176,7 +179,7 @@ function feuilleCaisse350(wb,caisse){
 function services342(wb,layout,extra){
   const {selected,groups,all}=layout;
   const money=[4,5,6,8,9,10,11];
-  const conges=bilan349(all),hasLeave=!!(conges.plus||conges.moins||conges.attente||conges.hausse||conges.alertes);
+  const conges=bilan349(all),hasLeave=!!(conges.plus||conges.moins||conges.attente||conges.hausse||conges.ecart||conges.alertes);
   const leaveColumns=colonnesConges351(conges);
   const lastLeave=leaveColumns.at(-1)[0];
   const totalServices=c=>"SUM("+selected.map(s=>"'"+s.title.replace(/'/g,"''")+"'!"+c+s.total).join(',')+")";
@@ -215,7 +218,8 @@ function services342(wb,layout,extra){
     band(sh,7,19,22,'ABSENCES','87502D',WHITE,10,true,'center');
     band(sh,7,23,24,'DÉCOMPTE',TEAL,WHITE,10,true,'center');
     if(hasLeave){
-      if(conges.hausse&&!conges.attente)sh.getColumn(28).hidden=true;
+      // Les ajustements de base conservent leur colonne même si un autre ajustement est absent.
+      for(let n=28;n<lastLeave;n++)if(!leaveColumns.some(([colonne])=>colonne===n))sh.getColumn(n).hidden=true;
       band(sh,7,26,lastLeave,'SALAIRES DE CONGÉ',TEAL,WHITE,10,true,'center');
       for(const [n,,caption] of leaveColumns){
         sh.getColumn(n).width=18;
@@ -228,16 +232,18 @@ function services342(wb,layout,extra){
   function person(sh,d,entry,b){
     const {r,team}=entry,net=amt(r.net),base=amt(r.salaire_base);
     const leave=mouvement349(r);
+    const leaveValues=[];
+    if(hasLeave)for(const [n,,,key] of leaveColumns)leaveValues[n-26]=leave[key];
     const job=[safeText(r.fonction)||(b.key==='drivers'?'Chauffeur':''),leave.mention].filter(Boolean).join('\n');
     const status=(r.actif===false?'Parti · ':'')+(statusOf(r.statut)||'');
     const obs=safeText(r.observation),tel=phone(r);
-    const calc=round(base+(+r.montant_renforts||0)+(+r.prime||0)-(+r.retenue_absences||0)-(+r.retenue||0)-(+r.autres_retenues||0)+leave.plus-leave.moins+leave.attente-leave.hausse);
-    const movement=hasLeave?`+Z${d}-AA${d}`+(conges.attente?'+AB'+d:'')+(conges.hausse?'-AC'+d:''):'';
+    const calc=round(base+(+r.montant_renforts||0)+(+r.prime||0)-(+r.retenue_absences||0)-(+r.retenue||0)-(+r.autres_retenues||0)+leave.plus-leave.moins+leave.attente-leave.hausse+leave.ecart);
+    const movement=hasLeave?`+Z${d}-AA${d}`+(conges.attente?'+AB'+d:'')+(conges.hausse?'-AC'+d:'')+(conges.ecart?'+AD'+d:''):'';
     const shown=net===calc?fx(`ROUND(SUM(D${d}:F${d})-SUM(H${d}:J${d})${movement},2)`,net):net;
     const lines=Math.max(1,tel.split('\n').reduce((n,line)=>n+Math.max(1,Math.ceil(line.length/17)),0),job.split('\n').reduce((n,line)=>n+Math.max(1,Math.ceil(line.length/18)),0),Math.ceil(team.length/21),Math.ceil(status.length/19),obs.split('\n').reduce((n,line)=>n+Math.max(1,Math.ceil(line.length/23)),0));
     body(sh,d,[String(r.matricule??''),r.nom,job,base,amt(r.montant_renforts),amt(r.prime),amt(r.jours_retenus),
       amt(r.retenue_absences),amt(r.retenue),amt(r.autres_retenues),shown,obs,tel,
-      team,date(r.date_embauche),status,...days.map(k=>amt(r[k])),annual?amt(r.mois):amt(r.tarif_retenue),String(r.cle),...(hasLeave?[leave.plus,leave.moins]:[]),...(conges.attente||conges.hausse?[leave.attente]:[]),...(conges.hausse?[leave.hausse]:[])],{
+      team,date(r.date_embauche),status,...days.map(k=>amt(r[k])),annual?amt(r.mois):amt(r.tarif_retenue),String(r.cle),...leaveValues],{
       money:[...money,...(annual?[]:[24]),...(hasLeave?leaveColumns.map(([n])=>n):[])],days:[7,17,18,19,20,21,22,23,...(annual?[24]:[])],
       green:11,center:[15],edits:[4,6,9,10,12],warn:[...(base==null?[4]:[]),...(leave.alerte?[3]:[]),...(leave.attente?[28]:[]),...(r.nj>0?[19]:[])],
       wrap:[3,12,13,14,16],h:Math.min(408,Math.max(22,lines*16+5))

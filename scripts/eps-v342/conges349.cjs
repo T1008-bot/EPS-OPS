@@ -17,8 +17,8 @@ function cpFilter349(rows) {
 
 function cpMerge349(target, item) {
   if (!item) return;
-  const c = target.conge349 ||= {ajout:0, deduction:0, hausse_exclue:0, a_regulariser:0, libelle:'', alerte:null};
-  for (const field of ['ajout','deduction','hausse_exclue','a_regulariser']) {
+  const c = target.conge349 ||= {ajout:0, deduction:0, hausse_exclue:0, ecart_base:0, a_regulariser:0, libelle:'', alerte:null};
+  for (const field of ['ajout','deduction','hausse_exclue','ecart_base','a_regulariser']) {
     c[field] = cpMoney337((+c[field] || 0) + (+item[field] || 0));
   }
   c.libelle = cpAmounts349(c);
@@ -43,7 +43,8 @@ function cpAmounts349(c) {
   return [
     +c.ajout ? 'Salaires bruts de congé +' + amount(c.ajout) : '',
     +c.deduction ? 'Avances imputées −' + amount(c.deduction) : '',
-    +c.hausse_exclue ? 'Augmentation exclue · ' + amount(c.hausse_exclue) : ''
+    +c.hausse_exclue ? 'Augmentation exclue · ' + amount(c.hausse_exclue) : '',
+    +c.ecart_base ? 'Écart de base sans incidence sur le congé · ' + amount(c.ecart_base) : ''
   ].filter(Boolean).join(' · ');
 }
 
@@ -61,11 +62,11 @@ function cpLeaveLine349(c) {
 function cpLeavePanel349(rows, payment = false) {
   const missing = cpAlerts349(rows);
   const review = r => !!r.conge349.alerte || +r.conge349.a_regulariser > 0;
-  const leaves = rows.filter(r => r.conge349 && (+r.conge349.ajout || +r.conge349.deduction || +r.conge349.hausse_exclue || review(r) || r.conge349.libelle));
+  const leaves = rows.filter(r => r.conge349 && (+r.conge349.ajout || +r.conge349.deduction || +r.conge349.hausse_exclue || +r.conge349.ecart_base || review(r) || r.conge349.libelle));
   if (!leaves.length && !missing.length) return '';
   const count = missing.length + leaves.filter(review).length;
   const sum = key => cpMoney337(leaves.reduce((n,r) => n+(+r.conge349[key] || 0), 0));
-  const amounts = cpAmounts349({ajout:sum('ajout'),deduction:sum('deduction'),hausse_exclue:sum('hausse_exclue')});
+  const amounts = cpAmounts349({ajout:sum('ajout'),deduction:sum('deduction'),hausse_exclue:sum('hausse_exclue'),ecart_base:sum('ecart_base')});
   const pending = cpPending351({a_regulariser:sum('a_regulariser')});
   const title = 'Congés annuels' + (leaves.length ? ' · ' + leaves.length + (leaves.length > 1 ? ' agents' : ' agent') : '');
   const warning = count ? '<div style="color:#8a4300;font-weight:700;margin-top:4px">' + count +
@@ -76,7 +77,7 @@ function cpLeavePanel349(rows, payment = false) {
     (amounts ? '<div class="m" style="margin-top:4px;color:#175377">' + E(amounts) + '</div>' : '') +
     (pending ? '<div style="margin-top:4px;color:#8a4300"><b>' + E(pending) + '</b> · Non déduites du salaire</div>' : '') +
     warning + '</summary><div style="margin-top:10px;overflow-wrap:anywhere">' +
-    '<div class="m" style="margin-bottom:8px">La paie précédente inclut le salaire brut de congé, hors augmentation, primes et renforts. Les retenues portent uniquement sur le salaire ordinaire.</div>' +
+    '<div class="m" style="margin-bottom:8px">Le salaire de congé correspond au brut de base du mois précédent, hors augmentation, primes et renforts. Il est versé avec la paie de ce mois. Les retenues portent uniquement sur le salaire ordinaire.</div>' +
     missing.map(a => '<div class="li" style="color:#8a4300">' + E(a) + '</div>').join('') +
     items.map(x => '<div class="li" style="flex-wrap:wrap;gap:4px 12px"><div><b>' + E(x.nom || x.cle) + '</b>' +
       '<div class="m">' + E([x.matricule, x.groupe].filter(Boolean).join(' · ')) + '</div></div>' +

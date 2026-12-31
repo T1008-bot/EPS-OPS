@@ -14,7 +14,7 @@ async function pdf343({selected,all},extra){
   const fields=['salaire_base','montant_renforts','prime','jours_retenus','retenue_absences','retenue','autres_retenues','net'];
   const stats=a=>fields.map(k=>money(sum(a,k)));
   const labels=['Base','Renforts','Prime','J.¹','Abs.¹','Prêts','Autres','Net estimé'];
-  const conges=bilan349(all),hasLeave=!!(conges.plus||conges.moins||conges.attente||conges.hausse||conges.alertes);
+  const conges=bilan349(all),hasLeave=!!(conges.plus||conges.moins||conges.attente||conges.hausse||conges.ecart||conges.alertes);
   const detail={labels:['Matr.','Nom et prénom',hasLeave?'Fonction et congé':'Fonction',...labels,'Observation','Téléphone'],
     widths:[16,47,33,20,16,16,10,17,16,16,22,24,24],first:3,net:10};
   const summary={labels:['Service','Groupe ou site','Effectif',...labels,'Bases²'],

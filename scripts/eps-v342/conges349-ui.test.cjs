@@ -145,11 +145,26 @@ test('Congés · la planification indique le brut, uniquement pour le congé ann
   const ctx={$:s=>fields[s]};
   vm.runInNewContext(part('function moisAvance349(','async function presConges() {'),ctx);
   assert.equal(ctx.regleConges349(),true);
-  assert.match(fields['#cgmx'].textContent,/salaire brut de congé, hors augmentation, primes et renforts/);
+  assert.match(fields['#cgmx'].textContent,/brut de base du mois précédent, hors augmentation, primes et renforts/);
   assert.equal(fields['#cgp'].value,'2026-12');
   assert.equal(fields['#cgm'].disabled,true);
   fields['#cgt'].value='maternite';
   assert.equal(ctx.regleConges349(),false);
   assert.equal(fields['#cgmx'].textContent,'');
   assert.equal(fields['#cgm'].disabled,false);
+});
+
+test('Congé · une base inférieure ne crée pas de dette et le cumul conserve le brut précédent',async()=>{
+  const ligne=item('1','Exemple',0,{deduction:4900,ecart_base:400,a_regulariser:0});
+  const ctx=simulate({1:{lignes:[ligne]}});
+  const panel=ctx.cpLeavePanel349([ligne],true);
+  assert.match(panel,/brut de base du mois précédent/);
+  assert.match(panel,/Écart de base sans incidence sur le congé · 400 MRU/);
+  assert.doesNotMatch(panel,/à régulariser|point à vérifier/);
+  ctx.CPY=true;
+  const [agent]=await ctx.cptPaieData();
+  assert.equal(agent.net,0);
+  assert.equal(agent.conge349.deduction,4900);
+  assert.equal(agent.conge349.ecart_base,400);
+  assert.equal(agent.conge349.a_regulariser,0);
 });

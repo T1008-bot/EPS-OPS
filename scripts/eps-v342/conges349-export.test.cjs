@@ -90,7 +90,7 @@ test('Le salaire ordinaire supporte seul les retenues, le congé reste au brut',
   assert.equal(c(5,7,'Synthèse').result,1796);
   assert.equal(c(10,11,'Synthèse').result,28104);
   assert.equal(c(14,11,'Synthèse').result,14700);
-  assert.match(c(14,1,'Synthèse'),/brut ajouté/);
+  assert.match(c(14,1,'Synthèse'),/brut du mois précédent/);
 });
 
 const leaveRows=[
@@ -136,6 +136,29 @@ test('Hausse seule ou retenue seule, aucune référence à une colonne absente',
   assert.equal(d(10,29),500);
   assert.equal(d(16,11,'Synthèse').result,500);
 });
+const baseBasse={...row,cle:'0004',matricule:'04',salaire_base:4500,net:0,conge349:{deduction:4900,ecart_base:400}};
+test('Le brut du mois précédent neutralise la hausse et la baisse, sans remboursement ni versement',async()=>{
+  const c=await exportCells([baseBasse]);
+  assert.equal(c(10,4),4500);
+  assert.equal(c(10,27),4900);
+  assert.equal(c(10,30),400);
+  assert.equal(c(10,11).result,0);
+  assert.match(c(10,11).formula,/\+Z10-AA10\+AD10/);
+  assert.doesNotMatch(c(10,11).formula,/AB|AC/);
+  assert.equal(c(16,11,'Synthèse').result,400);
+  assert.match(c(16,1,'Synthèse'),/aucun montant à verser ni à récupérer/);
+  const hausse={...row,salaire_base:5400,net:0,conge349:{deduction:4900,hausse_exclue:500}};
+  for(const annual of [false,true]){
+    const d=await exportCells([hausse,baseBasse],{...monthly,annual});
+    assert.equal(d(10,11).result,0);
+    assert.equal(d(11,11).result,0);
+    assert.equal(d(10,11,'Synthèse').result,0);
+    assert.match(d(10,11).formula,/-AC10\+AD10/);
+    assert.equal(d(16,11,'Synthèse').result,500);
+    assert.equal(d(17,11,'Synthèse').result,400);
+    assert.equal(d(5,7,'Synthèse').result,0);
+  }
+});
 test('Le PDF reprend le même décompte et les écarts par agent',async()=>{
   const pages=[[]];
   let current=pages[0];
@@ -145,11 +168,14 @@ test('Le PDF reprend le même décompte et les écarts par agent',async()=>{
     text(v){current.push(v)},splitTextToSize:v=>[v],getTextWidth:v=>v.length,output:()=>[]
   };
   for(const op of ['setFont','setFontSize','setTextColor','setFillColor','rect','setDrawColor','setLineWidth','line'])doc[op]=()=>doc;
-  await create(undefined,()=>doc)(null,leaveRows,monthly,helpers).pdf();
+  await create(undefined,()=>doc)(null,[...leaveRows,baseBasse],monthly,helpers).pdf();
   const [summary,detail]=pages;
   assert.ok(summary.includes('5 640'));
   assert.ok(summary.includes('626'));
   assert.ok(summary.includes('500'));
+  assert.ok(summary.includes('400'));
+  assert.ok(summary.some(t=>t.includes('brut du mois précédent')));
+  assert.ok(detail.some(t=>t.includes('Écart de base · 400 MRU')));
   assert.ok(detail.includes('740'));
   assert.ok(detail.includes('Retenues à régulariser · 326 MRU.'));
   assert.ok(detail.some(x=>x.includes('Hausse exclue du congé · 500 MRU')));
