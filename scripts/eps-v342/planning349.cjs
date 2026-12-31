@@ -11,9 +11,9 @@ function regleConges349() {
   if (mois) {
     paiement.value=mois;
     montant.value='';
-    montant.placeholder='Calculé dans la paie';
+    montant.placeholder='Salaire brut de base';
     paiement.dataset.auto='oui';
-    $('#cgmx').textContent='Le salaire net du mois de départ est prévu avec la paie précédente. Les primes et les renforts restent sur leur mois.';
+    $('#cgmx').textContent='La paie précédente inclut le salaire brut de congé, hors augmentation, primes et renforts. Les retenues s’appliquent uniquement au salaire ordinaire.';
   } else if(paiement.dataset.auto) {
     paiement.value='';
     montant.value='';

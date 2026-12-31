@@ -96,3 +96,60 @@ test('Mois du salaire anticipé, passage de décembre à janvier et congés excl
   assert.equal(m('2026-12-01','annuel'),'');
   for(const t of ['sans_solde','maternite','maladie','autre'])assert.equal(m('2027-01-01',t),'');
 });
+
+test('Congés · brut, retenues du salaire ordinaire et part à régulariser affichés séparément',async()=>{
+  const first={...item('1','A',8167,{ajout:4900,deduction:0,libelle:'Congé brut de janvier +4900 MRU'}),
+    salaire_base:4900,retenue_absences:1633,jours_retenus:10};
+  const second={...item('2','B',100,{ajout:0,deduction:4900,hausse_exclue:500,a_regulariser:326,
+    alerte:'<vérifier> · Retenues à régulariser · 326 MRU. · Contrôle complémentaire.'}),
+    salaire_base:5400,retenue_absences:326,jours_retenus:2,montant_renforts:100};
+  const original=JSON.stringify([first,second]);
+  const ctx=simulate({1:{lignes:[first,second]}});
+  const all=ctx.cpFilter349(await ctx.cptPaieData());
+  const panel=ctx.cpLeavePanel349(all,true);
+  assert.match(panel,/Salaires bruts de congé \+4.900 MRU/);
+  assert.match(panel,/uniquement sur le salaire ordinaire/);
+  assert.match(panel,/1 point à vérifier avant/);
+  assert.match(panel,/326 MRU<\/b> · Non déduites du salaire/);
+  const line=ctx.cpLeaveLine349(second.conge349);
+  assert.match(line,/Augmentation exclue · 500 MRU/);
+  assert.match(line,/&lt;vérifier&gt; · Contrôle complémentaire/);
+  assert.equal(line.match(/326 MRU/g).length,1);
+  const html=ctx.cpRender337(all,{data:[]});
+  assert.match(html,/1.633 MRU déduits · 326 MRU à régulariser/);
+  assert.match(ctx.cpDetailPrime351(second),/0 MRU déduits · 326 MRU à régulariser/);
+  assert.equal(JSON.stringify([first,second]),original);
+  ctx.PSEL='A';
+  assert.doesNotMatch(ctx.cpRender337(ctx.cpFilter349(all),{data:[]}),/à régulariser/);
+});
+
+test('Congés · cumul des montants en attente et des hausses exclues sans double comptage',async()=>{
+  const first=item('1','A',0,{a_regulariser:326,hausse_exclue:500,alerte:'Retenues à régulariser · 326 MRU. · Vérifier le départ.'});
+  const second=item('1','A',0,{a_regulariser:163,hausse_exclue:150});
+  const ctx=simulate({1:{lignes:[first]},2:{lignes:[second]}});
+  ctx.CPY=true;
+  const [agent]=await ctx.cptPaieData();
+  assert.equal(agent.net,0);
+  assert.equal(agent.conge349.a_regulariser,489);
+  assert.equal(agent.conge349.hausse_exclue,650);
+  const row=ctx.cpLeaveLine349(agent.conge349);
+  assert.equal(row.match(/à régulariser/g).length,1);
+  assert.match(row,/489 MRU/);
+  assert.match(row,/650 MRU/);
+  assert.match(row,/Vérifier le départ/);
+  assert.equal(first.conge349.a_regulariser,326);
+});
+
+test('Congés · la planification indique le brut, uniquement pour le congé annuel éligible',()=>{
+  const fields={'#cgd':{value:'2027-01-01'},'#cgt':{value:'annuel'},'#cgp':{dataset:{}},'#cgm':{},'#cgmx':{}};
+  const ctx={$:s=>fields[s]};
+  vm.runInNewContext(part('function moisAvance349(','async function presConges() {'),ctx);
+  assert.equal(ctx.regleConges349(),true);
+  assert.match(fields['#cgmx'].textContent,/salaire brut de congé, hors augmentation, primes et renforts/);
+  assert.equal(fields['#cgp'].value,'2026-12');
+  assert.equal(fields['#cgm'].disabled,true);
+  fields['#cgt'].value='maternite';
+  assert.equal(ctx.regleConges349(),false);
+  assert.equal(fields['#cgmx'].textContent,'');
+  assert.equal(fields['#cgm'].disabled,false);
+});

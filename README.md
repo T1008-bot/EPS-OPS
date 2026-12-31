@@ -2,6 +2,12 @@
 
 La branche `main` est la référence de production de [EPS OPERATIONS](https://eps-ops-nkc.vercel.app/). Le dépôt contient les sources web. Les dossiers d’agents, les classeurs de paie, les identifiants privés et les données d’exploitation restent hors du dépôt.
 
+## Version 351
+
+Pour les congés annuels prévus à partir de janvier 2027, EPS ajoute à la paie précédente le **salaire brut de congé**. La base du mois de congé est plafonnée au brut mensuel précédent afin d’exclure la hausse. Le calcul ne reprend ni les retenues, ni les primes, ni les renforts. La planification déclenche la prévision et le montant enregistré lors de la validation sert de référence pour le mois du départ.
+
+Les absences non justifiées, mises à pied, prêts et autres retenues s’imputent uniquement sur le salaire ordinaire de leur période du 26 au 25. Toute part qui dépasse le salaire ordinaire disponible pour un agent dont le congé est avancé figure sous **Retenues à régulariser**. Elle reste à contrôler sans imputation automatique sur une autre période. Les colonnes de contrôle dans le classeur Excel distinguent le brut avancé, le montant déjà inclus, les retenues en attente et les hausses exclues. Le PDF reprend la même synthèse.
+
 ## Version 350
 
 Dans **Comptabilité**, choisir le mois dans **Salaire et paie → Situation globale** puis ouvrir **Alimentation de caisse**, à côté de **Dépenses diverses**. Le compte habilité peut enregistrer plusieurs encaissements, corriger les lignes et retirer une ligne avant validation de la paie. Pour chaque entrée, indiquer le montant en MRU, la date réelle, la personne qui remet les fonds et le mode. Le choix **Autre** demande une précision. Le mois sélectionné reste celui de la paie, même si la date de l’encaissement est différente.
@@ -12,7 +18,7 @@ L’export mensuel **Tout (tous les sites et services)** inclut un onglet Excel 
 
 Dans **Salaire et paie → Situation globale → Congés annuels**, contrôler les salaires avancés avec la paie précédente, les imputations et les éventuels dossiers sans matricule. Les classeurs Excel et les PDF reprennent ces montants dans le net. L’export indique les montants par agent et dans la synthèse.
 
-Pour les départs à partir de janvier 2027, la planification ajoute une seule fois le salaire net du mois de départ à la paie du mois précédent. Le calcul prend la base ajustée du mois du congé et les retenues connues. Les primes et les renforts restent sur leur mois. Les congés annulés avant validation sont exclus. Le salaire du mois de congé apparaît en prévision jusqu’à la confirmation comptable de la paie précédente. Le montant confirmé sert ensuite de référence, même si le planning change. Examiner les écarts avant la validation. Les paiements historiques sans justificatif de versement restent à contrôler.
+La version 351 remplace le calcul initial au net par une avance du brut hors hausse. Les primes et les renforts restent sur leur mois. Les congés annulés avant validation sont exclus. Le salaire du mois de congé apparaît en prévision jusqu’à la confirmation comptable de la paie précédente. Le montant confirmé sert ensuite de référence, même si le planning change. Examiner les écarts avant la validation. Les paiements historiques sans justificatif de versement restent à contrôler.
 
 ## Version 348
 
@@ -36,7 +42,7 @@ Dans **Salaire et paie → Exporter la paie**, le PDF A4 et le classeur Excel re
 
 Le PDF regroupe toutes les pages dans un fichier. Pour le mois complet avec les dépenses particulières, choisir « Tout (tous les sites et services) ». Excel conserve les formules et la réimportation mensuelle. Le cumul annuel reste en lecture seule.
 
-## Compiler et vérifier la version 350
+## Compiler et vérifier la version 351
 
 Depuis la racine du dépôt avec Node.js 22 ou 24, exécuter les commandes suivantes.
 

@@ -14,7 +14,7 @@ async function pdf343({selected,all},extra){
   const fields=['salaire_base','montant_renforts','prime','jours_retenus','retenue_absences','retenue','autres_retenues','net'];
   const stats=a=>fields.map(k=>money(sum(a,k)));
   const labels=['Base','Renforts','Prime','J.¹','Abs.¹','Prêts','Autres','Net estimé'];
-  const conges=bilan349(all),hasLeave=!!(conges.plus||conges.moins||conges.alertes);
+  const conges=bilan349(all),hasLeave=!!(conges.plus||conges.moins||conges.attente||conges.hausse||conges.alertes);
   const detail={labels:['Matr.','Nom et prénom',hasLeave?'Fonction et congé':'Fonction',...labels,'Observation','Téléphone'],
     widths:[16,47,33,20,16,16,10,17,16,16,22,24,24],first:3,net:10};
   const summary={labels:['Service','Groupe ou site','Effectif',...labels,'Bases²'],
@@ -123,11 +123,13 @@ async function pdf343({selected,all},extra){
   lines.push(cells(['TOTAL DE LA PAIE','',all.length,...stats(all),blank(all)],'total',2));
   printRows(lines);
   if(hasLeave){
-    if(y+(conges.alertes?32:25)>bottom)pageStart(true);
+    const cols=colonnesConges351(conges);
+    if(y+11+7*(cols.length+(conges.alertes?1:0))>bottom)pageStart(true);
     y+=3;banner('Salaires de congé inclus dans le net estimé');
-    for(const key of ['plus','moins']){
-      text(legende349(key),left+1.5,y+4.7,9,true,NAVY);
-      text(money(conges[key]),right-1.5,y+4.7,9,true,TEAL,'right');y+=7;line(y);
+    for(const [,,,key] of cols){
+      const pending=key==='attente';
+      text(legende349(key),left+1.5,y+4.7,9,true,pending?AMBER:NAVY);
+      text(money(conges[key]),right-1.5,y+4.7,9,true,pending?AMBER:TEAL,'right');y+=7;line(y);
     }
     if(conges.alertes){
       text(alerte349(conges.alertes),left+1.5,y+4.7,8.5,true,AMBER);
@@ -200,7 +202,8 @@ async function pdf343({selected,all},extra){
     doc.setPage(i);line(H-11);
     text('EPS OPERATIONS    /    CONFIDENTIEL    /    MRU',left,H-6.5,7.5,true,GRAY);
     text(i>=firstReceipt?'Les encaissements sont indépendants des dépenses et des salaires.':
-      i>=firstExpense?'Le total inclut les autres dépenses prévues. Le réalisé réduit le reste à réaliser.':'¹ Jours retenus et retenues pour absences et mises à pied.    ² Bases manquantes ou nulles.',W/2,H-6.5,7.3,false,GRAY,'center');
+      i>=firstExpense?'Le total inclut les autres dépenses prévues. Le réalisé réduit le reste à réaliser.':
+      conges.attente?'¹ Retenues théoriques. Le net exclut les sommes à régulariser.    ² Bases manquantes ou nulles.':'¹ Jours retenus et retenues pour absences et mises à pied.    ² Bases manquantes ou nulles.',W/2,H-6.5,7.3,false,GRAY,'center');
     text(i+' / '+page,right,H-6.5,8,true,GRAY,'right');
   }
   return new Uint8Array(doc.output('arraybuffer'));
