@@ -3,9 +3,27 @@ function period342(month,offset=0){
   return d.toLocaleDateString('fr-FR',{month:'long',year:'numeric',timeZone:'UTC'});
 }
 
+function titreParticulier343(titre){
+  // Conserver les intitulés personnalisés de la comptabilité.
+  return titre==='Salaire bagagiste'?'Salaire maintenance (particulier)':titre;
+}
+
 function groups342(d){
-  const labels={bagagiste:d.titre,nettoyage:"Nettoyage et protocole",ville:"Nouakchott",asecna:"Salaire ASECNA",autres:"Autres dépenses"};
-  return Object.entries(labels).map(([key,label])=>({key,label,items:d.lignes.filter(x=>x.rubrique===key)})).filter(g=>g.items.length);
+  const labels=new Map([
+    ['bagagiste',titreParticulier343(d.titre)],
+    ['nettoyage','Salaire nettoyage (particulier)'],
+    ['asecna','Salaire ASECNA (particulier)'],
+    ['ville','Salaire NKC ville (particulier)'],
+    ['autres','Autres dépenses']
+  ]);
+  // Toute rubrique supplémentaire du modèle doit entrer dans le détail et les totaux.
+  const byKey=new Map();
+  for(const x of d.lignes){
+    if(!labels.has(x.rubrique))labels.set(x.rubrique,x.rubrique||'Sans rubrique');
+    if(!byKey.has(x.rubrique))byKey.set(x.rubrique,[]);
+    byKey.get(x.rubrique).push(x);
+  }
+  return [...labels].filter(([key])=>byKey.has(key)).map(([key,label])=>({key,label,items:byKey.get(key)}));
 }
 
 function parseMoney342(x){

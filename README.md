@@ -2,17 +2,20 @@
 
 La branche `main` est la référence de production de [EPS OPERATIONS](https://eps-ops-nkc.vercel.app/). Le dépôt contient les sources web. Les dossiers d’agents, les classeurs de paie, les identifiants privés et les données d’exploitation restent hors du dépôt.
 
-## Version 342
+## Version 343
 
-Cette version réunit l’export de la paie par service, les dépenses particulières, les QR codes des rapports et les autres modifications web publiées depuis la version 306. Elle conserve les calculs et les accès côté serveur.
+Dans **Salaire et paie → Exporter la paie**, le PDF A4 et le classeur Excel reprennent la même sélection. Le filtre Manutention comprend les Opérations. Les superviseurs et chefs d’équipe sont regroupés dans l’encadrement. Les agents se suivent en ordre d’équipe au sein de chaque régime horaire (24 h ou 8 h – 16 h), sans titre entre deux équipes. Leurs agents reprennent le classement du classeur RH lorsqu’il est disponible, sinon l’ordre du relevé de paie. Les chauffeurs terminent le nettoyage. Tous les sites de ville figurent dans Ville-NKC.
 
-## Compiler et vérifier la version 342
+Le PDF regroupe toutes les pages dans un fichier. Pour le mois complet avec les dépenses particulières, choisir « Tout (tous les sites et services) ». Excel conserve les formules et la réimportation mensuelle. Le cumul annuel reste en lecture seule.
+
+## Compiler et vérifier la version 343
 
 Depuis la racine du dépôt avec Node.js 22 ou 24, exécuter les commandes suivantes.
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
 npm run build
+npm test
 npm run verify
 ```
 

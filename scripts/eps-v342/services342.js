@@ -1,10 +1,10 @@
-function services342(wb,context,extra){
-  const {teams,scope,annual}=context;
+// Les deux formats partagent le classement, les sous-totaux et le périmètre.
+function payrollLayout343(){
   const services=[
     ['nett','Nettoyage AINO','195B9D'],
     ['manut','Manutention AINO','9E4A12'],
     ['asecna','ASECNA','046578'],
-    ['ville','Ville NKC','44576D'],
+    ['ville','Ville-NKC','44576D'],
     ['dir','Direction et administration','096558']
   ].map(([id,title,tint])=>({id,title,tint,buckets:new Map()}));
   const norm=v=>safeText(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -13,16 +13,20 @@ function services342(wb,context,extra){
     const role=norm(r.fonction),group=norm(r.groupe||t.label);
     if(t.block==='ops')return ['ops','Opérations',0,opsRank(role)];
     if(t.block==='nett'||t.block==='manut'){
-      if(t.block==='nett'&&/chauffeur/.test(role+' '+group))return ['drivers','Chauffeurs',3,0];
+      if(t.block==='nett'&&/chauffeur/.test(role+' '+group))return ['drivers','Chauffeurs',5,0];
       if(/^superviseur/.test(role)){
         const first=norm(r.nom).split(/\s+/)[0];
         const order=t.block==='nett'?(/^isma/.test(first)?0:/^al[iy]/.test(first)?1:2):0;
-        return ['leads','Superviseurs et chefs d’équipe',1,order];
+        return ['leads','Encadrement',1,order];
       }
       if(/^chef\b/.test(role)){
         const rank=/fret/.test(role+' '+group)?5:/rotat/.test(role+' '+group)?4:3;
-        return ['leads','Superviseurs et chefs d’équipe',1,rank];
+        return ['leads','Encadrement',1,rank];
       }
+      // Même régime que eqEtat. Le numéro de l’équipe sert uniquement au tri.
+      if(/^(equipe|nettoyage|manutention) [1-3]$/.test(group))return ['agents24','Agents · 24 h',2,0];
+      if(t.block==='nett'&&/^(equipe|nettoyage) 4$/.test(group))return ['agentsDay','Agents · 8 h – 16 h',3,0];
+      return ['agentsOther','Agents',4,0];
     }
     const title=t.block==='asecna'?(safeText(r.groupe)||'ASECNA'):t.block==='dir'?'Administration':t.title;
     const level=t.block==='dir'?opsRank(role):/^superviseur/.test(role)?0:/^chef\b/.test(role)?1:2;
@@ -38,15 +42,29 @@ function services342(wb,context,extra){
       s.buckets.get(key).entries.push({r,team,rank});
     }
   }
+  const original=new Map(rows.map((r,i)=>[r,i]));
   const selected=services.filter(s=>s.buckets.size);
   for(const s of selected){
     s.blocks=Array.from(s.buckets.values()).sort((a,b)=>a.priority-b.priority||cmp(a.title,b.title));
     let i=9;
     for(const [k,b] of s.blocks.entries()){
-      b.entries.sort((a,z)=>a.rank-z.rank||cmp(a.team,z.team)||cmp(a.r.nom,z.r.nom)||cmp(a.r.cle,z.r.cle));
+      if(b.key.startsWith('agents')){
+        // Appliquer l’ordre RH dans chaque équipe, puis réunir les listes sans intertitre.
+        const byTeam=new Map();
+        for(const e of b.entries){
+          if(!byTeam.has(e.team))byTeam.set(e.team,[]);
+          byTeam.get(e.team).push(e);
+        }
+        b.entries=Array.from(byTeam.keys()).sort(cmp).flatMap(team=>{
+          const entries=byTeam.get(team).sort((a,z)=>original.get(a.r)-original.get(z.r));
+          return helpers.staffOrder?helpers.staffOrder(entries):entries;
+        });
+      }else{
+        b.entries.sort((a,z)=>a.rank-z.rank||cmp(a.team,z.team)||cmp(a.r.nom,z.r.nom)||cmp(a.r.cle,z.r.cle));
+      }
       b.people=b.entries.map(v=>v.r);
       if(k)i++; // Une ligne vide entre deux groupes.
-      if(k||s.id==='ville'||(s.blocks.length>1&&b.priority>=2))b.banner=i++;
+      b.banner=i++;
       b.first=i;
       i+=b.people.length;
       b.last=i-1;
@@ -58,6 +76,10 @@ function services342(wb,context,extra){
   }
   const groups=selected.flatMap(s=>s.blocks),all=selected.flatMap(s=>s.people);
   if(all.length!==rows.length||new Set(all.map(v=>v.cle)).size!==rows.length)throw Error('Regroupement de paie incomplet.');
+  return {selected,groups,all};
+}
+function services342(wb,layout,extra){
+  const {selected,groups,all}=layout;
   const money=[4,5,6,8,9,10,11];
   const fields=['salaire_base','montant_renforts','prime','jours_retenus','retenue_absences','retenue','autres_retenues','net'];
   const days=['jours_prevus','presents','nj','j','conges','map','shifts_renfort'];
@@ -70,7 +92,7 @@ function services342(wb,context,extra){
   ];
   const summaryLast=9+groups.length;
   const overview=header(wb,'Synthèse','TOTAL',[23,35,12,17,14,14,12,15,14,14,17,14],'Synthèse de la paie',scope,BLUE,
-    ['Service','Équipe ou site','Effectif','Base','Renforts','Primes','Jours retenus','Absences et MAP','Prêts','Autres retenues','Net estimé',annual?'Bases cumulées nulles':'Bases absentes'],
+    ['Service','Groupe ou site','Effectif','Base','Renforts','Primes','Jours retenus','Absences et MAP','Prêts','Autres retenues','Net estimé',annual?'Bases cumulées nulles':'Bases absentes'],
     groups.length,totalsStats(all,summaryLast,'SERVICES',selected.length,fx('C'+summaryLast,all.length)),
     [[1,3,'PÉRIMÈTRE',NAVY],[4,6,'RÉMUNÉRATION'],[7,10,'RETENUES','87502D'],[11,12,'SYNTHÈSE',TEAL]]);
   function addAttendance(sh,s){
@@ -182,7 +204,7 @@ function services342(wb,context,extra){
   totals(overview,n,'TOTAL DE LA PAIE',2,12,vals,money,11);
   note(overview,n+1,12,annual?'Bases cumulées nulles = total de zéro sur la période. Le cumul annuel est en lecture seule.':
     missing(all)?`${missing(all)} salaire${missing(all)>1?'s':''} de base à renseigner. Le net estimé reprend les montants disponibles dans EPS.`:'Tous les salaires de base sont renseignés.',
-    'Une feuille par service. Les opérations figurent en tête de la manutention. Les chauffeurs figurent en fin de liste du nettoyage.',!annual&&missing(all));
+    'Une feuille par service. Les agents se suivent dans l’ordre des équipes, par régime horaire.',!annual&&missing(all));
   if(extra){
     const details=expensesSheet342(wb,extra);
     if(details){

@@ -13,7 +13,7 @@ function changes342(d,values){
   const data={p_mois:d.mois,p_revision:d.revision,p_titre:String(values.titre||'').trim(),p_provision:parseMoney342(values.provision),p_lignes:[]};
   const notes=[],same=(a,b)=>String(a??'')===String(b??'');
   if(!data.p_titre)throw Error('Renseignez le titre de la première rubrique.');
-  if(!same(data.p_titre,d.titre))notes.push('Titre de la rubrique · '+data.p_titre);
+  if(!same(data.p_titre,titreParticulier343(d.titre)))notes.push('Titre de la rubrique · '+data.p_titre);
   const fmt=v=>v==null?'vide':v.toLocaleString('fr-FR')+' MRU';
   if(data.p_provision!==parseMoney342(d.provision))notes.push(provisionLabel342(d)+' · '+fmt(data.p_provision));
   for(const x of d.lignes){
@@ -57,7 +57,7 @@ async function importExpenses342(wb){
   for(const k of Object.keys(sh).filter(x=>/^G\d+$/.test(x)&&x!=='G1')){
     const i=k.slice(1),code=sh[k]?.v;
     if(!code)continue;
-    if(code==='TITRE342'){values.titre=val(sh['A'+i]);continue}
+    if(code==='TITRE342'){values.titre=titreParticulier343(val(sh['A'+i]));continue}
     if(values.lignes.has(code))throw Error('Une ligne de dépense est en double.');
     values.lignes.set(code,{libelle:val(sh['B'+i]),fournisseur:val(sh['C'+i]),montant:val(sh['D'+i]),note:val(sh['E'+i])});
   }

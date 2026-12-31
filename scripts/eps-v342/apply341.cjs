@@ -9,7 +9,7 @@ app=app.slice(0,i)+'  async paiexls(b) {return cpExcel341(b)}'+app.slice(j);
 const original='const wb = XLSX.read(await file.arrayBuffer()), rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });';
 if(app.split(original).length!==2)throw Error("Import initial non reconnu.");
 app=app.replace(original,'const wb = XLSX.read(await file.arrayBuffer()), rows = cpRows341(wb,snapshot,file.name);');
-app+='\n;\n'+['zip341.js','classeurs341.js','export341.js'].map(f=>read(path.join(__dirname,f))).join('\n');
+app+='\n;\n'+['classeurs341.js','export341.js'].map(f=>read(path.join(__dirname,f))).join('\n');
 new vm.Script(app);
 const output={[file]:app};
 for(const [f,n] of [['dist/index.html',10],['dist/sw.js',1]]){

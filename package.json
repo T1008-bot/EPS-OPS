@@ -1,9 +1,10 @@
 {
   "name": "eps-ops",
   "private": true,
-  "version": "342.0.0",
+  "version": "343.0.0",
   "scripts": {
     "build": "node scripts/eps-ops-v266/build.mjs",
+    "test": "node scripts/eps-v342/paie343.test.cjs",
     "verify": "node scripts/eps-v342/verify.cjs"
   },
   "dependencies": {
