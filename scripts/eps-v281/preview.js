@@ -9,7 +9,7 @@ function buildReport(en=0){
  const part=(n,s)=>`<div class="part"><em>0${n}</em>${s}</div>`
  const data=(l,cl='')=>`<div class="data ${cl}">${l.map(([label,val])=>`<div><span class="lab">${label}</span><b>${val||'—'}</b></div>`).join('')}</div>`
  const result=`<span class="chip">${tr(r.state)}</span>`
- const loc=data([[t('Zone d’intervention','Service area'),tr(r.zone)],[t('Emplacement','Location'),tr(r.place)],[t('Type d’intervention','Service type'),tr(r.type)]],'wide')
+ const loc=r.zones?.length>1?data([['Zones d’intervention',tr(r.zones.join(' / '))]],'single')+data([['Emplacement',tr(r.place)],['Type d’intervention',tr(r.type)]]):data([[t('Zone d’intervention','Service area'),tr(r.zone)],[t('Emplacement','Location'),tr(r.place)],[t('Type d’intervention','Service type'),tr(r.type)]],'wide')
  const agent=[k===0?'Responsable':t(roles[k],['Technician','Driver'][k]),esc(r.who)]
  const people=k===0?data([agent,[t('Fréquence','Frequency'),tr(r.freq)],[t('Bon de travail','Work order'),esc(r.order)]],'wide'):k===1?data([agent,['Badge',esc(r.badge)],[t('Résultat','Result'),result]],'wide'):data([agent,['Superviseur',esc(r.boss)],['Chef d’équipe',esc(r.lead)]],'wide')
  const blocks=[]
@@ -27,10 +27,11 @@ function buildReport(en=0){
  }else blocks.push(part(1,t('Lieu et personnel','Location and personnel'))+loc+people)
  if(k===0){
  blocks.push(part(2,t('Contrôle et travaux réalisés','Inspection and work performed'))+
- data([[t('Cible','Target'),tr(r.pest)],[t('Résultat','Result'),result],[t('Prochain contrôle','Next inspection'),r.next?datestr(r.next):'—']],'wide'))
+ data([['Cibles',tr(r.targets.join(' / '))]],'single')+data([[t('Résultat','Result'),result],[t('Prochain contrôle','Next inspection'),r.next?datestr(r.next):'—']],'wide'))
+ if(r.gear.length)blocks.push(data([['Matériel utilisé',tr(r.gear.map(g=>g==='Autre matériel'?r.gearNote:g).join(' / '))]],'single'))
  if(r.tcode||r.ecode)blocks.push(data([[t('Code traitement','Treatment code'),esc(r.tcode)],[t('Code matériel','Equipment code'),esc(r.ecode)]]))
  if(r.instructions)blocks.push(`<div class="work">${t('Consignes','Instructions')} · ${tr(r.instructions)}</div>`)
- r.mats.forEach(m=>blocks.push(data([[t('Produit ou matériel','Product or equipment'),tr(m.item)],[t('Quantité','Quantity'),esc(m.qty)],[t('Unité','Unit'),tr(m.unit)]],'wide')))
+ r.mats.forEach(m=>blocks.push(data([[t('Produit utilisé','Product used'),tr(m.item)],[t('Quantité','Quantity'),esc(m.qty)],[t('Unité','Unit'),tr(m.unit)]],'wide')))
  }else if(k===1)blocks.push(part(2,t('Travaux réalisés et observations','Work performed and observations')))
  else{blocks.push(part(2,'Utilisation et état du matériel')+data([['Autolaveuse',esc(r.machine)],['État avant / après',esc(r.s1)+' → '+esc(r.s2)],['Batterie',esc(r.from)+' % → '+esc(r.to)+' %']]))}
  if(r.note){const note=tr(r.note);blocks.push(`<div class="work">${note}</div>`)}

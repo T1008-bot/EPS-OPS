@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#2058a8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'unsafe-inline'; script-src 'sha256-d3VJvkb7MFR43BiKWoHahQ3WCAVaLWrDoZtmvy0E6NY=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js; connect-src https://gkvavxjwcdyicvqgqzut.supabase.co; img-src blob: data:; font-src 'self'">
+<title>Photos des complaintes · EPS OPERATIONS</title>
+<style>
+@font-face{font-family:Geist;font-display:swap;src:url('/eps-geist.woff2') format('woff2')}
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;font:16px/1.4 Geist,-apple-system,system-ui,sans-serif;color:#11274b}header{text-align:center;background:#2058a8;color:white;font-weight:800;letter-spacing:.08em;font-size:14px;padding:calc(env(safe-area-inset-top) + 18px) 12px 18px}main{max-width:540px;padding:16px 16px calc(env(safe-area-inset-bottom) + 24px);margin:auto}
+h1{font-size:25px;line-height:1.12;margin:10px 0}h2{font-size:16px;margin:24px 0 10px}p{margin:8px 0 16px;color:#4f6380;font-size:15px}
+a{font-weight:700;color:#215db6;display:inline-block;padding:12px 0}
+#targets,article{background:white;border-radius:15px;border:1px solid #d7e0ea;box-shadow:0 3px 7px #13367208;padding:0 14px;margin:10px 0}
+.case{padding:12px 0;display:flex;gap:12px;align-items:start;font-size:14px}.case+.case{border-top:1px solid #e1e8f1}.case b{color:#2058a8;white-space:nowrap}.case div{flex:1;overflow-wrap:anywhere}
+small{display:block;font-size:13px;color:#536981;margin-top:3px}
+article select{max-width:100%}button,select,.action{font:inherit;min-height:46px;color:#16355a;background:white;border:1px solid #bfcfe1;border-radius:12px;width:100%;font-weight:650}
+.action{display:block;background:#235dae;text-decoration:none;text-align:center;font-weight:750;color:white;padding:13px 10px;border:0;cursor:pointer;position:relative}#choose{margin:18px 0 5px}#choose input{opacity:0;inset:0;position:absolute;width:100%;height:100%;cursor:pointer}#choose:focus-within{outline:3px solid #193356}
+#save{background:#107550}button:disabled,.blocked{opacity:.55}article{padding:10px;display:grid;grid-template-columns:80px minmax(0,1fr);gap:12px;align-items:center}
+article img{object-fit:contain;background:#eff3f8;width:80px;height:108px;border-radius:9px;display:block}
+article select{padding:5px 4px;font-size:16px;margin-top:4px}article b{font-size:14px}article .success{color:#126044}article button{border:0;background:transparent;min-height:37px;padding:4px 0;text-align:left;color:#9e3327;font-size:14px}#error{color:#9e3327}#summary{color:#125445;font-weight:650}#status:empty,#error:empty,#summary:empty{display:none}
+[hidden]{display:none!important}#bar{position:sticky;bottom:0;background:#f3f6fa;padding:8px 0 calc(env(safe-area-inset-bottom) + 8px)}#bar p{font-size:14px;margin:3px 0 10px}
+</style></head>
+<body><header>EPS OPERATIONS</header>
+<main><h1>Photos des complaintes</h1>
+<p id="status" role="status">Vérification de votre accès…</p>
+<div id="login" hidden><a class="action" href="/?p=sig" target="_blank" rel="noopener">Se connecter à EPS</a>
+<p>Connectez-vous dans le nouvel onglet, puis revenez ici.</p><button id="again">Vérifier ma connexion</button></div>
+<div id="work" hidden><p>Choisissez les quatre photos en une fois. Vérifiez ensuite la fiche proposée pour chaque photo.</p>
+<div id="targets"></div>
+<label class="action" id="choose">Choisir les photos<input type="file" id="pick" multiple accept="image/*" aria-label="Choisir les photos"></label>
+<small>Seules les photos que vous confirmez seront enregistrées dans EPS.</small>
+<div id="items"></div><p id="error" role="alert"></p>
+<div id="bar"><p id="summary" aria-live="polite"></p><button class="action" id="save" hidden>Confirmer les pièces jointes</button></div>
+<a href="/?p=sig">Retour aux signalements</a></div>
+<noscript>Activez JavaScript pour accéder à EPS.</noscript>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha256-lid+wA4Z30dtc5aoolhrQe0QM9z2gPWqebDFVgWXkrg=" crossorigin="anonymous"></script>
+<script>'use strict';
+(()=>{
+const $=id=>document.getElementById(id);
+const el=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n};
+const fmt=new Intl.DateTimeFormat('fr-FR',{timeZone:'Africa/Nouakchott',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+const suffix=location.hash.slice(1).split('-');
+const year=suffix.shift();
+let who,api,storage,rows=[],attached=[],queue=[],busy=false,checking=false;
+const hash=async file=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');
+const no=id=>'SIG/'+String(rows.find(s=>s.id===id).ref.split('/').pop());
+async function result(query){const {data,error}=await query;if(error)throw error;return data}
+const readAttachments=()=>result(api.from('signalement_pj').select('id,signalement_id,chemin,mime,taille').in('signalement_id',rows.map(s=>s.id)));
+const ownPath=(x,s)=>s.id+'/eps-'+x.digest+'.'+x.ext;
+function showRows(){
+ $('targets').replaceChildren();
+ for(const r of rows){
+  const a=el('div');a.className='case';
+  const b=el('div',r.objet);const n=attached.filter(p=>p.signalement_id===r.id&&p.mime?.startsWith('image/')).length;
+  b.append(el('small',fmt.format(new Date(r.constat_le))+' · '+n+' photo'+(n===1?'':'s')));
+  a.append(el('b',no(r.id)),b);$('targets').append(a);
+ }
+}
+function lock(v){
+ busy=v;$('pick').disabled=v;$('choose').classList.toggle('blocked',v);
+ for(const node of $('items').querySelectorAll('button,select'))node.disabled=v;
+ $('save').disabled=v;
+}
+async function start(){
+ if(checking||who)return;
+ if(!/^20\d{2}$/.test(year)||suffix.length!==3||suffix.some(x=>!/^\d{3,8}$/.test(x))||new Set(suffix).size!==3){
+   $('status').textContent='Ouvrez le lien complet reçu pour ces trois fiches.';return;
+ }
+ checking=true;$('again').disabled=true;
+ try{
+  if(!window.supabase)throw new Error('library');
+  if(!api)api=supabase.createClient("https://gkvavxjwcdyicvqgqzut.supabase.co", "sb_publishable_zrClb2fGhN8rmOp4w3a9kw_LN9t2eqU", {auth:{flowType:"pkce",detectSessionInUrl:false}});
+  const current=(await api.auth.getUser()).data?.user;
+  if(!current){$('login').hidden=false;$('status').textContent='Connectez-vous avec le compte qui a enregistré les trois complaintes.';return}
+  const p=await result(api.from('profiles').select('nom,role,actif,sans_acces_app').eq('id',current.id).single());
+  if(!p.actif||p.sans_acces_app||p.role!=='responsable_ops')throw new Error('access');
+  const refs=suffix.map(x=>'EPS/OPS/SIG/'+year+'/'+x);
+  rows=await result(api.from('signalements').select('id,ref,objet,constat_le').eq('cree_par',current.id).eq('canal','helpdesk').eq('test',false).in('ref',refs).order('ref'));
+  if(rows.length!==3||!refs.every(v=>rows.find(r=>r.ref===v)))throw new Error('access');
+  attached=await readAttachments();
+  storage=api.storage.from('signalements-pj');
+  who={id:current.id,nom:p.nom};
+  $('status').textContent='';$('login').hidden=true;showRows();$('work').hidden=false;
+  api.auth.onAuthStateChange((event,s)=>{if(event==='SIGNED_OUT'||(s?.user?.id&&s.user.id!==who.id)){$('work').hidden=true;location.reload()}});
+ }catch(e){
+  $('status').textContent=e.message==='access'?'Ces fiches sont réservées au compte EPS qui les a enregistrées.':'Impossible de charger les fiches. Vérifiez la connexion puis réessayez.';
+  $('login').hidden=false;
+ }finally{checking=false;$('again').disabled=false}
+}
+function guess(im){
+ // Suggestions locales d’après le format des quatre prises connues. Aucune analyse à distance.
+ const k=im.naturalWidth/im.naturalHeight;
+ const [old,recent,paper]=rows;
+ if(!/WC/i.test(old.objet)||!/WC/i.test(recent.objet)||!/papier/i.test(paper.objet))return null;
+ if(Math.abs(k-.75)<.008)return old;
+ if(Math.abs(k-.5625)<.008)return paper;
+ if(Math.abs(k-590/1280)<.018||Math.abs(k-16/9)<.02)return recent;
+ return null;
+}
+function render(){
+ const list=$('items');list.replaceChildren();showRows();
+ for(const [i,x] of queue.entries()){
+   const a=el('article'),details=el('div'),b=el('b','Photo '+(i+1));
+   x.im.alt='Aperçu '+(i+1);
+   const link=el('a');link.href=x.url;link.target='_blank';link.rel='noopener';link.style.padding='0';link.append(x.im);
+   details.append(b);
+   if(x.done){
+     b.textContent=no(x.row.id)+' · '+(x.already?'Déjà jointe':'Ajoutée');
+     b.className='success';details.append(el('small','Fichier vérifié dans EPS'));
+   }else{
+     const pick=el('select');pick.setAttribute('aria-label','Complainte pour la photo '+(i+1));
+     pick.add(new Option('Choisir la fiche',''));
+     for(const row of rows)pick.add(new Option(no(row.id)+' · '+fmt.format(new Date(row.constat_le)).split(' ')[0].slice(0,5),String(row.id)));
+     pick.value=x.row?String(x.row.id):'';
+     pick.onchange=()=>{x.row=rows.find(r=>String(r.id)===pick.value);x.fail='';render()};
+     const remove=el('button','Retirer');remove.onclick=()=>{queue.splice(i,1);URL.revokeObjectURL(x.url);render()};
+     details.append(pick,el('small',x.row?fmt.format(new Date(x.row.constat_le))+' · '+x.row.objet.split(' · ')[0]:'Fiche à préciser'),remove);
+     if(x.fail){const note=el('small',x.fail);note.style.color='#943727';details.append(note)}
+   }
+   a.append(link,details);list.append(a);
+ }
+ const pending=queue.filter(x=>!x.done),ready=pending.every(x=>x.row),count=queue.length-pending.length;
+ $('save').hidden=!pending.length;
+ $('save').textContent='Confirmer '+pending.length+' photo'+(pending.length>1?'s':'');
+ $('summary').textContent=pending.length?ready?'Vérifiez les fiches avant de confirmer.':'Sélectionnez une fiche pour chaque photo.':count?count+' photo'+(count>1?'s vérifiées':' vérifiée')+' dans EPS.':'';
+ $('save').disabled=!ready||busy;
+}
+$('pick').onchange=async e=>{
+ if(busy||!who)return;
+ const files=Array.from(e.target.files);e.target.value='';
+ lock(true);$('error').textContent='';$('summary').textContent='Préparation des aperçus…';
+ const notes=[];
+ try{
+  for(const file of files){
+   if(queue.length>=4){notes.push('Quatre photos maximum.');break}
+   if(!file.size||file.size>15728640){notes.push('Une photo dépasse 15 Mo ou est vide.');continue}
+   const url=URL.createObjectURL(file);
+   try{
+    const im=new Image();im.src=url;await im.decode();
+    const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/heic':'heic','image/heif':'heif'})[file.type.toLowerCase()];
+    if(!ext)throw Error('type');
+    const digest=await hash(file);
+    if(queue.some(x=>x.digest===digest)){URL.revokeObjectURL(url);notes.push('Une photo en double a été ignorée.');continue}
+    const item={file,ext,digest,url,im,row:guess(im)};
+    const known=rows.find(s=>attached.some(p=>p.chemin===ownPath(item,s)));
+    if(known)item.row=known;
+    queue.push(item);
+   }catch{URL.revokeObjectURL(url);notes.push('Une photo est illisible. Choisissez une image JPEG ou PNG.')}
+  }
+ }finally{lock(false);render();$('error').textContent=notes.join(' ')}
+};
+async function saveOne(x){
+ const path=ownPath(x,x.row),present=rows.find(s=>attached.some(p=>p.chemin===ownPath(x,s)));
+ if(present&&present.id!==x.row.id)throw Error('La photo est déjà sur '+no(present.id)+'. Vérifiez la sélection.');
+ const verify=async()=>{const blob=await result(storage.download(path));if(!blob||blob.size!==x.file.size||await hash(blob)!==x.digest)throw Error('Vérification du fichier impossible.')};
+ if(!present){
+   const up=await storage.upload(path,x.file,{contentType:x.file.type,upsert:false});
+   if(up.error&&!/already exists|duplicate/i.test(up.error.message)&&String(up.error.statusCode)!=='409')throw up.error;
+   await verify();
+   attached=await readAttachments();
+   if(!attached.some(p=>p.chemin===path)){
+     const nom=no(x.row.id).replace('/','-')+'-'+x.digest.slice(0,10)+'.'+x.ext;
+     await result(api.from('signalement_pj').insert({signalement_id:x.row.id,nom,mime:x.file.type,taille:x.file.size,chemin:path,auteur_nom:who.nom}));
+   }
+   attached=await readAttachments();
+ }else await verify();
+ if(!attached.some(p=>p.signalement_id===x.row.id&&p.chemin===path))throw Error('Pièce à vérifier.');
+ x.done=true;x.already=!!present;
+}
+$('save').onclick=async()=>{
+ if(busy||!who||queue.some(x=>!x.row))return;
+ lock(true);$('error').textContent='';
+ try{
+   if((await api.auth.getUser()).data?.user?.id!==who.id)throw Error('session');
+   attached=await readAttachments();
+   for(const [i,x] of queue.entries())if(!x.done){
+     $('save').textContent='Vérification · '+(i+1)+' / '+queue.length;
+     try{await saveOne(x)}catch(e){x.fail=e.message?.startsWith('La photo est déjà')?e.message:'Enregistrement non confirmé. Réessayez.'}
+   }
+   if(queue.some(x=>!x.done))$('error').textContent='Vérifiez les photos indiquées. Les pièces confirmées sont conservées.';
+ }catch{$('error').textContent='Vérifiez votre connexion à EPS et réessayez.'}
+ finally{lock(false);render()}
+};
+$('again').onclick=start;
+addEventListener('focus',()=>{if(!who&&!$('login').hidden)start()});
+start();
+})();
+</script></body></html>

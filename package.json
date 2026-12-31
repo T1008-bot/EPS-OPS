@@ -1,0 +1,13 @@
+{
+  "name": "eps-ops",
+  "private": true,
+  "version": "342.0.0",
+  "scripts": {
+    "build": "node scripts/eps-ops-v266/build.mjs",
+    "verify": "node scripts/eps-v342/verify.cjs"
+  },
+  "dependencies": {
+    "jsqr": "1.4.0",
+    "qrcode-generator": "1.4.4"
+  }
+}

@@ -1,8 +1,8 @@
 const pc=(()=>{
 /* OPTIONS */
-const cats=categories,types=modes,targets=choice.pest
+const cats=categories,types=modes
 const allZones=Object.values(zoneMap).flat()
-const values=(v,f)=>v.k===0&&(f==='zone'||f==='type')?[...new Set((v[f]||'').split(' | ').filter(Boolean))]:[v[f]]
+const values=(v,f)=>f==='zone'||v.k===0&&(f==='pest'||f==='type')?[...new Set((v[f]||'').split(' | ').filter(Boolean))]:[v[f]]
 let staff={leads:[],agents:[]},catalog=[],busy=false,fetching=false,scrollTimer
 const units=item=>Object.keys(measures(catalog.find(a=>a.nom===item)))
 const active=()=>k===0&&!!el('pestEntry')
@@ -13,7 +13,7 @@ async function directory(){
  try{
   const d=await api.directory()
   staff={leads:d.staff.filter(leader).map(person),agents:d.staff.filter(a=>!leader(a)).map(person)}
-  catalog=d.articles.filter(product)
+  catalog=catalogFor(d.articles)
   return true
  }catch{
   if(temp.drafts[0]){k=0;r=temp.drafts[0];offline()}
@@ -31,7 +31,7 @@ function snapshot(){
  r.pos=Math.round(scrollY)
  r.savedAt=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})
  r.expanded=Array.from(el('pestEntry').querySelectorAll('details'),d=>d.open)
- r.zone=r.zones.join(' | ');r.type=r.types.join(' | ');r.who=r.leads[0]||''
+ r.pest=r.targets.join(' | ');r.zone=r.zones.join(' | ');r.type=r.types.join(' | ');r.who=r.leads[0]||''
 }
 function keep(){if(active()&&!validating)save()}
 window.addEventListener('pagehide',keep)
@@ -41,6 +41,7 @@ window.addEventListener('scroll',()=>{
  if(active())scrollTimer=setTimeout(()=>{if(active()&&Math.round(scrollY)!==r.pos)keep()},420)
 },{passive:true})
 function upgrade(){
+ r.targets??=values(r,'pest');r.gear??=[]
  if(r.pc===283)return
  const legacy=r.who||''
  const selected=staff.leads.find(s=>s.split(' · ')[0]===legacy)
@@ -63,10 +64,12 @@ function check(){
  if(!r.date||!r.start||!r.end||!dur(r))return fail('intervention','Indiquez la date et les heures de début et de fin.')
  if(!r.types.length)return fail('intervention','Choisissez au moins un type d’intervention.')
  if(!r.zones.length||r.cats.some(c=>!r.zones.some(z=>zoneMap[c].includes(z))))return fail('sector','Sélectionnez au moins une zone par catégorie cochée.')
- if((r.pest==='Autre'||r.zones.some(z=>z.startsWith('Autre zone')))&&!r.place?.trim())return fail('sector','Précisez le détail ou l’emplacement.')
+ if((r.targets.includes('Autre')||r.zones.some(z=>z.startsWith('Autre zone')))&&!r.place?.trim())return fail('sector','Précisez le détail ou l’emplacement.')
  if(!r.leads.length||!r.agents.length)return fail('crew','Sélectionnez un responsable et au moins un agent.')
  if(r.leads.some(x=>!staff.leads.includes(x))||r.agents.some(x=>!staff.agents.includes(x)))return fail('crew','Vérifiez les intervenants qui ont changé dans l’annuaire.')
- if(!r.pest||!r.method||r.method==='Autre'&&!r.other?.trim())return fail('treatment','Précisez la cible et la méthode.')
+ if(needsGear(r)&&!r.gear.length)return fail('gear','Sélectionnez le matériel utilisé pour la capture.')
+ if(r.gear.includes('Autre matériel')&&!r.gearNote?.trim())return fail('gear','Précisez le matériel utilisé.')
+ if(!r.targets.length||!r.method||r.method==='Autre'&&!r.other?.trim())return fail('treatment','Précisez la cible et la méthode.')
  if(r.mats.some(x=>!x.id||!catalog.some(a=>a.id===x.id&&a.nom===x.item)||!units(x.item).includes(x.unit)||!(+x.qty>0)||!Number.isFinite(+x.qty)))return fail('products','Vérifiez les articles, les quantités et les unités du magasin.')
  if(!r.note?.trim()||!r.state)return fail('notes','Complétez le compte rendu et le résultat.')
  if(r.bdmDraft!=null&&r.bdmDraft.trim()!==(r.bdm||'')){bdm();say('Enregistrez le numéro du ticket.');return false}
@@ -141,21 +144,28 @@ function toggle(f,i){
    box(`<h2>Retirer ${x} ?</h2><p>Les zones cochées dans cette catégorie seront également retirées.</p><div class="dbl">${btn('Annuler','closeBox()')}${btn('Retirer','pc.removeCat('+i+')','cta')}</div>`)
    return
  }
- r[f]=next;el(f).innerHTML=choices(f,arr);if(f==='cats')updateList('zones');save()
+ r[f]=next;el(f).innerHTML=choices(f,arr);if(f==='cats')updateList('zones');if(f==='types')gearState();save()
 }
 function removeCat(i){closeBox();r.zones=r.zones.filter(x=>!zoneMap[cats[i]].includes(x));toggle('cats',i)}
-const labels={zones:'Zones d’intervention',leads:'Superviseur / Chef d’équipe',agents:'Agent(s)'}
+const labels={targets:'Cibles',gear:'Matériel utilisé',zones:'Zones d’intervention',leads:'Superviseur / Chef d’équipe',agents:'Agent(s)'}
 function updateList(f){
- const vals=r[f],isZone=f==='zones'
+ const vals=r[f],isZone=f==='zones',needsCategory=isZone&&k===0&&!r.cats.length
  el(f).innerHTML=`<div class="line"><h3>${labels[f]}</h3>${count(vals.length)}</div>
- <button type="button" class="multi" onclick="pc.picker('${f}')" ${isZone&&!r.cats.length?'disabled':''}>
- <span class="multiInner ${isZone?'multiZone':''}">${vals.length?vals.map(x=>`<span>${esc(x)}</span>`).join(''):(isZone&&r.cats.length===0?'Choisissez une catégorie':isZone?'Choisir les zones':'Sélectionner dans l’annuaire')}</span>${I('v')}</button>`
+ <button type="button" class="multi" onclick="pc.picker('${f}')" ${needsCategory?'disabled':''}>
+ <span class="multiInner ${isZone?'multiZone':''}">${vals.length?vals.map(x=>`<span>${esc(x)}</span>`).join(''):(needsCategory?'Choisissez une catégorie':isZone?'Choisir les zones':f==='targets'?'Choisir les cibles':f==='gear'?'Choisir le matériel':'Sélectionner dans l’annuaire')}</span>${I('v')}</button>`
 }
 let pending,which,groups
 function picker(f){
- which=f;pending=[...r[f]];groups=f==='zones'?cats.filter(c=>r.cats.includes(c)).map(c=>[c,zoneMap[c]]):[['À retirer de la sélection',pending.filter(x=>!staff[f].includes(x))],['Annuaire',staff[f]]]
- box(`<div class="line"><h2>${labels[f]}</h2>${btn('Annuler','closeBox()','plain')}</div>
- <label class="search">${I('find')}<input aria-label="Rechercher" placeholder="Rechercher ${f==='zones'?'une zone':'un nom'}…" oninput="pc.filterChoices(this.value)"></label>
+ which=f;pending=f==='products'?[]:[...r[f]]
+ if(f==='zones')groups=k===0?cats.filter(c=>r.cats.includes(c)).map(c=>[c,zoneMap[c]]):[['Zones d’intervention',serviceZones]]
+ else if(f==='targets')groups=[['Choix multiples',targets]]
+ else if(f==='gear')groups=[['Choix multiples',gear]]
+ else if(f==='products'){
+  const items=catalog.filter(a=>!r.mats.some(m=>m.id===a.id))
+  groups=[['Magasin EPS',items.filter(a=>typeof a.id==='number').map(a=>a.nom)],['Autres produits de traitement',items.filter(a=>typeof a.id==='string').map(a=>a.nom)]]
+ }else groups=[['À retirer de la sélection',pending.filter(x=>!staff[f].includes(x))],['Annuaire',staff[f]]]
+ box(`<div class="line"><h2>${labels[f]||"Ajouter des produits"}</h2>${btn('Annuler','closeBox()','plain')}</div>
+ <label class="search">${I('find')}<input aria-label="Rechercher" placeholder="Rechercher ${({zones:'une zone',targets:'une cible',gear:'du matériel',products:'un produit'})[f]||'un nom'}…" oninput="pc.filterChoices(this.value)"></label>
  <div class="optionRows" id="choices"></div>
  <button id="applyChoices" type="button" class="cta" onclick="pc.confirmChoices()"></button>`)
  filterChoices('')
@@ -168,7 +178,25 @@ function filterChoices(q){
  }).join('')||'<p class="sub">Aucun résultat</p>';syncCount()
 }
 function syncCount(){el('applyChoices').textContent='Confirmer la sélection ('+pending.length+')'}
-function confirmChoices(){r[which]=pending;closeBox();updateList(which);save()}
+function confirmChoices(){
+ if(which==='products'){
+  if(r.mats.length+pending.length>24)return say('24 produits maximum par rapport.')
+  const start=r.mats.length
+  for(const item of pending)r.mats.push({id:catalog.find(a=>a.nom===item).id,item,qty:'',unit:units(item)[0]})
+  closeBox();materials();save()
+  if(pending.length)el('rows').querySelectorAll('input')[start].focus()
+  return
+ }
+ r[which]=pending
+ if(which==='zones')r.zone=r.zones.join(' | ')
+ closeBox();updateList(which)
+ if(which==='gear')gearState()
+ save()
+}
+function gearState(){
+ el('gearExtra').hidden=!r.gear.includes('Autre matériel')
+ el('gearHint').hidden=!needsGear(r)||r.gear.length>0
+}
 function form(resume){
  upgrade();const y=resume?r.pos:0
  screen('Désinfection',`<div class="line"><h1>Rapport d’intervention</h1>${btn('Fiche vide','fresh()','plain')}</div>
@@ -184,12 +212,15 @@ function form(resume){
  </section>
  <section id="crew" class="panel">${sect('users','Équipe d’intervention')}<div id="leads" class="multiField"></div><div id="agents" class="multiField"></div></section>
  <section id="treatment" class="panel">${sect('shield','Traitement')}
- ${dropdown('pest','Cible',targets)}${dropdown('method','Méthode',methods)}
+ <div class="multiField" id="targets"></div>${dropdown('method','Méthode',methods)}
  <div id="customMethod" ${r.method==='Autre'?'':'hidden'}>${input('other','Préciser la méthode')}</div>
  ${dropdown('freq','Fréquence',['Ponctuelle','Quotidienne','Hebdomadaire','Mensuelle'])}
  <details class="fold"><summary>Bon de travail, consignes et codes</summary><div class="flow">${input('order','N° de bon de travail')}${input('instructions','Consignes particulières')}<div class="dbl">${input('tcode','Code traitement')}${input('ecode','Code matériel')}</div></div></details></section>
+ <section class="panel"><div id="gear" class="multiField"></div>
+ <div class="sub" id="gearHint" hidden>Indiquez au moins un matériel pour la capture.</div>
+ <div id="gearExtra" hidden>${input('gearNote','Préciser le matériel')}</div></section>
  <div id="bdmBlock"></div>
- <section class="panel" id="products"><div id="prodTitle"></div><div id="rows"></div>${btn(I('plus')+'Ajouter un produit','pc.newProduct()','soft')}</section>
+ <section class="panel" id="products"><div id="prodTitle"></div><div id="rows"></div>${btn(I('plus')+'Ajouter des produits',"pc.picker('products')",'soft')}</section>
  <section class="panel" id="photos"><div id="photoTitle"></div><div id="frames"></div>
  <div class="photoBtns">${btn(I('camera')+'Prendre une photo','pc.capture()','soft')}${btn(I('upload')+'Téléverser','el("upload").click()')}</div>
  <input type="file" id="upload" multiple accept="image/*" hidden onchange="pc.addFiles(this)">
@@ -202,13 +233,13 @@ function form(resume){
  </section>
  <div class="sticky"><div class="line statusLine"><span id="saved"></span><span class="sampleMark">Sur cet appareil</span></div>
  ${btn('Quitter','leave()')}${btn(I('eye')+'Aperçu','review()','cta')}</div></form>`)
- Object.keys(labels).forEach(updateList);materials();photos();signPad()
+ Object.keys(labels).forEach(updateList);gearState();materials();photos();signPad()
  bdmLine()
  el('pestEntry').querySelectorAll('details').forEach((d,i)=>{d.open=!!r.expanded?.[i];d.ontoggle=()=>{if(d.isConnected)keep()}})
  el('pestEntry').addEventListener('input',e=>{
   const f=e.target.dataset.field;if(!f)return;r[f]=e.target.value
   el('duration').textContent=dur(r)?hm(dur(r))+(r.end<r.start?' · J+1':''):'—'
-  if(f==='method')el('customMethod').hidden=r.method!=='Autre'
+  if(f==='method'){el('customMethod').hidden=r.method!=='Autre';gearState()}
   save()
  })
  scrollTo(0,y||0);keep()
@@ -216,15 +247,14 @@ function form(resume){
 
 
 function materials(){
- el('prodTitle').innerHTML=sect('box','Produits utilisés',badge('Magasin EPS'))
+ el('prodTitle').innerHTML=sect('box','Produits utilisés',count(r.mats.length))
  el('rows').innerHTML=r.mats.map((v,i)=>`<div class="product">
   <div class="line"><h3>Article ${i+1}</h3>${btn('Retirer','pc.delProduct('+i+')','plain')}</div>
-  ${v.item&&(!units(v.item).includes(v.unit)||!v.id)?`<div class="notice">Ancienne saisie · ${esc(v.item)} · ${esc(v.qty)} ${esc(v.unit)}. Vérifiez l’article et la quantité.</div>`:""}<select aria-label="Article ${i+1}" onchange="pc.changeProduct(${i},this.value)">${select(catalog.map(x=>x.nom),v.item,'Choisir un article…')}</select>
+  ${v.item&&(!units(v.item).includes(v.unit)||!catalog.some(a=>a.id===v.id&&a.nom===v.item))?`<div class="notice">Ancienne saisie · ${esc(v.item)} · ${esc(v.qty)} ${esc(v.unit)}. Vérifiez l’article et la quantité.</div>`:""}<select aria-label="Article ${i+1}" onchange="pc.changeProduct(${i},this.value)">${select(catalog.filter(a=>a.id===v.id||!r.mats.some(m=>m.id===a.id)).map(x=>x.nom),v.item,'Choisir un article…')}</select>
   <div class="dbl"><label>Quantité<input aria-label="Quantité ${i+1}" inputmode="decimal" type="number" step="any" min="0" value="${esc(v.qty)}" oninput="r.mats[${i}].qty=this.value;save()"></label>
   <label>Unité<select aria-label="Unité ${i+1}" onchange="pc.changeUnit(${i},this.value)" ${units(v.item).length<=1?'disabled':''}>${select(units(v.item),v.unit,'—').replace('<option value="">','<option disabled value="">')}</select></label></div>
- </div>`).join('')||'<p class="sub">Aucun produit renseigné.</p>'
+ </div>`).join('')||'<p class="sub">Facultatif pour une intervention sans produit.</p>'
 }
-function newProduct(){if(r.mats.length>=24)return say("24 lignes maximum par rapport.");r.mats.push({item:'',unit:'',qty:''});materials();save();$('.product:last-child select').focus()}
 function delProduct(i){r.mats.splice(i,1);materials();save()}
 function changeProduct(i,v){r.mats[i]={item:v,id:catalog.find(x=>x.nom===v)?.id,unit:units(v)[0]||'',qty:''};materials();save()}
 function changeUnit(i,v){
@@ -288,6 +318,6 @@ async function submission(){
 }
 function choose(value){pending=tie(pending,value);syncCount()}
 return {submission,directory,offline,form,check,active,waiting,snapshot,resumeInfo,values,map:zoneMap,zones:allZones,
- toggle,removeCat,picker,filterChoices,choose,confirmChoices,newProduct,delProduct,changeProduct,changeUnit,
+ toggle,removeCat,picker,filterChoices,choose,confirmChoices,updateList,serviceZones,delProduct,changeProduct,changeUnit,
  capture,addFiles,viewPic,setPhoto,photos,bdm,whatsapp,clearTicket,setTicket,resetMessage}
 })()

@@ -69,3 +69,15 @@ body:has(dialog[open]){overflow:hidden}
 
 @media(max-width:370px){.sticky{margin-inline:-11px}}
 #bdmText{line-height:1.4;height:clamp(155px,29dvh,218px)}
+
+#types{flex-wrap:wrap}
+#types button{flex:1 0 26%;min-height:41px}
+#types button:nth-child(4){flex-basis:30%}
+#types button:nth-child(5){flex-basis:58%}
+#gear,#targets,#zones{scroll-margin-top:78px}
+.multiField .multi{width:100%;min-width:0;min-height:44px}
+.multiInner{min-width:0;overflow-wrap:anywhere}
+.optionRows{max-height:min(55dvh,450px)}
+dialog:has(.optionRows) .flow{max-height:calc(88dvh - 38px);grid-template-rows:auto auto minmax(0,1fr) auto}
+dialog:has(.optionRows) .line{flex-wrap:wrap}
+dialog:has(.optionRows) h2{font-size:16px}

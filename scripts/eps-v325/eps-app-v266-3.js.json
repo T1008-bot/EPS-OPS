@@ -1,0 +1,6 @@
+[
+  [
+    "\nfunction occPour(t, tous) { const y = +t.slice(0, 4); return (OCCL || []).filter(o => tous || (o.actif && o.valide)).map(o => { if(ram314.special(o,t))return ram314.list(o).some(([s,e])=>s<=t&&t<=e)?o:null; for (const yy of [y + 1, y, y - 1]) { const d = occDebut(o, yy); if (d && occAv(d, o) <= t && t <= occFin(d, o.duree)) return o; } return null; }).find(Boolean) || null; }\nfunction occProchaine(o) { if(ram314.special(o,today()))return ram314.next(o,today())?.[0]||null; const t = today(), y = +t.slice(0, 4); for (const yy of [y - 1, y, y + 1]) { const d = occDebut(o, yy); if (d && occFin(d, o.duree) >= t) return occAv(d, o); } return null; }\nconst occFinDe = o => { if(ram314.special(o,today()))return ram314.next(o,today())?.[1]||null; const d = occProchaine(o); return d ? occFin(ymd(Date.parse(d) + (+o.avance || 0) * 864e5), o.duree) : null; };\nconst occT = (x, o) => String(x || \"\").replace(/\\{Y\\}/g, new Date().getUTCFullYear()).replace(/\\{ANS\\}/g, o.annee_base ? new Date().getUTCFullYear() - o.annee_base : \"\");\n",
+    "\nconst occT = (x, o) => String(x || \"\").replace(/\\{Y\\}/g, new Date().getUTCFullYear()).replace(/\\{ANS\\}/g, o.annee_base ? new Date().getUTCFullYear() - o.annee_base : \"\");\n"
+  ]
+]

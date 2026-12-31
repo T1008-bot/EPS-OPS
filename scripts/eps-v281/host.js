@@ -109,7 +109,7 @@ const IV281=(()=>{
      }})
    }catch{close();toast("Impossible d’ouvrir les interventions. Rechargez la page.")}
   }
-  frame.src="/interventions-281.html?v=283";document.body.style.overflow="hidden";document.body.appendChild(frame)
+  frame.src="/interventions-281.html?v=307";document.body.style.overflow="hidden";document.body.appendChild(frame)
  }
  ACT.iv281=b=>open(Number(b.dataset.k||0),b.dataset.id,b.dataset.edit==='1',Number(b.dataset.period||0))
  return {summary,tiles,add,archive,open,enabled,resume}

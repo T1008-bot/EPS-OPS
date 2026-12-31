@@ -5,6 +5,15 @@ const source=process.cwd(),out=path.join(source,'dist'),patch=path.join(source,'
 fs.rmSync(out,{recursive:true,force:true});
 // Le dépôt contient aussi des documents internes. Publier uniquement les fichiers de l’application.
 const assets=[
+ 'photos-316.html',
+ 'apercus/alerte.jpg',
+ 'apercus/bilan.jpg',
+ 'apercus/iftar.jpg',
+ 'apercus/matin.jpg',
+ 'apercus/ramadan.jpg',
+ 'apercus/repas.html',
+ 'apercus/repas.pdf',
+ 'apercus/rupture.jpg',
  'index.html','asecna.html','manifest.webmanifest','sw.js','apple-touch-icon.png',
  'icon-192.png','icon-512.png','icon-maskable-192.png','icon-maskable-512.png',
  'modeles/logo_eps_conges.png','archives/programme-vol-2026-11-18.html',
@@ -350,11 +359,35 @@ import {apply296} from "../eps-v296/apply.mjs";
 html=apply296(html);
 import {apply302} from "../eps-v302/apply.mjs";
 html=apply302(html);
+import {apply308} from "../eps-v308/apply.mjs";
+html=apply308(html);
+import {apply309} from "../eps-v309/apply.mjs";
+html=apply309(html);
+import {apply310} from "../eps-v310/apply.mjs";
+html=apply310(html);
+import {apply311} from "../eps-v311/apply.mjs";
+html=apply311(html);
+import {apply314} from "../eps-v314/apply.mjs";
+html=apply314(html);
+import {apply315} from "../eps-v315/apply.mjs";
+html=apply315(html);
+import {apply317} from "../eps-v317/apply.mjs";
+html=apply317(html);
+import {apply318} from "../eps-v318/apply.mjs";
+html=apply318(html);
+import {apply319} from "../eps-v319/apply.mjs";
+html=apply319(html);
+import {apply320} from "../eps-v320/apply.mjs";
+html=apply320(html);
+import {apply321} from "../eps-v321/apply.mjs";
+html=apply321(html);
+import {apply323} from "../eps-v323/apply.mjs";
+html=apply323(html);
 const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).sort((a,b)=>b.length-a.length);
 const code=scripts[0];if(!code||code.length<1000000)throw Error('Main app script not found');
 const pieces=safeCuts(code);if(pieces.some(x=>x.length>900000))throw Error('Oversized script chunk');
 pieces.forEach((x,i)=>{new Function(x);fs.writeFileSync(path.join(out,`eps-app-v266-${i+1}.js`),x)});
-const tags=pieces.map((_,i)=>`<script src="/eps-app-v266-${i+1}.js?v=302-mail1"></script>`).join('\n');
+const tags=pieces.map((_,i)=>`<script src="/eps-app-v266-${i+1}.js?v=323-rotation"></script>`).join('\n');
 html=subst(html,'<script>'+code+'</script>',tags,'script links');
 fs.writeFileSync(path.join(out,'index.html'),html);
 const vol=path.join(out,'vols.html');if(fs.existsSync(vol)){let s=brand(fs.readFileSync(vol,'utf8'));fs.writeFileSync(vol,s)}
@@ -364,3 +397,4 @@ function brandWebFiles(dir){for(const name of fs.readdirSync(dir,{withFileTypes:
 brandWebFiles(out);
 const ase=path.join(out,'asecna.html');if(fs.existsSync(ase)){let s=brand(fs.readFileSync(ase,'utf8'));s=s.replace('Ce lien fonctionne une seule fois et autorise cet appareil pour 30 jours.','Ce lien à usage unique expire après 24 h. Une fois activé, cet appareil reste autorisé sans limite de durée jusqu’à révocation.');const i=s.indexOf('<script>'),j=s.indexOf('</script>',i),script=s.slice(i+8,j);s=s.replace(/sha256-[^']+/,'sha256-'+crypto.createHash('sha256').update(script).digest('base64'));fs.writeFileSync(ase,s)}
 console.log('EPS OPERTAIONS build complete',pieces.map(x=>x.length),out);
+await import('../eps-v342/build.cjs');

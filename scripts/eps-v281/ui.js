@@ -10,9 +10,8 @@ function localDT(){document.querySelectorAll('input[type=date],input[type=time]'
  const sync=()=>txt.innerHTML=(e.value?(e.type==='date'?fr(e.value,true):e.value):'—')+I(e.type==='date'?'calendar':'clock')
  e.addEventListener('input',sync);sync()
 })}
-function screen(title,html,top=true){el('pestStyle').media=html.includes('id="pestEntry"')?'all':'not all';closeBox();el('title').textContent=title;el('app').innerHTML=html;localDT();if(top)scrollTo(0,0)}
+function screen(title,html,top=true){el('pestStyle').media=html.includes('id="pestEntry"')||html.includes('id="entry"')?'all':'not all';closeBox();el('title').textContent=title;el('app').innerHTML=html;localDT();if(top)scrollTo(0,0)}
 const names=['Désinfection','Camion balayeur','Autolaveuse'],em=['🛡️','🚛','🫧'],prefix=['PC','CB','AL'],roles=['Technicien','Conducteur','Utilisateur']
-const zones=['Aire cargo','Aire de trafic du terminal','Terminal · Départs','Terminal · Arrivées','Pavillon présidentiel','Bâtiment administratif','Parking auto','Piste','Voie de circulation','Routes de service','Annexes','Aire de stationnement des équipements','Global aviation','Cargo','Autre']
 const types=[['Préventive','Corrective','Urgence'],['Nettoyage courant','Nettoyage en profondeur','Autre'],['Lavage courant','Remise en état','Autre']]
 const choice={pest:['Rongeurs','Insectes rampants','Insectes volants','Reptiles','Animaux errants','Désinfection des surfaces','Autre'],freq:['Ponctuelle','Quotidienne','Hebdomadaire','Mensuelle'],state:['Conforme','À surveiller','À reprendre'],machine:['AL 1','AL 2','AL 3','AL 4','Autre'],condition:['Bon état','À contrôler','En panne'],unit:['unité','L','mL','kg','g','sachet','boîte','Autre']}
 const list=(n=-1)=>[...historyData].filter(v=>n<0||v.k===n).sort((x,y)=>(y.date+y.start).localeCompare(x.date+x.start))
@@ -31,11 +30,11 @@ function stats(top=false){
  <section class="panel flow"><div class="line"><h2>Statistiques</h2><span class="small muted">${fr(a)} → ${fr(z,true)}</span></div>
  <div class="tabs">${filters.map(i=>btn(['Ce mois','7 jours','Sem. −1','Sem. −2','Mois −1','Période'][i],'setPeriod('+i+')',period===i?'active':'')).join('')}</div>
  ${period===5?`<div class="dbl"><label>Du<input type="date" value="${a}" onchange="a=this.value;stats()"></label><label>Au<input type="date" value="${z}" onchange="z=this.value;stats()"></label></div>`:''}
- <select aria-label="Filtrer par zone" onchange="zone=this.value;stats()"><option value="">Toutes les zones</option>${selectOpts([...new Set([...(k===0?pc.zones:zones),...list(k).flatMap(v=>pc.values(v,'zone'))])],zone)}</select>
+ <select aria-label="Filtrer par zone" onchange="zone=this.value;stats()"><option value="">Toutes les zones</option>${selectOpts([...new Set([...(k===0?pc.zones:pc.serviceZones),...list(k).flatMap(v=>pc.values(v,'zone'))])],zone)}</select>
  ${!a||!z||a>z?'<p class="error">Vérifiez la période sélectionnée.</p>':''}
  <div class="kpis"><div><b>${rows.length}</b>Intervention${rows.length===1?'':'s'}</div><div><b>${hm(tot)}</b>Durée cumulée</div></div>
  <div class="segment">${Object.entries(cats).map(([code,label])=>btn(label,"breakdown='"+code+"';stats()",breakdown===code?'active':'')).join('')}</div>
- ${k===0&&['zone','type'].includes(breakdown)?'<div class="sub">Chaque rapport compte une fois dans le total et une fois par choix dans le détail.</div>':''}
+ ${breakdown==='zone'||k===0&&['type','pest'].includes(breakdown)?'<div class="sub">Chaque rapport compte une fois dans le total et une fois par choix dans le détail.</div>':''}
  ${Object.entries(counts).sort((p,q)=>q[1]-p[1]).map(([title,c])=>`<div><div class="line small"><span>${esc(title)}</span><strong>${c}</strong></div><div class="bar"><i style="width:${c/rows.length*100}%"></i></div></div>`).join('')}
  </section>${k===1?btn('📅 Planning du camion','planning()','soft'):''}
  ${records(rows)}`,top)
@@ -47,13 +46,14 @@ function field(f,label,t='text',attrs=''){let v=esc(r[f]||'');const attr=`name="
 const pair=(a,b)=>'<div class="dbl">'+a+b+'</div>',fold=(title,html,open=false)=>`<details class="fold" ${open?'open':''}><summary>${title}</summary><div class="section">${html}</div></details>`
 function form(top=false){
  if(k===0)return pc.form(top)
+ r.zones??=pc.values(r,'zone')
  screen(names[k],`<div class="line">${back('Retour','leave()')}<span id="saved">${badge(temp.drafts[k]?(local?'✓ Brouillon local':'Brouillon temporaire'):'Brouillon','green')}</span></div>
  <div class="line"><h1>Nouveau rapport</h1>${btn('Fiche vide','fresh()','plain')}</div>
  <form id="entry" class="form" onsubmit="event.preventDefault();review()">
  <section class="panel"><div class="line"><h2 class="left">${I('clock')} Intervention</h2><span class="pill blue" id="duration">${dur(r)?hm(dur(r))+(r.end<r.start?' · J+1':''):'—'}</span></div>
  ${pair(field('date','Date','date','required'),field('type','Type',types[k],'required'))}
  ${pair(field('start','Début','time','required'),field('end','Fin','time','required'))}
- ${field('zone','Zone d’intervention',zones,'required')}
+ <div id="zones" class="multiField"></div>
  ${field('place','Emplacement ou détail','text','maxlength="90" placeholder="Poste, porte, secteur…"')}
  </section>
  <section class="panel"><h2>${I('user')} ${['Lutte antiparasitaire','Conducteur et passage','Machine et personnel'][k]}</h2>
@@ -68,7 +68,7 @@ function form(top=false){
  ${k===0?pair(field('state','Résultat',choice.state,'required'),field('next','Prochain contrôle','date')):field('state','Résultat',choice.state,'required')}
  ${fold('Signature · '+roles[k].toLowerCase(),'<canvas width="720" height="204" class="sign" id="sig" aria-label="Zone de signature"></canvas>'+btn('Effacer la signature','eraseSign()','plain'))}</section>
  <div class="sticky">${btn('Enregistrer','leave()')}<button class="cta" type="submit">${I('eye')} Aperçu</button></div></form>`,top)
- signPad()
+ pc.updateList('zones');signPad()
 }
 function leave(){save();dash(k);say(local?'Brouillon enregistré sur ce navigateur.':'Brouillon en mémoire jusqu’à la fermeture de la page.')}
 function materials(){return `<div class="section" id="materials">${matRows()}</div>${btn(I('plus')+'Produit ou matériel','addMat()','soft mini')}`}

@@ -59,10 +59,11 @@ function openDoc(id){
 }
 function review(){
  if(k===0&&!pc.check())return
+ if(k!==0&&!r.zones?.length){el('zones').scrollIntoView({block:'center'});return say('Sélectionnez au moins une zone.')}
  if(!dur(r))return say('Vérifiez l’heure de début et de fin.')
  if(!r.who?.trim()||!r.note?.trim())return say('Indiquez le nom et les travaux réalisés.')
  if(k===0&&r.next&&r.next<r.date)return say('Le prochain contrôle doit suivre l’intervention.')
- if([r.type,r.zone,r.machine,r.pest].includes('Autre')&&!r.place?.trim())return say('Précisez votre choix dans Emplacement ou détail.')
+ if([r.type,...(r.zones||[r.zone]),r.machine,r.pest].includes('Autre')&&!r.place?.trim())return say('Précisez votre choix dans Emplacement ou détail.')
  save();buildReport(0)
  screen('Aperçu du rapport',`<div class="line">${back('Modifier','form(true)')}${badge('A4 vertical')}</div>
  <div class="stage" id="stage" tabindex="0"></div>${btn('Agrandir','zoomDoc(this)','plain')}
@@ -70,7 +71,7 @@ function review(){
  el('stage').innerHTML=el('paper').innerHTML;sizeDoc()
 }
 function confirmReport(){
- const dup=historyData.some(x=>x.k===k&&r.date===x.date&&x.start===r.start&&x.zone===r.zone)
+ const dup=historyData.some(x=>x.k===k&&r.date===x.date&&x.start===r.start&&pc.values(x,'zone').some(z=>r.zones.includes(z)))
  box(`<h2>Valider le rapport ?</h2><p>${names[k]} · ${fr(r.date,true)} · ${hm(dur(r))}<br>${esc(r.zone)} · ${esc(r.who)}</p>
  ${dup?'<div class="notice">Une intervention existe déjà au même endroit et à la même heure. Vérifiez qu’il s’agit bien d’un autre passage.</div>':''}
  <div class="hint">${I('info')}<span>Le rapport validé ne pourra plus être modifié. ${k===2?'Le PDF français sera disponible.':'La traduction se fera sur cet appareil. Le premier chargement du modèle peut utiliser environ 120 Mo.'}</span></div>

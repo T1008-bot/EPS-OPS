@@ -1,0 +1,28 @@
+/* iOS impose une largeur intrinsèque aux champs natifs de date et d’heure. */
+.grid>*{min-width:0;max-width:100%}
+.grid input,main input,main textarea{min-inline-size:0;max-inline-size:100%;width:100%;box-sizing:border-box}
+.grid input[type=date],.grid input[type=time],#aDay{-webkit-appearance:none;appearance:none;display:block;min-width:0;width:100%;max-width:100%;inline-size:100%;min-height:45px;height:45px;padding:7px 8px;text-align:left}
+input::-webkit-date-and-time-value{text-align:left;min-width:0;margin:0;min-height:1.35em}
+input::-webkit-datetime-edit{padding:0;min-width:0;overflow:hidden}
+input::-webkit-calendar-picker-indicator{margin-left:0;padding:0}
+.grid .staffRow{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end;min-width:0}
+.staffRow label{min-width:0}
+.duree334{display:flex;flex-direction:column;font-weight:660;font-size:14px;min-width:0}
+.duree334 strong{height:45px;margin-top:4px;display:flex;align-items:center;padding:8px 10px;background:#edf4ff;color:#184980;border-radius:10px;overflow-wrap:anywhere}
+.eps334 h2{font-size:18px;margin:0 0 12px}
+.signHead334{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:14px;margin-top:14px}
+#profilEPS334{border-color:#a6c5f3;color:#1853a7;background:#eff6ff;min-height:42px;font-size:14px;padding:8px 10px}
+#nomEPS334[readonly]{background:#f5f7fb}
+#imageEPS334{width:100%;display:block;object-fit:contain;height:128px;border:1.5px solid #a4bfdd;border-radius:10px;margin:8px 0;background:white}
+[aria-invalid=true]{outline:2px solid #b63433;outline-offset:2px}
+.erreur334{color:#ac2d22;font-size:14px;font-weight:650}
+.erreur334:not(:empty){padding-top:8px}
+#externe334{margin-bottom:8px}
+.externe334 summary{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.externe334 summary small{white-space:nowrap;float:none;font-size:12px;border-radius:6px;padding:4px 6px;background:#eaf1fe;color:#21589b}
+.externe334[open] summary{padding-bottom:10px}
+#notice{overflow-wrap:anywhere}
+footer button{min-width:0;padding:10px 5px;font-size:14px}
+footer [id=submit]{flex:1.15}
+@media(max-width:360px){main{padding:0 10px 8px}.grid{gap:8px}.grid input{padding-inline:6px}#page section{padding:12px}.grid label{font-size:13px}.signHead334 button{width:100%}footer{gap:5px;padding-inline:8px}footer button{font-size:13px}}
+@media(max-width:340px){.grid{grid-template-columns:minmax(0,1fr)}.grid .staffRow{grid-template-columns:1fr 1fr}}

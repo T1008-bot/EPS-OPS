@@ -1,0 +1,49 @@
+#mf:has(#meal314){background:var(--bg);padding:16px 14px calc(14px + env(safe-area-inset-bottom));max-height:98dvh;gap:10px}
+#meal314{display:grid;gap:10px;color:var(--t);text-align:left;min-width:0}
+#meal314 *{box-sizing:border-box;min-width:0;overflow-wrap:anywhere}
+#meal314 [hidden]{display:none!important}
+#meal314 svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;width:20px;min-width:20px;height:20px}
+#meal314 .meal-top,#meal314 .meal-title,#meal314 .meal-who,#meal314 .meal-clock,#meal314 .meal-kv,#meal314 .meal-alert{display:flex;align-items:center;justify-content:space-between;gap:9px}
+#meal314 .meal-top strong{font-size:14px;color:var(--p);font-weight:760}
+#meal314 small{display:block;font-weight:550;font-size:13px;color:var(--m)}
+#meal314 #no{background:var(--s);border:1px solid var(--b);border-radius:12px;color:var(--t);width:40px;height:40px;font-size:17px;cursor:pointer}
+#meal314 h2{font-size:23px;letter-spacing:-.6px;line-height:1.13;text-wrap:balance;margin:0;max-width:310px}
+#meal314 .meal-title>span{width:54px;min-width:54px;height:54px;display:grid;place-items:center;border-radius:16px;color:var(--p);background:var(--pl)}
+#meal314 .meal-title svg{width:32px;height:32px}
+#meal314 .meal-box{border-radius:16px;border:1px solid var(--b);background:var(--s);padding:13px;box-shadow:0 4px 14px #1b48920c}
+#meal314 .meal-gap,#mealActions{display:grid;gap:11px}
+#meal314 .meal-who{background:var(--pl);padding:10px 12px;justify-content:flex-start;font-size:14px;border-radius:12px}
+#meal314 .meal-who svg{color:var(--p)}
+#meal314 .meal-quant{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#meal314 label{font-weight:680;display:block;font-size:14px;margin:0;color:var(--t)}
+#meal314 input,#meal314 textarea,#meal314 .meal-unit{background:var(--s);border:1px solid var(--b);color:var(--t);border-radius:11px;padding:10px 11px;margin:6px 0 0;width:100%;min-height:44px;font-size:16px}
+#meal314 .meal-unit{display:flex;align-items:center;padding:0 9px 0 0;overflow:hidden;color:var(--m);font-size:13px;font-weight:530}
+#meal314 .meal-unit input{flex:1 1 auto;border:none;width:45px;padding:9px 0 9px 10px;margin:0;font-weight:730;font-size:18px}
+#meal314 .meal-unit:focus-within{border-color:var(--p)}
+#meal314 .meal-unit span{flex:none}
+#meal314 .meal-clock{display:flex}#meal314 .meal-clock input{text-align:center;width:92px;max-width:44%;margin:0;font-weight:680}
+#meal314 .meal-choices{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#meal314 .meal-choice{border:1px solid var(--b);border-radius:11px;display:flex;align-items:center;justify-content:center;min-height:44px;cursor:pointer;background:var(--s);color:var(--m);font:inherit;font-size:14px;font-weight:720;gap:4px;flex:1;padding:4px}
+#meal314 .meal-many .meal-choice{flex-basis:30%}
+#meal314 .meal-choice svg{display:none;width:16px;min-width:16px;height:16px;stroke-width:2.6}
+#meal314 .meal-choice[aria-pressed=true]{background:#fff3df;border-color:#df9a38;color:#8d3c08;opacity:1}
+#meal314 .meal-choice:first-child[aria-pressed=true]{background:#e7f6f0;color:#086847;border-color:#43a57d}
+#meal314 .meal-choice[aria-pressed=true] svg{display:block}
+#meal314 .meal-alert{background:#fff5e7;border:1px solid #f5d8a8;border-radius:12px;color:#873b0a;padding:10px;justify-content:flex-start;align-items:flex-start;font-size:13px;font-weight:490;line-height:1.38}
+#meal314 .meal-box>.meal-alert{margin-top:12px}
+#meal314 .meal-kv{gap:8px;align-items:start;font-size:14px;padding:10px 0;border-bottom:1px dashed var(--b)}
+#meal314 .meal-kv b{text-align:right;max-width:64%;white-space:pre-line}
+#meal314 .meal-kv span{color:var(--m)}
+#mealActions{gap:7px}
+#meal314 button.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;font-size:15px}
+#meal314 #mealError{border-radius:9px;padding:9px;font-size:14px;font-weight:640;background:#fff0ee;color:#a5251d}
+@media(max-width:360px){#meal314 .meal-box{padding:10px}#meal314 .meal-quant{gap:7px}#meal314 .meal-choice{font-size:13px}#meal314 label{font-size:13px}#meal314 h2{font-size:21px}}
+
+
+#mf .meal-more{margin:0;padding:0;color:var(--m);font-size:13px;font-weight:650}
+#mf .meal-more summary{padding:7px 0 5px;cursor:pointer}
+#mf .meal-more #epTools{position:static;padding:6px 0}
+#meal314 #mealNote{min-height:56px;font-weight:450;line-height:1.3}
+#meal314 #mealTime{font-variant-numeric:tabular-nums}
+#meal314 #mealActions{position:sticky;bottom:calc(-14px - env(safe-area-inset-bottom));background:var(--bg);padding:6px 0 calc(7px + env(safe-area-inset-bottom));z-index:1;border-top:1px solid var(--b)}
+#meal314 label,#meal314 #mealNote{scroll-margin-bottom:140px}

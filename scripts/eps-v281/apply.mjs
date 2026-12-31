@@ -16,6 +16,8 @@ export function apply281(source,out){
  s=s.replaceAll('sb.from("balayeur_interventions")','sb.from("eps_passages")')
  replace('Interventions (camion balayeur, désinfection, matériel)','Interventions (désinfection, camion balayeur, autolaveuse, matériel)')
  replace('.concat(cabIT,','.concat(cabIT,RPS==="N"?await IV281.archive(since).catch(()=>[]):[],')
+ replace('const ZC = {}; BALI.forEach(x => ZC[bz(x.zone)] = (ZC[bz(x.zone)] || 0) + 1);',`const ZC = Object.create(null);
+  for(const x of BALI)for(const area of new Set((x.zone||"").split(" | ").map(bz)))ZC[area]=(ZC[area]||0)+1;`)
  const pest=read('pest.js').replace('/* OPTIONS */',()=>read('edge/options.js').replaceAll('export ',''))
  const js=[...['ui.js','preview.js','operations.js'].map(read),pest].join('\n;\n')
  new Function(js)

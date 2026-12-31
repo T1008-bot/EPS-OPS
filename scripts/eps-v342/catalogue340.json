@@ -1,0 +1,146 @@
+[
+  {
+    "dest": "qrfo",
+    "title": "Rapport de vol",
+    "group": "Vols",
+    "hint": "Choisir le vol ou la rotation."
+  },
+  {
+    "dest": "qrmat",
+    "title": "Contrôle du matériel et personnel intervenant",
+    "group": "Vols",
+    "hint": "Choisir le vol à contrôler."
+  },
+  {
+    "dest": "qrcargo",
+    "title": "Rapport cargo",
+    "group": "Vols",
+    "hint": "Choisir le vol cargo."
+  },
+  {
+    "dest": "qrwch",
+    "title": "Assistance PMR par vol",
+    "group": "Vols",
+    "hint": "Choisir le vol ou la rotation."
+  },
+  {
+    "dest": "qrpmr",
+    "title": "Rapport PMR du shift",
+    "group": "Assistance",
+    "hint": "Renseigner les assistances du shift."
+  },
+  {
+    "dest": "qrfau",
+    "title": "Situation des fauteuils roulants",
+    "group": "Assistance",
+    "hint": "Renseigner le parc du shift."
+  },
+  {
+    "dest": "qrcaba",
+    "title": "MAI · A Transit",
+    "group": "Nettoyage cabine",
+    "hint": "Choisir le vol MAI."
+  },
+  {
+    "dest": "qrcabb",
+    "title": "MAI · B Night Stop",
+    "group": "Nettoyage cabine",
+    "hint": "Renseigner l’intervention de nuit."
+  },
+  {
+    "dest": "qrcabz",
+    "title": "MAI · Z Mensuel",
+    "group": "Nettoyage cabine",
+    "hint": "Renseigner le nettoyage approfondi."
+  },
+  {
+    "dest": "qrcab",
+    "title": "Cabine Afroport",
+    "group": "Nettoyage cabine",
+    "hint": "Choisir le vol concerné."
+  },
+  {
+    "dest": "qrctln",
+    "title": "Contrôle du matériel de nettoyage",
+    "group": "Contrôle du shift",
+    "hint": "Ouvrir la fiche du shift en cours."
+  },
+  {
+    "dest": "qrctlm",
+    "title": "Contrôle du matériel de manutention",
+    "group": "Contrôle du shift",
+    "hint": "Ouvrir la fiche du shift en cours."
+  },
+  {
+    "dest": "qrstaffn",
+    "title": "Situation du staff nettoyage",
+    "group": "Effectifs",
+    "hint": "Choisir l’équipe et l’appel."
+  },
+  {
+    "dest": "qrstaffm",
+    "title": "Situation du staff manutention",
+    "group": "Effectifs",
+    "hint": "Choisir l’équipe et l’appel."
+  },
+  {
+    "dest": "qrshiftn",
+    "title": "Rapport de shift nettoyage",
+    "group": "Shift",
+    "hint": "Renseigner le shift en cours."
+  },
+  {
+    "dest": "qrshiftm",
+    "title": "Rapport de shift manutention",
+    "group": "Shift",
+    "hint": "Renseigner le shift en cours."
+  },
+  {
+    "dest": "qrdispatch",
+    "title": "Dispatching nettoyage",
+    "group": "Effectifs",
+    "hint": "Renseigner les affectations."
+  },
+  {
+    "dest": "qrsig",
+    "title": "Signalement interne",
+    "group": "Signalements",
+    "hint": "Décrire le problème à signaler."
+  },
+  {
+    "dest": "scrub",
+    "title": "Autolaveuse",
+    "group": "Interventions",
+    "hint": "Renseigner l’intervention."
+  },
+  {
+    "dest": "sweep",
+    "title": "Camion balayeur",
+    "group": "Interventions",
+    "hint": "Renseigner l’intervention."
+  },
+  {
+    "dest": "disinfect",
+    "title": "Désinfection",
+    "group": "Interventions",
+    "hint": "Renseigner l’intervention."
+  },
+  {
+    "dest": "qrtech",
+    "title": "Intervention sur le matériel",
+    "group": "Technique",
+    "hint": "Choisir le matériel concerné."
+  },
+  {
+    "dest": "help",
+    "title": "Complainte Help Desk",
+    "group": "Signalements",
+    "hint": "Renseigner la complainte."
+  },
+  {
+    "dest": "qrir",
+    "title": "Rapport d’incident",
+    "group": "Incidents",
+    "hint": "Saisir l’objet de l’incident."
+  }
+]

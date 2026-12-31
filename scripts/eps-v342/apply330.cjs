@@ -1,0 +1,65 @@
+const fs=require("node:fs"),file="dist/eps-app-v266-1.js"
+let s=fs.readFileSync(file,'utf8')
+function one(a,b,n=1){if(s.split(a).length!==n+1)throw Error("occurrence "+a);s=s.split(a).join(b)}
+function block(a,b,content){const i=s.indexOf(a),j=s.indexOf(b,i+1);if(i<0||j<0)throw Error(a);s=s.slice(0,i)+content+s.slice(j)}
+const wcode="// Les heures du calendrier proviennent exclusivement des programmes datés.\n// Les observations radar peuvent identifier un service et son appareil, jamais fournir son horaire.\nfunction calendrier330(allocations,dates) {\n const tab=new Map(),services=new Map(),jours=new Map(),routes=new Map();\n function noter(n,s,j,station,heure,annule,stamp,origine){\n   if(!n||!['A','D'].includes(s)||!j)return;\n   const key=n+'|'+s,id=key+'|'+j,old=tab.get(id);\n   const h=volHeureConnue(heure),esc=ap(String(station||'').trim().toUpperCase());\n   const row={n,s,j,h,esc,annule,stamp:Date.parse(stamp)||0,origine};\n   if(old&&old.stamp>row.stamp)return;\n   if(old&&old.stamp===row.stamp&&old.origine===origine&&(old.h!==h||old.esc!==esc||old.annule!==annule))row.annule=true;\n   tab.set(id,row);services.set(key,{n,s});\n   const k=key+'|'+new Date(j+'T00:00:00Z').getUTCDay();\n   if(!jours.has(k))jours.set(k,new Set());\n   if(h&&!annule)jours.get(k).add(j);\n }\n for(const a of allocations||[]){\n  noter(vAlias(a.numero||a.numero_brut),a.sens,a.jour,a.station,a.heure_prevue,/(CANC|ANNUL|^CNL|DIVERT|D[ÉE]ROUT)/i.test(a.statut||''),a.importe_le,'allocation')\n }\n for(const v of dates||[]){\n  if(v.source==='prevision'&&v.heure_prevue){\n    const k=vAlias(v.numero)+'|'+v.sens+'|'+ymd(v.heure_prevue);\n    if(v.statut==='annule')routes.set(k,'annule');\n    else if(v.provenance_destination)routes.set(k,ap(v.provenance_destination))\n  }\n  const p=v.fr24_reperes?.programme329;\n  const manuel=v.source==='manuel';\n  if(!manuel&&(!p?.sta||Date.parse(p.sta)!==Date.parse(v.heure_prevue)))continue;\n  noter(vAlias(v.numero),v.sens,ymd(v.heure_prevue),v.provenance_destination,v.heure_prevue,v.statut==='annule',manuel?v.maj:p.lu_le,'jour')\n }\n function lire(n,s,j,station){\n  const key=n+'|'+s+'|',route=routes.get(key+j),dest=station?ap(station):route;\n  if(route==='annule')return null;\n  const row=tab.get(key+j);\n  if(row)return row.h&&!row.annule?{...row,provisoire:false}:null;\n  // Ne jamais reporter une ETA, une heure de piste, ni une approximation d'une autre semaine.\n  const anc=[];\n  for(let k=1;k<=4;k++){\n    const date=ymd(Date.parse(j+'T00:00:00Z')-k*7*864e5),r=tab.get(key+date);\n    if(!r)continue;\n    if(r.annule||!r.h||!r.esc||r.esc==='—'||(dest&&dest!=='—'&&r.esc!==dest))return null;\n    if(k===1)return {...r,provisoire:true};\n    if(anc.length)return anc[0].h===r.h&&anc[0].esc===r.esc?{...anc[0],provisoire:true}:null;\n    anc.push(r);\n  }\n  return null\n }\n return {services,jours,lire,routes}\n}\nfunction semaine330(v,a){\n if(v.source!=='prevision'||v.confirme||v.statut==='annule'||a||plan329(v,a)||!v.heure_prevue)return null;\n const r=VRD?.cal?.lire(vAlias(v.numero),v.sens,ymd(v.heure_prevue),v.provenance_destination);\n return r?.provisoire?r:null;\n}\nfunction horaires330(cal,O,d0){\n const days=Array.from({length:9},(_,i)=>{const d=new Date(+d0+i*864e5);return {d,j:ymd(d),w:d.getUTCDay(),it:[],mv:0,inconnus:[]}});\n const regN=new Set(),parJour=new Map(),info=new Map(),L=[];\n for(const o of O){\n  if(o.cat!=='com')continue;\n  const k=o.k+'|'+o.w;\n  if(!parJour.has(k))parJour.set(k,new Set());\n  parJour.get(k).add(o.j);info.set(k,o);\n  if(parJour.get(k).size>=2)regN.add(o.n)\n }\n for(const [k,d] of cal.jours)if(d.size>=2)regN.add(k.split('|')[0]);\n for(const D of days)for(const [key,{n,s}] of cal.services){\n   if(!vIata(n))continue;\n   const k=key+'|'+D.w,o=info.get(k),r=cal.lire(n,s,D.j);\n   if(!r){const via=cal.routes.get(key+'|'+D.j);if(via&&via!=='annule')D.inconnus.push(n);continue}\n   if(r.provisoire&&(cal.jours.get(k)?.size||0)<2&&(parJour.get(k)?.size||0)<2)continue;\n   if(!regN.has(n)&&!vCargo({numero:n})&&!(JPAIR[n]||vRet(n)))continue;\n   const hp=D.j+'T'+r.h+':00Z';\n   L.push({id:key+'|'+D.j,numero:n,sens:s,source:'manuel',heure_prevue:hp,compagnie:o?.compagnie||n.slice(0,2),type_appareil:o?.type_appareil,provenance_destination:r.esc,programme:r});\n }\n const sorted=L.sort((a,b)=>Date.parse(a.heure_prevue)-Date.parse(b.heure_prevue));\n const t=v=>new Date(v.heure_prevue);\n const groupes=grouper324(sorted,v=>({heure_prevue:v.programme.h}),t);\n for(const {r} of groupes){\n   const a=r.find(x=>x.sens==='A'),d=r.find(x=>x.sens==='D'),v=a||d;\n   const D=days.find(day=>day.j===ymd(v.heure_prevue));if(!D)continue;\n   const mins=x=>x?Math.round((+t(x)-D.d)/60000):null,t1=mins(a),t2=mins(d);\n   const typ=a&&d?'R':v.sens;\n   const num=[...new Set(r.map(x=>x.numero))].join(' / ');\n   const route=[a?.provenance_destination,'NKC',d?.provenance_destination].filter(Boolean).join(' → ');\n   const obs=[...new Set(r.filter(x=>x.programme.provisoire).map(x=>dmy(x.programme.j)))];\n   D.it.push({typ,t1,t2,e1:!!a?.programme.provisoire,e2:!!d?.programme.provisoire,md:t1??t2,k0:t1??t2,num,pfx:vCpx(v),cie:vCie(v),route,cargo:r.some(vCargo),appareil:v.type_appareil||d?.type_appareil,\n    obs:obs.length?['Programme indicatif du '+obs.join(' / ')]:[]});\n   D.mv+=r.length;\n }\n for(const d of days)d.it.sort((a,b)=>a.md-b.md);\n return {regN,days,regP:new Set([...regN].map(n=>n.slice(0,2))),parJour}\n}"
+one('function plan329(v,a){',wcode+'\nfunction plan329(v,a){')
+one('const left=st?`<b>ST${v.sens} ${E(st)}</b>`:""', 'const w=status[2]===2&&v.phase!=="live"?semaine330(v,a):null;const left=st?`<b>ST${v.sens} ${E(st)}</b>`:w?`<b>ST${v.sens} ≈ ${E(w.h)}</b>`:""')
+one('return prevu?[arrivee?"STA":"STD",prevu]:null;', 'if(prevu)return [arrivee?"STA":"STD",prevu];const w=semaine330(v,allocation);return w&&!v.phase?[arrivee?"STA":"STD","≈ "+w.h]:null;')
+one('if(!Number.isFinite(attendu))return ["À confirmer","warn",2];', 'if(!Number.isFinite(attendu))return [semaine330(v,a)?"Indicatif":"À confirmer","warn",2];')
+one('if (A && v.phase === "live") return ["Live"+(volHeureConnue(eta) ? " · ETA "+volHeureConnue(eta) : ""), "live", 4];',
+'if (A && v.phase === "live") {const tard=volInstant(eta,base)-sd>15*60000;return [tard?"En vol · retard":"Live"+(volHeureConnue(eta) ? " · ETA "+volHeureConnue(eta) : ""), tard?"warn":"live", 4];}')
+one('x[2]===4?"En vol":x[0]','x[2]===4&&x[1]==="live"?"En vol":x[0]')
+one('« À confirmer » indique une heure manquante.', 'Une STA ou STD précédée de ≈ reprend un programme antérieur du même jour de semaine. « À confirmer » indique une heure manquante.')
+one('const a=alloc(v),h=plan329(v,a);','const a=alloc(v),h=plan329(v,a)||semaine330(v,a)?.h;')
+one('return h?volInstant(h,Date.parse(v.heure_prevue)):Date.parse(v.heure_prevue);','return h?Date.parse(ymd(v.heure_prevue)+"T"+h+":00Z"):Date.parse(v.heure_prevue);')
+one('const instant=v=>new Date(heureAffichee319(v));','const instant=v=>new Date(heureAffichee319(v,volAllocation(v,al)));')
+one('const t = v => new Date(heureAffichee319(v));','const t = v => new Date(heureAffichee319(v,volAllocation(v,ALC||[])));')
+one('function heureAffichee319(v){\n return volMesure(v)||median324(v)?.instant||bloc319(v)?.instant||v.heure_estimee||v.heure_prevue;',`function heureAffichee319(v,a){
+ const et=estime329(v,a);
+ return volMesure(v)||median324(v)?.instant||bloc319(v)?.instant||(et?(volHeureConnue(v.heure_estimee)===et?v.heure_estimee:volInstant(et,Date.parse(v.heure_prevue))):programmeHeure319(v,()=>a));`)
+one('const c=await sb.from("vols_horaires_319").select("*").in("id",ids);','const [c]=await Promise.all([sb.from("vols_horaires_319").select("*").in("id",ids),vregData().catch(()=>null)]);')
+one('const [{ data: historiques, error }, { data: AL0 }] = await Promise.all([','const [{ data: historiques, error }, { data: AL0 },{data:val330}] = await Promise.all([')
+one('sb.from("allocation_vol").select("jour,sens,numero,numero_brut,heure_prevue").order("jour", { ascending: false }).limit(5000)]);',`sb.from("allocation_vol").select("jour,sens,numero,numero_brut,heure_prevue,station,statut,importe_le").gte("jour",ymd(+s0-44*864e5)).order("jour",{ascending:false}).limit(1000),
+    sb.from("vols").select("source,numero,sens,provenance_destination,heure_prevue,statut,fr24_reperes,maj").gte("heure_prevue",new Date(+s0-30*864e5).toISOString()).in("source",["manuel","prevision"]).limit(1000)]);`)
+block('/* heures prévues (STA / STD) issues','async function vregView()',`const O=data.map(v=>{const d=new Date(v.heure_prevue),n=vAlias(v.numero);return {...v,n,d,j:ymd(d),w:d.getUTCDay(),m:d.getUTCHours()*60+d.getUTCMinutes(),cat:vCat(v),k:n+"|"+v.sens}});
+  const cal=calendrier330(AL0,val330),d0=new Date(+s0-864e5),{regN,days,regP,parJour}=horaires330(cal,O,d0);
+  const IR=O.filter(o=>o.cat!=="com"||(!regN.has(o.n)&&(parJour.get(o.k+"|"+o.w)?.size||0)<2)).map(o=>({...o,cat:o.cat==="com"?"occ":o.cat})).sort((x,y)=>y.d-x.d);
+  return VRD={t:Date.now(),since,s0,d0,lun,days,IR,n:O.length,regN,regP,cal,nsta:cal.services.size};
+}
+`)
+one('Date.now() - VRD.t < 6e5','Date.now() - VRD.t < 3e5 && ymd(VRD.s0)===ymd(Date.now())')
+one('/* suivi Flightradar24 : ETA en vol, atterrissage, décollage, ETD recalculée si l’avion de la rotation arrive en retard */'.replace("l’avion","l'avion"),'/* Seules les estimations reçues pour ce vol sont affichées. */')
+one('sb.from("vols").select("numero,sens,heure_prevue,heure_estimee,heure_reelle,phase,decolle_le,statut")','sb.from("vols").select("numero,sens,heure_prevue,heure_estimee,heure_reelle,phase,decolle_le,statut,source,verif_le,fr24_reperes")')
+block('    let arr = null;\n    if (x.t1 != null)', '    return out.length ?',`    for (const [num,sens,min,ind] of [[na,'A',x.t1==null?null:x.a0,x.e1],[nd,'D',x.t2==null?null:x.a1,x.e2]]){
+      if(min==null)continue;
+      const v=pick(num,sens,min);if(!v)continue;
+      const arr=sens==='A',mot=arr?'Arrivée':'Départ';
+      if(v.statut==='annule'){out.push(['bad',arr?'Arrivée annulée':'Départ annulé']);continue}
+      const reel=volMesure(v),m=median324(v),b=bloc319(v);
+      if(reel||m){out.push(['ok',(arr?'Atterri ':'Parti ')+(reel?hh(reel):'≈ '+m.heure)]);continue}
+      if(b){out.push(['info',b.label+' '+b.heure]);continue}
+      if(v.phase===(arr?'atterri':'parti')){out.push(['info',(arr?'Atterri · ATA':'Parti · ATD')+' à confirmer']);continue}
+      const e=volHeureConnue(v.heure_estimee),tard=!ind&&e&&Date.parse(v.heure_estimee)-AT(min)>15*6e4;
+      if(e||v.phase==='live')out.push([tard?'warn':'info',[v.phase==='live'?'En vol':'',e?'ET'+sens+' '+e:'',tard?'en retard':''].filter(Boolean).join(' · ')]);
+    }
+`)
+one('Semaine du ${dmy(R.lun)} · actualisée chaque lundi · STA/STD du Flight Allocation','Semaine du ${dmy(R.lun)} · Horaires de Nouakchott')
+one('heure estimée, pas encore dans le Flight Allocation','horaire indicatif du même jour de la semaine')
+block('<div class="card vrn"><b>⚠️ Programme indicatif', '</div>`\n    + `<div class="vqs">','<div class="card vrn"><b>Horaires programmés</b> · ≈ indique un horaire repris du même jour de semaine, à confirmer. Les ETA et ETD sont actualisées dès réception.')
+one('Programme indicatif : heures prévues (STA / STD) du Flight Allocation, à confirmer chaque jour auprès de l\'exploitation.', 'Les horaires marqués ≈ restent à confirmer.')
+one('const vMed = a => { const s = [...a].sort((x, y) => x - y); return s[Math.floor((s.length - 1) / 2)]; };','')
+s=s.replace(/^const vMode = a => .*$/m,'')
+one('const list = vGroup(its, VTRR.get())','const manquants=[...new Set(R.days.filter(day=>day.j===ymd(AT(W[0]))).flatMap(day=>day.inconnus))];const list = vGroup(its, VTRR.get())')
+one(' : list) + \`</div>\`;',' : list+(manquants.length?\`<div class="card m">Horaires à confirmer · \${E(manquants.join(" · "))}</div>\`:"")) + \`</div>\`;')
+one('if(event)return \`<b class="\${h[1].includes("≈")?"approx324":""}">\${E(h.join(" "))}</b>\`','if(event)return \`<span class="pair329">\${st?\`<b>ST\${v.sens} \${E(st)}</b>\`:""}<b class="\${h[1].includes("≈")?"approx324":"eta329"}">\${E(h.join(" "))}</b></span>\`')
+one('x[2]===4&&x[1]==="live"?"En vol":x[0]', 'x[2]===4&&x[1]==="live"?"En vol":x[2]===5?x[0].replace(/ (?:[0-2]\\d):\\d\\d/,""):x[0]')
+one('VM !== "prog" || document.hidden','!["prog","reg"].includes(VM) || document.hidden',2)
+one('if (NAV === "vols" && VM === "prog" && ME) {','if (NAV === "vols" && ["prog","reg"].includes(VM) && ME) {')
+one('setInterval(verifier320,60000);','setInterval(verifier320,60000);\nsetInterval(()=>{if(ME&&NAV==="vols"&&VM==="reg"&&!document.hidden&&navigator.onLine!==false)faRefresh317()},300000);')
+one('&& v.phase!=="live")return h', '&&v.phase!=="live")return h||(volHeureConnue(a.heure_prevue)===volHeureConnue(p.sta)?volHeureConnue(p.eta):"")')
+new Function(s)
+fs.writeFileSync(file,s)
+for(const f of ['dist/index.html','dist/sw.js'])fs.writeFileSync(f,fs.readFileSync(f,'utf8').replaceAll('329-vols','330-programme'))
+console.log('EPS 330 OK')
+
