@@ -18,10 +18,13 @@ async function pdf343({selected,all},extra){
     widths:[16,47,33,20,16,16,10,17,16,16,22,48],first:3,net:10};
   const summary={labels:['Service','Groupe ou site','Effectif',...labels,'Bases²'],
     widths:[42,50,16,22,19,18,11,19,17,17,30,16],first:2,net:10};
-  const spend={labels:['Réf.','Libellé','Fournisseur','Montant','Observation','Facture'],
-    widths:[15,76,46,27,73,40],first:3,net:3};
+  const spend={labels:['N°','Libellé','Fournisseur','Montant','Fonction, téléphone ou mode de paiement','Facture dans EPS'],
+    widths:[11,77,45,27,75,42],first:3,net:3};
+  const budget={labels:['N°','Désignation','Réalisé','Prévu','Observation','Reste à réaliser'],
+    widths:[11,93,30,30,77,36],first:2,net:3};
+  const numeric=(t,j)=>j>=t.first&&(t===summary||j<=t.net||t===budget&&j===5);
   const blank=a=>a.filter(r=>annual?!+r.salaire_base:r.salaire_base==null).length;
-  const expenses=extra?groups342(extra).map(g=>({...g,total:g.items.reduce((a,r)=>a+Math.round((parseMoney342(r.montant)||0)*100),0)/100})):[];
+  const expenses=extra?expenseGroups345(extra):[];
   const expenseTotal=round(expenses.reduce((a,g)=>a+g.total,0));
   if(extra&&!expenses.length)throw Error('Aucune rubrique de dépenses disponible.');
   let y=0,page=0,table,heading,ink,caption,bandTitle='',stripe=0;
@@ -35,7 +38,7 @@ async function pdf343({selected,all},extra){
     rect(left,22,width,8,NAVY);
     let x=left;
     table.labels.forEach((v,j)=>{
-      const w=table.widths[j],r=j>=table.first&&(table===summary||j<=table.net);
+      const w=table.widths[j],r=numeric(table,j);
       text(v,r?x+w-1.25:x+1.25,27.1,7.7,true,WHITE,r?'right':'left'); x+=w;
     });
     y=30; stripe=0;
@@ -51,12 +54,13 @@ async function pdf343({selected,all},extra){
   }
   function cells(values,kind='line',span=1){
     const total=kind==='total',subtotal=kind==='sub',bold=total||subtotal,layout=[];
-    let x=left,h=total?8:subtotal?6.2:table===spend?5.45:5.8;
+    const isExpense=table===spend||table===budget;
+    let x=left,h=total?8:subtotal?6.2:isExpense?7.1:5.8;
     for(let j=0;j<values.length;j+=j===0?span:1){
       const w=j===0?table.widths.slice(0,span).reduce((a,b)=>a+b,0):table.widths[j];
-      const num=j>=table.first&&(table===summary||j<=table.net);
+      const num=numeric(table,j);
       const strong=bold||j===table.net||j===1;
-      let sz=bold?8.4:num?8.1:j===1?8.2:7.7;
+      let sz=isExpense?(bold||j===1||num?9:8.5):bold?8.4:num?8.1:j===1?8.2:7.7;
       const v=clean(values[j]);
       doc.setFont('helvetica',strong?'bold':'normal').setFontSize(sz);
       if(num&&doc.getTextWidth(v)>w-2.5)sz=Math.max(6,(w-2.5)*sz/doc.getTextWidth(v));
@@ -131,19 +135,33 @@ async function pdf343({selected,all},extra){
       printRows(lines,b.title);
     }
   }
+  const firstExpense=page+1;
   if(extra){
-    section(spend,'Dépenses particulières','Hors paie    /    '+money(expenseTotal)+' MRU',TEAL);
-    for(const g of expenses){
-      const lines=g.items.map(r=>cells([r.code==='t5'?'T5':r.code==='magam'?'ETS':'',r.libelle,r.fournisseur,money(parseMoney342(r.montant)),r.note,invoiceLabel342(r)]));
-      lines.push(cells(['Sous-total','','',money(g.total),'',''],'sub',3));
-      if(g===expenses.at(-1))lines.push(cells(['TOTAL DES DÉPENSES PARTICULIÈRES','','',money(expenseTotal),'',''],'total',3));
+    const title='Dépenses particulières',amount='Hors paie    /    '+money(expenseTotal)+' MRU';
+    for(const [idx,g] of expenses.entries()){
+      const t=g.planned?budget:spend;
+      if(table!==t)section(t,title,amount,TEAL);
+      const lines=g.items.map((r,j)=>{
+        const planned=parseMoney342(r.montant);
+        if(!g.planned)return cells([j+1,r.libelle,r.fournisseur,money(planned),r.note,invoiceLabel342(r)]);
+        const paid=parseMoney342(r.realise);
+        const balance=planned==null&&paid==null?null:round((planned||0)-(paid||0));
+        return cells([j+1,r.libelle,money(paid),money(planned),r.note,money(balance)]);
+      });
+      lines.push(g.planned?
+        cells(['Sous-total','',money(g.paid),money(g.total),'',money(g.balance)],'sub',2):
+        cells(['Sous-total','','',money(g.total),'',''],'sub',3));
+      if(idx===expenses.length-1)lines.push(cells(['TOTAL DES DÉPENSES PARTICULIÈRES','','',money(expenseTotal),'Hors paie',''],'total',3));
+      // Garder ensemble les rubriques qui tiennent sur une page.
+      const h=lines.reduce((n,r)=>n+r.h,6.3);
+      if(y>30&&h<=bottom-30&&y+2+h>bottom)pageStart(true);
       printRows(lines,g.label);
     }
   }
   for(let i=1;i<=page;i++){
     doc.setPage(i);line(H-11);
     text('EPS OPERATIONS    /    CONFIDENTIEL    /    MRU',left,H-6.5,7.5,true,GRAY);
-    text('¹ Jours retenus et retenues pour absences et mises à pied.    ² Bases manquantes ou nulles.',W/2,H-6.5,7.3,false,GRAY,'center');
+    text(i>=firstExpense?'Le total inclut les autres dépenses prévues. Le réalisé réduit le reste à réaliser.':'¹ Jours retenus et retenues pour absences et mises à pied.    ² Bases manquantes ou nulles.',W/2,H-6.5,7.3,false,GRAY,'center');
     text(i+' / '+page,right,H-6.5,8,true,GRAY,'right');
   }
   return new Uint8Array(doc.output('arraybuffer'));

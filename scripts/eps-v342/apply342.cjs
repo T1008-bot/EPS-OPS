@@ -37,7 +37,7 @@ new vm.Script(s);const out={[file]:s};
 for(const [f,n] of [['dist/index.html',10],['dist/sw.js',1]]){
   const txt=read(f);
   if(txt.split('341-paie-equipes').length!==n+1)throw Error('Version inattendue dans '+f);
-  out[f]=txt.replaceAll('341-paie-equipes','344-paie-manutention');
+  out[f]=txt.replaceAll('341-paie-equipes','345-depenses');
 }
 for(const [f,txt] of Object.entries(out))fs.writeFileSync(f,txt);
 }

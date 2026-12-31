@@ -20,6 +20,10 @@ function changes342(d,values){
     const y=values.lignes.get(x.code);
     if(!y)throw Error("Ligne de dépense manquante. Téléchargez à nouveau le classeur.");
     const libelle=String(y.libelle||'').trim(),montant=parseMoney342(y.montant),note=String(y.note||'').trim();
+    const planned=x.rubrique==='autres';
+    const realise=planned?parseMoney342(y.realise):null;
+    if(planned&&parseMoney342(x.realise)!==realise)
+      notes.push(libelle+' · réalisé '+fmt(parseMoney342(x.realise))+' → '+fmt(realise));
     const fournisseur=String(y.fournisseur||'').trim()||null;
     if(!libelle)throw Error("Indiquez le libellé de la ligne "+x.libelle+".");
     if(!same(x.fournisseur,fournisseur)){
@@ -31,7 +35,7 @@ function changes342(d,values){
       if(x.facture&&(x.statut!=='a_payer'||!montant))throw Error("Facture liée à vérifier dans Fournisseurs pour "+libelle+".");
       notes.push(libelle+' · '+fmt(parseMoney342(x.montant))+' → '+fmt(montant)+(x.facturable&&montant>0?(x.facture?' · mise à jour de la facture ':' · création de facture pour ')+fournisseur:''));
     }else if(!same(x.libelle,libelle)||!same(x.note,note))notes.push(libelle+' · texte modifié');
-    data.p_lignes.push({code:x.code,libelle,montant,note,fournisseur});
+    data.p_lignes.push({code:x.code,libelle,montant,note,fournisseur,...(planned?{realise}:{})});
   }
   if(notes.length&&!d.editable)throw Error("Vous n’avez pas le droit de modifier les dépenses.");
   return notes.length?{data,notes}:null;
@@ -53,13 +57,17 @@ async function importExpenses342(wb){
     if(cell?.f||cell?.t==='e')throw Error("Saisissez des valeurs dans les champs de dépenses modifiables.");
     return cell?.v??'';
   }
-  const values={lignes:new Map(),provision:d.provision};
+  const values={lignes:new Map(),provision:d.provision},known=new Map(d.lignes.map(x=>[x.code,x]));
   for(const k of Object.keys(sh).filter(x=>/^G\d+$/.test(x)&&x!=='G1')){
     const i=k.slice(1),code=sh[k]?.v;
     if(!code)continue;
     if(code==='TITRE342'){values.titre=titreParticulier343(val(sh['A'+i]));continue}
     if(values.lignes.has(code))throw Error('Une ligne de dépense est en double.');
-    values.lignes.set(code,{libelle:val(sh['B'+i]),fournisseur:val(sh['C'+i]),montant:val(sh['D'+i]),note:val(sh['E'+i])});
+    const item=known.get(code);
+    if(!item)throw Error('Les lignes du modèle ont changé. Utilisez un export à jour.');
+    const third=val(sh['C'+i]);
+    const field=item.rubrique==='autres'?{realise:third,fournisseur:item.fournisseur}:{fournisseur:third};
+    values.lignes.set(code,{libelle:val(sh['B'+i]),...field,montant:val(sh['D'+i]),note:val(sh['E'+i])});
   }
   if(values.lignes.size!==d.lignes.length)throw Error("La liste des dépenses a changé. Utilisez un export à jour.");
   const syn=sheets.find(x=>String(x.M1?.v||'').startsWith('EPS341|TOTAL|'));
@@ -85,22 +93,25 @@ async function editExpenses342(b){
     const valid=()=>id===cpId337()&&cpVisible337()&&role===ME?.role&&cpRead339();
     if(!valid())return;
     const input=(attr,value,options='')=>`<input ${attr} value="${E(value)}" ${options} ${can?'':'disabled'} style="width:100%;min-width:0;box-sizing:border-box;font-size:16px">`;
-    const markup=groups342(d).map(g=>`<section style="min-width:0">
+    const markup=expenseGroups345(d).map(g=>`<section data-exp-group="${E(g.key)}" style="min-width:0">
       <div style="background:#e6f2ff;color:#153962;padding:9px;border-radius:9px;font-weight:800">${g.key==='bagagiste'?`<label>Titre de rubrique ${input('id="title342"',g.label,'maxlength="100"')}</label><div class="m">Ce titre ne change aucun salaire.</div>`:E(g.label)}</div>
-      ${g.items.map(x=>{
+      ${g.items.map((x,index)=>{
         const code=E(x.code),f=x.fournisseur;
         return `<div data-exp-row="${code}" style="padding:10px 0;border-bottom:1px solid #dce6ef;min-width:0">
-          <label>${x.code==='t5'?'T5 · ':''}Libellé ${input('data-exp-label',x.libelle,'maxlength="160"')}</label>
+          <label>${index+1}. Libellé ${input('data-exp-label',x.libelle,'maxlength="160"')}</label>
           ${x.code==='pneus'&&!f?`<label>Fournisseur de pneus ${input('data-exp-vendor','','maxlength="110" placeholder="Nom du vendeur"')} </label><div class="m">Le nom renseigné sera repris pour les prochains mois.</div>`:f?`<div style="margin:6px 0"><b>${E(f)}</b> · ${E(invoiceLabel342(x))}</div>`:''}
           ${x.code==='magam'?'<div class="m">Contrat de deux rotations par semaine. Le passage est actuellement prévu le dimanche. Tarif à préciser.</div>':''}
           <div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px">
-          <label>Montant (MRU) ${input(`data-exp-amount="${code}"`,x.montant??'',`inputmode="decimal" ${x.facture&&x.statut!=='a_payer'?'readonly':''}`)}</label>
-          <label>Observation ${input('data-exp-note',x.note||'','maxlength="400"')}</label></div></div>`;
+          <label>${g.planned?'Prévu':'Montant'} (MRU) ${input(`data-exp-amount="${code}"`,x.montant??'',`inputmode="decimal" ${x.facture&&x.statut!=='a_payer'?'readonly':''}`)}</label>
+          ${g.planned?`<label>Réalisé (MRU) ${input('data-exp-paid',x.realise??'','inputmode="decimal"')}</label>`:''}
+          <label style="grid-column:1/-1">${g.planned?'Observation':'Fonction, téléphone ou mode de paiement'} ${input('data-exp-note',x.note||'','maxlength="400"')}</label></div>
+          ${g.planned?'<div class="m">Reste à réaliser · <span data-exp-left></span></div>':''}</div>`;
       }).join('')}
-      <div style="text-align:right;padding:5px;font-weight:700">Sous-total · <span data-exp-sub></span></div></section>`).join('');
+      <div style="text-align:right;padding:5px;font-weight:700">${g.planned?'Prévu':'Sous-total'} · <span data-exp-sub></span>${g.planned?'<div>Réalisé · <span data-exp-sub-paid></span></div><div>Reste à réaliser · <span data-exp-sub-left></span></div>':''}</div></section>`).join('');
     mdOpen(`<div id="editor342" style="min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px">
       <div class="row"><h2 style="font-size:18px;margin:0">Dépenses particulières</h2><button type="button" id="no" class="btn">Fermer</button></div>
       <div><b>${E(period342(d.mois))}</b> · ${can?'Le montant saisi pour un fournisseur crée ou actualise sa facture à payer lors de l’enregistrement.':'Consultation seule.'}</div>
+      <div class="m">${d.lignes.length} lignes · Le total hors paie reprend le montant prévu des autres dépenses. Les montants réalisés diminuent le reste à réaliser.</div>
       ${markup}
       <label>${E(provisionLabel342(d))} (MRU) ${input('id="provision342"',d.provision??'','inputmode="decimal"')}</label>
       <div class="m">Les renforts de manutention sont réglés en fin de service. Cette prévision figure uniquement en fin de synthèse.</div>
@@ -112,7 +123,21 @@ async function editExpenses342(b){
     const totals=()=>{
       let total=0;
       try{for(const section of root.querySelectorAll('section')){
-        let sub=0;for(const inp of section.querySelectorAll('[data-exp-amount]'))sub+=Math.round((parseMoney342(inp.value)||0)*100);
+        let sub=0,paid=0;
+        for(const row of section.querySelectorAll('[data-exp-row]')){
+          const amount=parseMoney342(row.querySelector('[data-exp-amount]').value);
+          const cents=Math.round((amount||0)*100);
+          sub+=cents;
+          const input=row.querySelector('[data-exp-paid]');
+          if(!input)continue;
+          const actual=parseMoney342(input.value),used=Math.round((actual||0)*100);
+          paid+=used;
+          row.querySelector('[data-exp-left]').textContent=actual==null&&amount==null?'—':fmt(cents-used);
+        }
+        if(section.dataset.expGroup==='autres'){
+          section.querySelector('[data-exp-sub-paid]').textContent=fmt(paid);
+          section.querySelector('[data-exp-sub-left]').textContent=fmt(sub-paid);
+        }
         section.querySelector('[data-exp-sub]').textContent=fmt(sub);total+=sub;
       }$('#total342').textContent=fmt(total);err.textContent=''}catch(e){$('#total342').textContent='—';err.textContent=e.message}
     };
@@ -124,7 +149,7 @@ async function editExpenses342(b){
         for(const r of root.querySelectorAll('[data-exp-row]')){
           const code=r.dataset.expRow;
           values.lignes.set(code,{libelle:r.querySelector('[data-exp-label]').value,montant:r.querySelector('[data-exp-amount]').value,
-            note:r.querySelector('[data-exp-note]').value,fournisseur:r.querySelector('[data-exp-vendor]')?.value??d.lignes.find(x=>x.code===code).fournisseur});
+            realise:r.querySelector('[data-exp-paid]')?.value,note:r.querySelector('[data-exp-note]').value,fournisseur:r.querySelector('[data-exp-vendor]')?.value??d.lignes.find(x=>x.code===code).fournisseur});
         }
         const change=changes342(d,values);
         if(!change){err.textContent='Aucune modification.';return}

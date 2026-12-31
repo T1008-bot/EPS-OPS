@@ -14,8 +14,8 @@ function groups342(d){
   const labels=new Map([
     ['bagagiste',titreParticulier343(d.titre)],
     ['nettoyage','Salaire nettoyage (particulier)'],
-    ['asecna','Salaire ASECNA (particulier)'],
     ['ville','Salaire NKC ville (particulier)'],
+    ['asecna','Salaire ASECNA (particulier)'],
     ['autres','Autres dépenses']
   ]);
   // Toute rubrique supplémentaire du modèle doit entrer dans le détail et les totaux.
@@ -41,62 +41,103 @@ function invoiceLabel342(x){
   return x.facture?("N° interne "+x.facture+" · "+({a_payer:'à payer',payee:'payée',annulee:'annulée'}[x.statut]||x.statut||'')):x.facturable?"À renseigner":"";
 }
 
+// Même base de calcul pour le classeur et le PDF. Dans la rubrique Autres, seul
+// le montant prévu entre dans le total. Les paiements diminuent le reste dû.
+function expenseGroups345(d){
+  const cents=v=>Math.round((parseMoney342(v)??0)*100);
+  return groups342(d).map(g=>{
+    const planned=g.key==='autres';
+    const amount=g.items.reduce((n,x)=>n+cents(x.montant),0);
+    const paid=planned?g.items.reduce((n,x)=>n+cents(x.realise),0):0;
+    return {...g,planned,total:amount/100,paid:paid/100,balance:(amount-paid)/100};
+  });
+}
+
 function expensesSheet342(wb,d){
   const name="Dépenses particulières",navy='132E4B',blue='195B9D',teal='006453',white='FFFFFF',muted='465F75',light='E6F2FF',green='DDF3EC';
-  const mr='#,##0.00;[Red](#,##0.00);"-"';
-  const sh=wb.addWorksheet(name,{properties:{tabColor:{argb:'FF096558'}},views:[{state:'frozen',ySplit:6,showGridLines:false,zoomScale:85,topLeftCell:'A7'}],
-    pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:1,horizontalCentered:true,margins:{left:.22,right:.22,top:.28,bottom:.42,header:.1,footer:.19}},
+  const mr='#,##0.00;[Red](#,##0.00);0.00';
+  const sh=wb.addWorksheet(name,{properties:{tabColor:{argb:'FF096558'}},views:[{state:'frozen',ySplit:4,showGridLines:false,zoomScale:85,topLeftCell:'A5'}],
+    pageSetup:{paperSize:9,orientation:'landscape',fitToPage:false,scale:78,horizontalCentered:true,margins:{left:.22,right:.22,top:.28,bottom:.42,header:.1,footer:.19}},
     headerFooter:{oddFooter:'&L&8EPS OPERATIONS   /   CONFIDENTIEL&R&8Page &P / &N'}});
-  [10,42,26,20,38,21].forEach((w,j)=>sh.getColumn(j+1).width=w);
+  [7,46,25,19,42,23].forEach((w,j)=>sh.getColumn(j+1).width=w);
   sh.getColumn(7).hidden=true;sh.getCell('G1').value='DEP342|'+d.mois+'|'+d.revision;
   const cell=(i,j,value,bg,ink,bold=false,size=11,align='left',end=j)=>{
     if(end>j)sh.mergeCells(i,j,i,end);
     const c=sh.getCell(i,j);c.value=value;c.font={name:'Calibri',bold,size,color:{argb:'FF'+ink}};
     c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+bg}};
     c.alignment={vertical:'middle',horizontal:align,indent:align==='center'?0:1,wrapText:align==='left',shrinkToFit:align!=='left'};
-    if(j===4&&align==='right')c.numFmt=mr;return c;
+    if(align==='right')c.numFmt=mr;return c;
   };
   const label=(i,str,bg,ink,size,h,bold=true)=>{cell(i,1,str,bg,ink,bold,size,'left',6);sh.getRow(i).height=h};
-  label(1,'EPS OPERATIONS      /      COMPTABILITÉ                                           CONFIDENTIEL     •     MRU',navy,'A8D5FF',10,21);
-  label(2,name+'     /     '+period342(d.mois),navy,white,18,34);
-  label(3,'Dépenses diverses     ·     Les intitulés des rubriques ne modifient pas les salaires.',blue,white,11,23);
-  label(4,'Saisissez les montants en bleu clair puis réimportez le classeur dans EPS. La facturation intervient uniquement après validation dans EPS.',light,blue,10,23,false);
-  sh.getRow(5).height=6;
-  ['Réf.','Libellé','Fournisseur','Montant (MRU)','Observation','Facture dans EPS'].forEach((v,i)=>cell(6,i+1,v,'DCE8F3',navy,true,10,'center'));
-  sh.getRow(6).height=24;
-  const refs=[];let i=7,sum=0;
-  for(const g of groups342(d)){
-    if(i>7)sh.getRow(i++).height=8;
-    if(g.key==='bagagiste')sh.getCell(i,7).value='TITRE342';
-    label(i++,g.label,g.key==='bagagiste'?'D1E8FF':blue,g.key==='bagagiste'?navy:white,11,24);
-    const begin=i;let subtotal=0;
-    for(const x of g.items){
-      const bg=i%2?white:'F4F7FA',amt=parseMoney342(x.montant);
+  label(1,'EPS OPERATIONS      /      COMPTABILITÉ                                           CONFIDENTIEL     •     MRU',navy,'A8D5FF',10,20);
+  label(2,name+'     /     '+period342(d.mois),navy,white,18,31);
+  label(3,'Hors paie     ·     Le total inclut le budget prévu des autres dépenses. Les montants réalisés réduisent le reste à réaliser.',blue,white,11,22);
+  label(4,'Modifiez les cellules bleu clair puis réimportez le classeur dans EPS. Les factures sont mises à jour après validation dans EPS.',light,blue,10,22,false);
+  const refs=[],groups=expenseGroups345(d);
+  // Les changements de rubrique portent leurs propres en-têtes, car les colonnes
+  // C, D et F ne jouent pas le même rôle dans la dernière partie du tableau.
+  const wrap=(s,n)=>String(s||'').split(/\r?\n/).reduce((h,t)=>h+Math.max(1,Math.ceil(t.length/n)),0);
+  let i=5,sum=0,height=0;
+  const newPage=()=>{sh.getRow(i-1).addPageBreak();height=0};
+  const pageHeight=565;
+  for(const [idx,g] of groups.entries()){
+    const rows=g.items.map(x=>{
+      const invoice=g.planned?'':invoiceLabel342(x);
+      const lines=Math.max(wrap(x.libelle,37),wrap(x.note,34),g.planned?1:wrap(x.fournisseur,20),wrap(invoice,18));
+      return {x,invoice,h:Math.min(408,Math.max(22,lines*15+5))};
+    });
+    const last=idx===groups.length-1;
+    const groupHeight=rows.reduce((a,r)=>a+r.h,0)+69+(last?30:0);
+    if(height&&(g.planned||height+8+groupHeight>pageHeight))newPage();
+    if(height){sh.getRow(i++).height=8;height+=8}
+    const headers=(suite=false)=>{
+      const editable=g.key==='bagagiste'&&!suite;
+      if(editable)sh.getCell(i,7).value='TITRE342';
+      label(i++,g.label+(suite?'  ·  suite':''),editable?'D1E8FF':blue,editable?navy:white,11,24);
+      const cols=g.planned?['N°','Désignation','Réalisé (MRU)','Prévu (MRU)','Observation','Reste à réaliser (MRU)']:
+        ['N°','Libellé','Fournisseur','Montant (MRU)','Fonction, téléphone ou mode de paiement','Facture dans EPS'];
+      cols.forEach((v,j)=>cell(i,j+1,v,'DCE8F3',navy,true,10,'center'));
+      sh.getRow(i++).height=22;height+=46;
+    };
+    headers();
+    const begin=i;
+    for(const [j,{x,invoice,h}] of rows.entries()){
+      const reserve=j===rows.length-1?23+(last?30:0):0;
+      if(j&&height+h+reserve>pageHeight){newPage();headers(true)}
+      const bg=j%2?'F4F7FA':white,amt=parseMoney342(x.montant);
       const locked=!!x.facture&&x.statut!=='a_payer',editable=x.code==='pneus'&&!x.fournisseur;
-      const ref=x.code==='t5'?'T5':x.code==='magam'?'ETS':'';
-      cell(i,1,ref,bg,muted,false,10,'center');
+      cell(i,1,j+1,bg,muted,false,10,'center');
       cell(i,2,x.libelle,light,blue,true);
-      cell(i,3,x.fournisseur||'',editable?'FFF0D6':bg,editable?'874408':muted);
       cell(i,4,amt,locked?bg:light,locked?muted:blue,true,11,'right');
       cell(i,5,x.note||'',light,blue,false,10);
-      cell(i,6,invoiceLabel342(x),bg,muted,false,10);
+      if(g.planned){
+        const paid=parseMoney342(x.realise);
+        cell(i,3,paid,light,blue,false,11,'right');
+        const balance=amt==null&&paid==null?'':(Math.round((amt||0)*100)-Math.round((paid||0)*100))/100;
+        cell(i,6,{formula:`IF(COUNT(C${i}:D${i})=0,"",ROUND(D${i}-C${i},2))`,result:balance},bg,teal,true,11,'right');
+      }else{
+        cell(i,3,x.fournisseur||'',editable?'FFF0D6':bg,editable?'874408':muted);
+        cell(i,6,invoice,bg,muted,false,10);
+      }
       sh.getCell(i,7).value=x.code;
-      sh.getRow(i).height=Math.max(30,Math.ceil(x.libelle.length/33)*15+6,Math.ceil((x.note||'').length/31)*14+6);
-      subtotal+=Math.round((amt||0)*100);i++;
+      sh.getRow(i++).height=h;height+=h;
     }
-    sum+=subtotal;refs.push('D'+i);
-    cell(i,1,'Sous-total',green,teal,true,11,'left',3);
-    cell(i,4,{formula:`ROUND(SUM(D${begin}:D${i-1}),2)`,result:subtotal/100},green,teal,true,11,'right');
-    cell(i,5,'',green,teal,false,10,'left',6);sh.getRow(i++).height=23;
+    sum+=Math.round(g.total*100);refs.push('D'+i);
+    const subtotal=(col,j,result)=>cell(i,j,{formula:`ROUND(SUM(${col}${begin}:${col}${i-1}),2)`,result},green,teal,true,11,'right');
+    cell(i,1,'Sous-total',green,teal,true,11,'left',g.planned?2:3);
+    subtotal('D',4,g.total);
+    if(g.planned){
+      subtotal('C',3,g.paid);subtotal('F',6,g.balance);
+      cell(i,5,'',green,teal);
+    }else cell(i,5,'',green,teal,false,10,'left',6);
+    sh.getRow(i++).height=23;height+=23;
   }
   if(!refs.length)throw Error('Aucune rubrique de dépenses disponible.');
   const total=sum/100,at=i;
   cell(i,1,'TOTAL DES DÉPENSES PARTICULIÈRES',navy,white,true,12,'left',3);
   cell(i,4,{formula:`ROUND(SUM(${refs.join(',')}),2)`,result:total},teal,white,true,12,'right');
-  cell(i,5,'Hors paie',navy,white,true,10,'left',6);
-  sh.getRow(i++).height=27;
-  label(i++,'ETS Magam · Deux rotations par semaine au contrat. Le passage est actuellement prévu le dimanche. Tarif par rotation à préciser.','EDF3F9',muted,10,23,false);
-  label(i++,'Manutention · Les agents de renfort sont payés à la fin de leur service. La provision du mois suivant reste à part.','EDF3F9',muted,10,23,false);
-  sh.pageSetup.printArea=`A1:F${i-1}`;sh.pageSetup.printTitlesRow='1:6';
+  cell(i,5,'Hors paie  ·  Autres dépenses au montant prévu',navy,white,true,10,'left',6);
+  sh.getRow(i).height=30;
+  sh.pageSetup.printArea=`A1:F${i}`;sh.pageSetup.printTitlesRow='1:4';
   return {totalRef:`'${name}'!D${at}`,total,provisionRef:null,provision:parseMoney342(d.provision),label:provisionLabel342(d)};
 }

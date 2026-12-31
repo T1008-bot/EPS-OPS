@@ -2,7 +2,9 @@
 
 La branche `main` est la référence de production de [EPS OPERATIONS](https://eps-ops-nkc.vercel.app/). Le dépôt contient les sources web. Les dossiers d’agents, les classeurs de paie, les identifiants privés et les données d’exploitation restent hors du dépôt.
 
-## Version 344
+## Version 345
+
+Les dépenses particulières suivent l’ordre du classeur comptable. La rubrique Autres dépenses distingue le budget, les dépenses réalisées et le solde. Seul le budget entre dans le total hors paie. La prévision des heures supplémentaires apparaît une seule fois, en fin de synthèse.
 
 La rubrique **Salaire manutention (particulier)** conserve le même intitulé dans le formulaire de dépenses et les deux exports. La réimportation reconnaît les anciens titres de cette rubrique.
 
@@ -10,7 +12,7 @@ Dans **Salaire et paie → Exporter la paie**, le PDF A4 et le classeur Excel re
 
 Le PDF regroupe toutes les pages dans un fichier. Pour le mois complet avec les dépenses particulières, choisir « Tout (tous les sites et services) ». Excel conserve les formules et la réimportation mensuelle. Le cumul annuel reste en lecture seule.
 
-## Compiler et vérifier la version 344
+## Compiler et vérifier la version 345
 
 Depuis la racine du dépôt avec Node.js 22 ou 24, exécuter les commandes suivantes.
 

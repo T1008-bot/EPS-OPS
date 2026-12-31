@@ -51,7 +51,7 @@ test('Chaque dépense apparaît une fois, y compris les nouvelles rubriques',()=
   const group=new Function(code('function titreParticulier343(','function parseMoney342(')+'return groups342')();
   const lignes=['bagagiste','asecna','nettoyage','ville','autres','Hors prévision','nettoyage'].map((rubrique,i)=>({rubrique,code:i}));
   const result=group({lignes,titre:'Salaire bagagiste'});
-  assert.deepEqual(result.map(g=>g.label),['Salaire manutention (particulier)','Salaire nettoyage (particulier)','Salaire ASECNA (particulier)','Salaire NKC ville (particulier)','Autres dépenses','Hors prévision']);
+  assert.deepEqual(result.map(g=>g.label),['Salaire manutention (particulier)','Salaire nettoyage (particulier)','Salaire NKC ville (particulier)','Salaire ASECNA (particulier)','Autres dépenses','Hors prévision']);
   assert.deepEqual(result.flatMap(g=>g.items.map(x=>x.code)).sort(),[0,1,2,3,4,5,6]);
   assert.equal(group({lignes,titre:'Titre personnalisé'})[0].label,'Titre personnalisé');
 });
@@ -72,4 +72,44 @@ test('Les anciens classeurs et les titres enregistrés reprennent la rubrique Ma
     assert.equal(data.p_lignes[0].montant,125);
     assert.equal(data.p_lignes[0].note,'Vérifié');
   }
+});
+
+test('Autres dépenses · réimporter le réalisé modifie le reste sans changer le prévu ni la provision',async()=>{
+  const d={mois:'2026-12-01',revision:3,editable:true,titre:'Salaire manutention (particulier)',provision:75,lignes:[
+    {code:'fixe',rubrique:'bagagiste',libelle:'Achat',fournisseur:'Fournisseur test',montant:50},
+    {code:'budget',rubrique:'autres',libelle:'Travaux',montant:120.35,realise:null}
+  ]};
+  const {importExpenses342,expenseGroups345}=new Function('month342','readExpenses342',
+    code('function titreParticulier343(','function expensesSheet342(')
+    +code('function changes342(','async function saveExpenses342(')
+    +'return {importExpenses342,expenseGroups345}')(()=>d.mois,async()=>d);
+  const sh={
+    G1:{v:'DEP342|2026-12-01|3'},G5:{v:'TITRE342'},A5:{v:d.titre},
+    G7:{v:'fixe'},B7:{v:'Achat'},C7:{v:'Fournisseur test'},D7:{v:50},
+    G12:{v:'budget'},B12:{v:'Travaux'},D12:{v:120.35},F12:{f:'D12-C12',v:120.35}
+  };
+  const syn={M1:{v:'EPS341|TOTAL|2026-12-01'},M10:{v:'PROVISION342'},K10:{v:75}};
+  const wb={SheetNames:['Synthèse','Dépenses particulières'],Sheets:{'Synthèse':syn,'Dépenses particulières':sh}};
+  // Colonne C vide à l'origine. La formule en F peut encore avoir sa valeur en cache.
+  assert.equal(await importExpenses342(wb),null);
+  sh.C12={v:'30,15'};
+  const {data,notes}=await importExpenses342(wb);
+  assert.equal(notes.length,1);
+  assert.match(notes[0],/réalisé/);
+  assert.equal(data.p_provision,75);
+  assert.equal(data.p_lignes[0].fournisseur,'Fournisseur test');
+  assert.ok(!('realise' in data.p_lignes[0]));
+  assert.equal(data.p_lignes[1].realise,30.15);
+  const avant=expenseGroups345(d);
+  Object.assign(d.lignes[1],data.p_lignes[1]);
+  const apres=expenseGroups345(d);
+  assert.deepEqual(apres.map(g=>g.total),avant.map(g=>g.total));
+  assert.equal(apres.reduce((total,g)=>total+g.total,0),170.35);
+  assert.equal(apres[1].paid,30.15);
+  assert.equal(apres[1].balance,90.2);
+  assert.equal(await importExpenses342(wb),null);
+  delete sh.C12;
+  assert.equal((await importExpenses342(wb)).data.p_lignes[1].realise,null);
+  sh.G1.v='DEP342|2026-12-01|2';
+  await assert.rejects(importExpenses342(wb),/export à jour/);
 });
