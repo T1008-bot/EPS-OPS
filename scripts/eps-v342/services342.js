@@ -368,9 +368,9 @@ function services342(wb,layout,extra){
     line(details.label||libellePrevision356,details.provisionRef,details.provision,true);
     if(caisse){
       const balance=solde355(amounts(all,'net'),details.provision??0,details.total,caisse.total);
-      const formula=`ROUND(G${n}+G${forecastRow}+G${expenseRow}-G${cashRow},2)`;
+      const formula=`ROUND(G${cashRow}-G${n}-G${forecastRow}-G${expenseRow},2)`;
       const status=sensSolde355(balance);
-      const statusFormula=`IF(G${at}>0,"Reste à financer",IF(G${at}<0,"Excédent","Équilibre"))`;
+      const statusFormula=`IF(G${at}>0,"Excédent",IF(G${at}<0,"Reste à financer","Équilibre"))`;
       band(overview,at,1,1,'Solde',NAVY,WHITE,12);
       band(overview,at,2,6,fx(statusFormula,status),NAVY,WHITE,11);
       band(overview,at,7,8,fx(formula,balance),NAVY,WHITE,13,true,'right').numFmt='"+ "#,##0.00;"− "#,##0.00;0.00';

@@ -2,11 +2,11 @@
 
 La branche `main` est la référence de production de [EPS OPERATIONS](https://eps-ops-nkc.vercel.app/). Le dépôt contient les sources web. Les dossiers d’agents, les classeurs de paie, les identifiants privés et les données d’exploitation restent hors du dépôt.
 
-## Version 356
+## Version 357
 
 Dans **Comptabilité → Salaire et paie → Situation globale**, sélectionner un mois et tous les sites et services. Le récapitulatif affiche le solde en MRU. Déplier le détail pour consulter les quatre montants en MRU. Le libellé « Prévisions heures supplémentaires » tient sur une ligne sur mobile.
 
-**Solde = salaires nets + prévision des heures supplémentaires de manutention + dépenses particulières − total des alimentations de caisse.** Un solde positif indique le montant restant à financer. Un solde négatif correspond à un excédent.
+**Solde = total des alimentations de caisse − salaires nets − prévision des heures supplémentaires de manutention − dépenses particulières.** Un solde positif indique un excédent. Un solde négatif indique le montant restant à financer. Un solde nul indique l’équilibre.
 
 Dans Excel et le PDF, le **Récapitulatif** se termine par le solde. Dans Excel, il se recalcule après modification des cellules sources. Les informations de contrôle restent dans les annexes. La prévision est comptée une seule fois. Les anciens classeurs validés restent inchangés.
 

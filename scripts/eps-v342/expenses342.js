@@ -80,12 +80,15 @@ function expenseGroups345(d){
 // Solde du mois en MRU. La prévision des heures figure à part et n’entre qu’une fois dans le solde.
 function solde355(salaires,prevision,depenses,alimentations){
   const cents=[salaires,prevision,depenses,alimentations].map(m=>Number.isFinite(m)?Math.round(m*100):NaN);
-  const total=cents[0]+cents[1]+cents[2],solde=total-cents[3];
+  const total=cents[0]+cents[1]+cents[2],solde=cents[3]-total;
   if(![...cents,total,solde].every(Number.isSafeInteger))throw Error('Montant du récapitulatif indisponible ou hors limites.');
   return solde/100;
 }
 function sensSolde355(valeur){
-  return valeur>0?'Reste à financer':valeur<0?'Excédent':'Équilibre';
+  return valeur>0?'Excédent':valeur<0?'Reste à financer':'Équilibre';
+}
+function montantSolde355(solde){
+  return solde.toLocaleString('fr-FR',{signDisplay:'exceptZero',minimumFractionDigits:Number.isInteger(solde)?0:2,maximumFractionDigits:2});
 }
 
 function expensesSheet342(wb,d){

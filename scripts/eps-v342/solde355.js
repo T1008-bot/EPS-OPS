@@ -24,10 +24,10 @@ function montant355(n,unite=true){
 }
 
 function ligneSolde355(solde){
-  const color=solde>0?'#8a4300':'#075c4b';
+  const color=solde<0?'#8a4300':'#075c4b';
   return `<span style="display:inline-flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;width:100%;color:${color}">
     <span><b>Solde</b> · ${sensSolde355(solde)}</span>
-    <strong style="font-size:17px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere">${montant355(solde)}</strong></span>`;
+    <strong style="font-size:17px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere">${montantSolde355(solde)} MRU</strong></span>`;
 }
 
 function soldeGlobal355(){
@@ -41,11 +41,11 @@ function zoneSolde355(){
 function detailSolde355({total,prevision,frais,encaisse,solde},ouvert){
   const poste=(label,value)=>`<div style="display:flex;flex-wrap:wrap;gap:2px 6px;padding-top:6px;align-items:baseline;letter-spacing:-.01em">
     <span>${label}</span><b style="font-variant-numeric:tabular-nums;text-align:right;margin-left:auto;overflow-wrap:anywhere">${montant355(value,false)}</b></div>`;
-  return `<div style="border:1px solid var(--b);border-radius:10px;background:${solde>0?'#fff6e9':'#e9f8f3'};color:#183450;padding:10px clamp(8px,2.5vw,13px)">
+  return `<div style="border:1px solid var(--b);border-radius:10px;background:${solde<0?'#fff6e9':'#e9f8f3'};color:#183450;padding:10px clamp(8px,2.5vw,13px)">
     <details${ouvert?' open':''} style="margin-bottom:6px"><summary style="cursor:pointer"><b>Récapitulatif</b> · MRU</summary>
     <div style="margin-top:8px;border-top:1px solid var(--b);font-size:clamp(12px,3.35vw,14px)">
-    ${poste('Salaires nets',total)}${poste('+ '+libellePrevision356,prevision)}
-    ${poste('+ Dépenses particulières',frais)}${poste('− Total des alimentations',encaisse)}
+    ${poste('Total des alimentations',encaisse)}${poste('− Salaires nets',total)}
+    ${poste('− '+libellePrevision356,prevision)}${poste('− Dépenses particulières',frais)}
     </div></details>
     ${ligneSolde355(solde)}
   </div>`;

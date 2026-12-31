@@ -70,7 +70,7 @@ test('Les quatre modes sont détaillés en Excel, avec un seul total dans le ré
   assert.equal(cell(17,1,'Récapitulatif'),'Solde');
   assert.equal(cell(18,1,'Récapitulatif'),undefined);
   assert.ok(![...syn.cells.values()].some(c=>/à renseigner|Net estimé =|Congés à vérifier|Les propositions/.test(String(c.value))));
-  assert.deepEqual(cell(17,7,'Récapitulatif'),{formula:'ROUND(G10+G16+G15-G12,2)',result:3666.51});
+  assert.deepEqual(cell(17,7,'Récapitulatif'),{formula:'ROUND(G12-G10-G16-G15,2)',result:-3666.51});
   assert.equal(cell(17,2,'Récapitulatif').result,'Reste à financer');
   assert.match(cell(16,1,'Récapitulatif'),/^Prévisions heures supplémentaires · Manutention · janvier 2027$/);
   assert.equal(cell(16,7,'Récapitulatif'),120);
@@ -86,8 +86,8 @@ test('La même somme est imprimée dans le récapitulatif et sur la page de cais
   assert.equal(pages[0].filter(t=>t.startsWith(title)).length,1);
   assert.equal(pages[0].filter(t=>t==='1 528,49').length,1);
   assert.equal(pages[0].filter(t=>t==='Solde · Reste à financer').length,1);
-  assert.ok(pages[0].includes('3 666,51'));
-  assert.ok(pages[0].findIndex(t=>t.startsWith('Prévision'))<pages[0].indexOf('3 666,51'));
+  assert.ok(pages[0].includes('-3 666,51'));
+  assert.ok(pages[0].findIndex(t=>t.startsWith('Prévision'))<pages[0].indexOf('-3 666,51'));
   assert.ok(pages.at(-1).includes('Autre · Dépôt mobile'));
   assert.ok(pages.at(-1).includes('1 528,49'));
   assert.ok(!pages.at(-1).includes('Hors paie'));
@@ -95,20 +95,20 @@ test('La même somme est imprimée dans le récapitulatif et sur la page de cais
 
 test('Le solde mensuel se recalcule en centimes et conserve son signe dans les deux documents',async()=>{
   for(const [versement,net,libelle,montant] of [
-    [0,5195,'Reste à financer','5 195'],
+    [0,-5195,'Reste à financer','-5 195'],
     [5195,0,'Équilibre','0'],
-    [5220.40,-25.40,'Excédent','-25,40']
+    [5220.40,25.40,'Excédent','+25,40']
   ]){
     const {exp,cell,pages}=exportTest({expenses,caisse:versement?[{...caisse[0],montant:versement}]:[]});
     await exp.build();await exp.pdf();
     assert.equal(cell(17,7,'Récapitulatif').result,net);
     assert.equal(cell(17,2,'Récapitulatif').result,libelle);
-    assert.match(cell(17,2,'Récapitulatif').formula,/G17/);
+    assert.equal(cell(17,2,'Récapitulatif').formula,'IF(G17>0,"Excédent",IF(G17<0,"Reste à financer","Équilibre"))');
     assert.ok(pages[0].includes('Solde · '+libelle));
     assert.ok(pages[0].includes(montant));
   }
 });
-test('Ne jamais soustraire une caisse absente, ni produire de solde partiel',async()=>{
+test('Une caisse ou des dépenses indisponibles empêchent de produire un solde partiel',async()=>{
   for(const params of [{expenses},{caisse},{expenses,caisse:null},{annual:true,caisse}]){
     const {exp,sheets,pages}=exportTest(params);
     await exp.build();await exp.pdf();

@@ -21,10 +21,10 @@ function app(props={}){
 test('Récapitulatif · les montants réels des dépenses prévisionnelles ne sont pas ajoutés à nouveau',()=>{
   const s=app();
   const bilan=s.situation355(rows,expenses,etat.lignes);
-  assert.deepEqual({...bilan},{total:5000.25,prevision:120.5,frais:75.11,encaisse:3000.35,solde:2195.51});
-  assert.equal(s.situation355(rows,{...expenses,provision:null},[]).solde,5075.36);
+  assert.deepEqual({...bilan},{total:5000.25,prevision:120.5,frais:75.11,encaisse:3000.35,solde:-2195.51});
+  assert.equal(s.situation355(rows,{...expenses,provision:null},[]).solde,-5075.36);
   assert.equal(s.solde355(.1,.2,0,.3),0);
-  assert.equal(s.solde355(30,80,0,120),-10);
+  assert.equal(s.solde355(30,80,0,120),10);
   assert.throws(()=>s.situation355(rows,expenses,[{montant:null}]));
   assert.throws(()=>s.situation355(rows,{...expenses,provision:'?able'},[]));
   assert.throws(()=>s.solde355(10,50,12,undefined));
@@ -33,14 +33,18 @@ test('Situation globale · recalcul après changement des salaires, de la prévi
   const s=app();
   await s.actualiserSolde355();
   const html=()=>s.zone.innerHTML.replace(/[\u202f\u00a0]/g,' ');
-  assert.match(html(),/2 195,51 MRU/);
-  assert.match(html(),/Prévisions heures supplémentaires/);
+  assert.match(html(),/Reste à financer/);
+  assert.match(html(),/-2 195,51 MRU/);
+  assert.match(html(),/Total des alimentations.*− Salaires nets.*− Prévisions heures supplémentaires.*− Dépenses particulières/s);
   s.CPD=[{net:4000}];
   await s.actualiserSolde355();
-  assert.match(html(),/1 195,26 MRU/);
+  assert.match(html(),/-1 195,26 MRU/);
   s.annexesPaie350=async()=>({expenses:{...expenses,provision:0},etat:{mois,lignes:[{montant:5000}]}});
   await s.actualiserSolde355();
-  assert.match(html(),/Excédent/);assert.match(html(),/-924,89 MRU/);
+  assert.match(html(),/Excédent/);assert.match(html(),/\+924,89 MRU/);
+  s.CPD=[{net:4924.89}];
+  await s.actualiserSolde355();
+  assert.match(html(),/Équilibre/);assert.match(html(),/>0 MRU</);
 });
 test('Le solde est réservé au mois global et une erreur de lecture ne vaut jamais zéro',async()=>{
   for(const opts of [{CPY:true},{VUE:true},{PSEL:'nett'},{cpRead339:()=>false}]){

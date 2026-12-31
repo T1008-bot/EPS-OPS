@@ -159,7 +159,7 @@ async function pdf343({selected,all},extra){
     item(provisionLabel342(extra),parseMoney342(extra.provision));
     if(solde!=null){
       const etat=sensSolde355(solde);
-      const montant=Number.isInteger(solde)?money(solde):solde.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
+      const montant=montantSolde355(solde);
       rect(left,y,width,9,NAVY);
       text('Solde · '+etat,left+1.5,y+5.9,10,true,WHITE);
       text(montant,right-1.5,y+5.9,10,true,WHITE,'right');y+=9;
