@@ -49,6 +49,11 @@ s=require('./planning354.cjs')(s);
 change('SPG.includes(CPT)) ? "p" : ""}" data-a="cpt" data-k="${k}">${l}</button>`).join("")}</div>`',
   'SPG.includes(CPT)) ? "p" : ""}" data-a="cpt" data-k="${k}">${l}</button>`).join("")}${!VUE&&cpRead339()?`<button type="button" class="btn" id="openCaisse350" data-a="caisse350">Alimentation de caisse</button>`:""}</div>`');
 s+='\n;\n'+part('caisse350.js')+'\n'+part('caisse350-api.js')+'\n';
+s+='\n;\n'+part('solde355.js')+'\n';
+change('${cpPanel346()}${cpLeavePanel349(L)}','${cpPanel346()}${zoneSolde355()}${cpLeavePanel349(L)}');
+change('mn.innerHTML = backBar(h) + h; post(mn);','mn.innerHTML = backBar(h) + h; post(mn); if(ref==="compta")void actualiserSolde355();');
+change('cpPatch337(cpFilter349(data));\n        cpError337=false;', 'cpPatch337(cpFilter349(data));\n        cpError337=false;void actualiserSolde355();');
+change("cpError337=true;\n        toast((accepted?", "cpError337=true;void actualiserSolde355();\n        toast((accepted?");
 new vm.Script(s);const out={[file]:s};
 const fiche='dist/eps-app-v266-1.js', before=read(fiche);
 const marker='cg: cgR.data || []';
@@ -58,7 +63,7 @@ new vm.Script(out[fiche]);
 for(const [f,n] of [['dist/index.html',10],['dist/sw.js',1]]){
   const txt=read(f);
   if(txt.split('341-paie-equipes').length!==n+1)throw Error('Version inattendue dans '+f);
-  out[f]=txt.replaceAll('341-paie-equipes','354-paie-compacte');
+  out[f]=txt.replaceAll('341-paie-equipes','355-solde');
 }
 for(const [f,txt] of Object.entries(out))fs.writeFileSync(f,txt);
 }

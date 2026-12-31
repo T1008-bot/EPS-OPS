@@ -1,7 +1,7 @@
 {
   "name": "eps-ops",
   "private": true,
-  "version": "354.0.0",
+  "version": "355.0.0",
   "scripts": {
     "build": "node scripts/eps-ops-v266/build.mjs",
     "test": "node --test scripts/eps-v342/paie343.test.cjs scripts/eps-v342/justificatif348.test.cjs scripts/eps-v342/conges349-ui.test.cjs scripts/eps-v342/conges349-export.test.cjs scripts/eps-v342/caisse350-*.test.cjs scripts/eps-v342/controle353.test.cjs scripts/eps-v342/*354.test.cjs",

@@ -36,7 +36,7 @@ async function exportCells(rows,params=monthly,alerts){
   await factory({Workbook},rows,params,helpers).build();
   return (r,c,sheet='Nettoyage AINO')=>sheets.get(sheet).getCell(r,c).value;
 }
-const leave='Congés',plus='Compléments',minus='Retenues',syn='Synthèse';
+const leave='Congés',plus='Compléments',minus='Retenues',syn='Récapitulatif';
 test('Le brut avancé et la neutralisation du mois de congé sont inclus une seule fois',async()=>{
   const a={...row,net:10500,conge349:{ajout:5500,libelle:'Janvier +5 500 MRU'}};
   const b={...row,matricule:'02',cle:'0002',net:0,conge349:{deduction:5000,libelle:'Décembre -5 000 MRU'}};
@@ -65,18 +65,18 @@ test('Le cumul annuel affiche les montants et les alertes, la paie ordinaire ne 
   assert.equal(c(9,6,leave),5000);
   assert.equal(c(9,5,leave),5000);
   assert.match(c(9,12,leave),/À vérifier/);
-  assert.match(c(13,1,syn),/1 dossier/);
+  assert.equal(c(13,1,syn),undefined);
   const ordinary=await exportCells([row]);
   assert.equal(ordinary(10,26),undefined);
   assert.equal(ordinary(10,4),5000);
   assert.equal(ordinary(10,7).formula,'ROUND(D10-E10+F10,2)');
   assert.equal(ordinary(10,3),'Agent');
 });
-test('Le congé sans ligne est détaillé dans l’annexe, signalé en synthèse et exclu du net',async()=>{
+test('Le congé sans ligne est détaillé dans l’annexe, exclu du net et des notes du récapitulatif',async()=>{
   const alerts=new WeakMap(),rows=[row];
   alerts.set(rows,['Agent sans matricule · vérifier janvier']);
   const c=await exportCells(rows,monthly,values=>alerts.get(values)||[]);
-  assert.match(c(13,1,syn),/Congés à vérifier/);
+  assert.equal(c(13,1,syn),undefined);
   assert.match(c(12,1,leave),/CONGÉS HORS PAIE/);
   assert.equal(c(13,1,leave),alerts.get(rows)[0]);
   assert.equal(c(10,7,syn).result,5000);

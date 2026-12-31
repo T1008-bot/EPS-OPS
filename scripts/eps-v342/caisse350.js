@@ -165,7 +165,7 @@ async function editCaisse350(button){
       busy=true;controls.forEach(el=>el.disabled=true);save.textContent='Enregistrement…';err.textContent='';
       try{
         await saveCaisse350(mois,d.version,lines);
-        if(active()){mdClose();toast('Alimentation de caisse enregistrée · '+period342(mois))}
+        if(active()){mdClose();toast('Alimentation de caisse enregistrée · '+period342(mois));void actualiserSolde355()}
       }catch(e){err.textContent=e.message||'Enregistrement impossible. Vérifiez le mois et réessayez.'}
       finally{busy=false;controls.forEach(el=>el.disabled=false);save.textContent='Enregistrer';refresh()}
     };

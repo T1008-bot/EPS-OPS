@@ -21,7 +21,7 @@ function simulate(byMonth) {
     E:escape,MOIS:['Janvier','Février'],AG:[],PB:[['test','Équipe','#123456']],PGO:{},STAT:{},PATEL:{},
     pMatch:r=>session.PSEL==='tout'||r.groupe===session.PSEL, cpId337:()=>1, cpMoney337:v=>Math.round(v*100)/100,
     pBlocs:()=>['test'],pBloc:()=> 'test',pGrp:r=>r.groupe,cpRead339:()=>true,pSelLab:()=>session.PSEL,
-    month342:()=> '2025-01-01',fd:v=>v,head:()=>'',cpPanel346:()=>'',cpIdle337:async()=>{},
+    month342:()=> '2025-01-01',fd:v=>v,head:()=>'',zoneSolde355:()=>'',cpPanel346:()=>'',cpIdle337:async()=>{},
     sb:{rpc:async(name,p)=>{
       assert.equal(name,'paie_lire346');
       return {data:{mois:'2025-01-01',lignes:[],autorise:true,...byMonth[p.p_mois]}};

@@ -2,6 +2,14 @@
 
 La branche `main` est la référence de production de [EPS OPERATIONS](https://eps-ops-nkc.vercel.app/). Le dépôt contient les sources web. Les dossiers d’agents, les classeurs de paie, les identifiants privés et les données d’exploitation restent hors du dépôt.
 
+## Version 355
+
+Dans **Comptabilité → Salaire et paie → Situation globale**, sélectionner un mois et tous les sites et services. Le récapitulatif affiche le solde en MRU. Déplier le détail pour consulter les quatre montants.
+
+**Solde = salaires nets + prévision des heures supplémentaires de manutention + dépenses particulières − total des alimentations de caisse.** Un solde positif indique le montant restant à financer. Un solde négatif correspond à un excédent.
+
+Dans Excel et le PDF, le **Récapitulatif** se termine par le solde. Dans Excel, il se recalcule après modification des cellules sources. Les informations de contrôle restent dans les annexes. La prévision est comptée une seule fois. Les anciens classeurs validés restent inchangés.
+
 ## Version 354
 
 Les exports mensuels et annuels Excel et PDF présentent la base due, le total des retenues, le total des compléments et le net par agent et par service. Trois annexes détaillent les retenues, les compléments et les congés. Les heures supplémentaires proposées figurent en attente. Une fois validées et incluses dans la prime, elles sont présentées séparément et comptées une seule fois.

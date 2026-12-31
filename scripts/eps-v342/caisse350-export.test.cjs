@@ -53,35 +53,67 @@ function exportTest(params){
   return {exp,sheets,pages,cell:(r,c,name=title)=>sheets.get(name).getCell(r,c).value};
 }
 
-test('Les quatre modes sont détaillés en Excel, avec un seul total en synthèse et la prévision en dernière ligne',async()=>{
+test('Les quatre modes sont détaillés en Excel, avec un seul total dans le récapitulatif et le solde en dernière ligne',async()=>{
   const {exp,sheets,cell}=exportTest({expenses,caisse});
   await exp.build();
-  assert.deepEqual([...sheets.keys()],['Synthèse','Nettoyage AINO','Retenues','Compléments','Congés','Dépenses particulières',title]);
+  assert.deepEqual([...sheets.keys()],['Récapitulatif','Nettoyage AINO','Retenues','Compléments','Congés','Dépenses particulières',title]);
   assert.equal(cell(5,2).toISOString(),'2026-11-27T00:00:00.000Z');
   assert.deepEqual(caisse.map((r,i)=>cell(5+i,3)),caisse.map(r=>r.par));
   assert.deepEqual(caisse.map((r,i)=>cell(5+i,4)),['Chèque','Virement','Cash','Autre · Dépôt mobile']);
   assert.equal(cell(6,5),1056.09);
   assert.deepEqual(cell(9,5),{formula:'ROUND(SUM(E5:E8),2)',result:1528.49});
-  const syn=sheets.get('Synthèse');
+  const syn=sheets.get('Récapitulatif');
   assert.equal([...syn.cells.values()].filter(c=>String(c.value).startsWith(title)).length,1);
-  assert.deepEqual(cell(14,7,'Synthèse'),{formula:"'Alimentation de caisse'!E9",result:1528.49});
-  assert.equal(cell(10,7,'Synthèse').result,5000);
-  assert.equal(cell(17,7,'Synthèse').result,75);
-  assert.equal(cell(18,7,'Synthèse'),120);
-  assert.equal(cell(18,9,'Synthèse'),'PROVISION342');
-  assert.equal(syn.pageSetup.printArea,'A$1:H$18');
+  assert.deepEqual(cell(12,7,'Récapitulatif'),{formula:"'Alimentation de caisse'!E9",result:1528.49});
+  assert.equal(cell(10,7,'Récapitulatif').result,5000);
+  assert.equal(cell(15,7,'Récapitulatif').result,75);
+  assert.equal(cell(17,1,'Récapitulatif'),'Solde');
+  assert.equal(cell(18,1,'Récapitulatif'),undefined);
+  assert.ok(![...syn.cells.values()].some(c=>/à renseigner|Net estimé =|Congés à vérifier|Les propositions/.test(String(c.value))));
+  assert.deepEqual(cell(17,7,'Récapitulatif'),{formula:'ROUND(G10+G16+G15-G12,2)',result:3666.51});
+  assert.equal(cell(17,2,'Récapitulatif').result,'Reste à financer');
+  assert.equal(cell(16,7,'Récapitulatif'),120);
+  assert.equal(cell(16,9,'Récapitulatif'),'PROVISION342');
+  assert.equal(syn.pageSetup.printArea,'A$1:H$17');
   assert.equal(sheets.get(title).pageSetup.printArea,'A$1:E$9');
 });
 
-test('La même somme est imprimée en synthèse et sur la page de caisse du PDF',async()=>{
+test('La même somme est imprimée dans le récapitulatif et sur la page de caisse du PDF',async()=>{
   const {exp,pages}=exportTest({expenses,caisse});
   await exp.pdf();
   assert.equal(pages.length,4);
   assert.equal(pages[0].filter(t=>t.startsWith(title)).length,1);
   assert.equal(pages[0].filter(t=>t==='1 528,49').length,1);
+  assert.equal(pages[0].filter(t=>t==='Solde · Reste à financer').length,1);
+  assert.ok(pages[0].includes('3 666,51'));
+  assert.ok(pages[0].findIndex(t=>t.startsWith('Prévision'))<pages[0].indexOf('3 666,51'));
   assert.ok(pages.at(-1).includes('Autre · Dépôt mobile'));
   assert.ok(pages.at(-1).includes('1 528,49'));
   assert.ok(!pages.at(-1).includes('Hors paie'));
+});
+
+test('Le solde mensuel se recalcule en centimes et conserve son signe dans les deux documents',async()=>{
+  for(const [versement,net,libelle,montant] of [
+    [0,5195,'Reste à financer','5 195'],
+    [5195,0,'Équilibre','0'],
+    [5220.40,-25.40,'Excédent','-25,40']
+  ]){
+    const {exp,cell,pages}=exportTest({expenses,caisse:versement?[{...caisse[0],montant:versement}]:[]});
+    await exp.build();await exp.pdf();
+    assert.equal(cell(17,7,'Récapitulatif').result,net);
+    assert.equal(cell(17,2,'Récapitulatif').result,libelle);
+    assert.match(cell(17,2,'Récapitulatif').formula,/G17/);
+    assert.ok(pages[0].includes('Solde · '+libelle));
+    assert.ok(pages[0].includes(montant));
+  }
+});
+test('Ne jamais soustraire une caisse absente, ni produire de solde partiel',async()=>{
+  for(const params of [{expenses},{caisse},{expenses,caisse:null},{annual:true,caisse}]){
+    const {exp,sheets,pages}=exportTest(params);
+    await exp.build();await exp.pdf();
+    assert.equal([...sheets.get('Récapitulatif').cells.values()].some(c=>c.value==='Solde'),false);
+    assert.equal(pages.flat().some(t=>t.startsWith('Solde ·')),false);
+  }
 });
 
 test('Un mois vide indique zéro, les exports sans caisse et le cumul annuel sont inchangés',async()=>{
@@ -89,14 +121,14 @@ test('Un mois vide indique zéro, les exports sans caisse et le cumul annuel son
   await exp.build();
   assert.match(cell(5,1),/Aucun encaissement/);
   assert.equal(cell(6,5).result,0);
-  assert.equal(cell(14,7,'Synthèse').result,0);
+  assert.equal(cell(12,7,'Récapitulatif').result,0);
   for(const params of [{},{caisse:null},{annual:true,caisse}]){
     const e=exportTest(params);
     await e.exp.build();
     assert.equal(e.sheets.has(title),false);
   }
 });
-test('Une erreur de montant, de date ou de mode interrompt les deux exports au lieu de fausser la synthèse',async()=>{
+test('Une erreur de montant, de date ou de mode interrompt les deux exports au lieu de fausser le récapitulatif',async()=>{
   for(const patch of [{montant:0},{montant:-1},{date:'2026-11-31'},{mode:'autre'},{mode:'invalide'},{par:'  '}]){
     const {exp}=exportTest({caisse:[{...caisse[0],...patch}]});
     await assert.rejects(exp.build(),/Encaissement|montant/);

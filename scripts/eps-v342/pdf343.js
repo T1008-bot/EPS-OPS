@@ -37,7 +37,6 @@ async function pdf343({selected,all},extra){
   const receipts={labels:['N°','Date','Par','Mode','Montant (MRU)'],widths:[13,34,101,84,45],first:4,net:4};
   const caisse=caisseExport350();
   const numeric=(t,j)=>j>=t.first&&(j<=t.net||t===budget&&j===5);
-  const blank=a=>a.filter(r=>annual?!+r.salaire_base:r.salaire_base==null).length;
   const expenses=extra?expenseGroups345(extra):[];
   const expenseTotal=round(expenses.reduce((a,g)=>a+g.total,0));
   if(extra&&!expenses.length)throw Error('Aucune rubrique de dépenses disponible.');
@@ -46,7 +45,7 @@ async function pdf343({selected,all},extra){
   doc.setProperties({title:'Paie · '+tag,subject:dates,author:'EPS OPERATIONS'});
   function pageStart(continued=false){
     if(page++)doc.addPage('a4','landscape');
-    pageNotes[page]=table.note||'Net estimé = base due - retenues + compléments.';
+    pageNotes[page]=table===summary?'':table.note||'Net estimé = base due - retenues + compléments.';
     text('EPS OPERATIONS    /    PAIE',left,10,8.5,true,ink);
     text(tag+'    /    '+dates,right,10,9,true,GRAY,'right');
     text(heading+(continued?'  ·  suite':''),left,19,15,true,NAVY);
@@ -136,33 +135,34 @@ async function pdf343({selected,all},extra){
     });
   }
   const cap=a=>a.length+' pers.    /    Net estimé   '+money(total(a,'net'))+' MRU';
-  section(summary,'Synthèse de la paie',cap(all),BLUE);
+  section(summary,'Récapitulatif de la paie',cap(all),BLUE);
   const lines=[];
   for(const s of selected)for(const b of s.blocks)lines.push(cells([s.title,b.title,b.people.length,...stats(b.people)]));
   lines.push(cells(['TOTAL DE LA PAIE','',all.length,...stats(all)],'total',2));
   printRows(lines);
   const orphelines=alertesHorsPaie349();
-  const pending=orphelines.length+all.filter(r=>amounts.get(r).conge.alerte).length;
-  const pendingHours=all.filter(r=>amounts.get(r).attenteHs>0).length;
-  const checks=[blank(all)&&('Bases manquantes ou nulles · '+blank(all)),
-    pending&&('Congés à vérifier · '+pending),
-    pendingHours&&('HS en attente hors net · '+pendingHours+' pers. (voir Compléments)')].filter(Boolean);
-  if(checks.length){
-    if(y+9>bottom)pageStart(true);
-    y+=2;rect(left,y,width,7,PEACH);
-    text(checks.join('    /    '),left+1.5,y+4.7,9,true,AMBER);y+=7;
-  }
+  // Garder les encaissements, les dépenses, le solde et la prévision sur la même page.
+  const solde=caisse&&extra?solde355(total(all,'net'),parseMoney342(extra.provision)??0,expenseTotal,caisse.total):null;
+  const blockHeight=(caisse?11:0)+(extra?3+6.3+2*7.5:0)+(solde==null?0:9);
+  if(y+blockHeight>bottom)pageStart(true);
   if(caisse){
-    if(y+12+(extra?27:0)>bottom)pageStart(true);
     y+=3;rect(left,y,width,8,MINT);
     text(caisse.title+' · Total des encaissements du compte paie',left+1.5,y+5.3,9,true,TEAL);
     text(money(caisse.total),right-1.5,y+5.3,9,true,TEAL,'right');y+=8;
   }
   if(extra){
-    if(y+27>bottom)pageStart(true);
     y+=3;banner('Dépenses et prévisions hors paie');
-    for(const [title,v] of [['Dépenses particulières',expenseTotal],[provisionLabel342(extra),parseMoney342(extra.provision)]]){
+    const item=(title,v)=>{
       text(title,left+1.5,y+5,9,true,NAVY);text(money(v),right-1.5,y+5,9,true,TEAL,'right');y+=7.5;line(y);
+    };
+    item('Dépenses particulières',expenseTotal);
+    item(provisionLabel342(extra),parseMoney342(extra.provision));
+    if(solde!=null){
+      const etat=sensSolde355(solde);
+      const montant=Number.isInteger(solde)?money(solde):solde.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
+      rect(left,y,width,9,NAVY);
+      text('Solde · '+etat,left+1.5,y+5.9,10,true,WHITE);
+      text(montant,right-1.5,y+5.9,10,true,WHITE,'right');y+=9;
     }
   }
   function payTotal(label,a,kind){

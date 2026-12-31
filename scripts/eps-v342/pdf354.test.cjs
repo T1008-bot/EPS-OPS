@@ -57,7 +57,7 @@ test('Heures proposées seules, détail paginé et aucun ajout au net',async()=>
   const pages=await print([agent({heures:'102 h',attenteHs:5200,motifHs:motif.join('\n')})]);
   const [summary,service,earned]=pages;
   assert.ok(summary.includes('5 000')&&service.includes('5 000'));
-  assert.ok(summary.some(x=>x.includes('HS en attente hors net')));
+  assert.ok(!summary.some(x=>/HS en attente hors net|Net estimé =|Congés à vérifier|Bases manquantes/.test(x)));
   assert.ok(earned.includes('HS en attente')&&earned.includes('102 h')&&earned.includes('5 200'));
   assert.ok(pages.length>=5);
   const printed=pages.flat().filter(s=>s.startsWith('Intervention '));

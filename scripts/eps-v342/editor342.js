@@ -72,7 +72,7 @@ async function importExpenses342(wb){
   if(values.lignes.size!==d.lignes.length)throw Error("La liste des dépenses a changé. Utilisez un export à jour.");
   const syn=sheets.find(x=>[x.M1,x.I1].some(c=>String(c?.v||'').startsWith('EPS341|TOTAL|')));
   const k=syn&&Object.keys(syn).find(c=>/^[MI]\d+$/.test(c)&&syn[c].v==="PROVISION342");
-  if(!k)throw Error('Ligne de prévision manquante en fin de synthèse.');
+  if(!k)throw Error('Ligne de prévision manquante dans le récapitulatif.');
   values.provision=val(syn[(k[0]==='I'?'G':'K')+k.slice(1)]);
   return changes342(d,values);
 }
@@ -86,6 +86,7 @@ async function writeExpenses346(params,rows=[]){
   if(!cpRead339()||VUE||!cpVisible337()||CPY||PSEL!=='tout'||month342()!==params.p_mois)throw Error("Rechargez le mois de paie avant d’enregistrer.");
   const {data,error}=await sb.rpc("paie_depenses_sauver342",{...params,p_paie:rows});
   if(error)throw error;
+  if(!rows.length)void actualiserSolde355();
   return data;
 }
 
@@ -139,7 +140,7 @@ async function editExpenses342(b){
       <div class="m"><span id="expCount346">${d.lignes.length}</span> lignes · Le total hors paie reprend le montant prévu des autres dépenses. Les montants réalisés diminuent le reste à réaliser.</div>
       ${markup}
       <label>${E(provisionLabel342(d))} (MRU) ${input('id="provision342"',d.provision??'','inputmode="decimal"')}</label>
-      <div class="m">Les renforts de manutention sont réglés en fin de service. Cette prévision figure uniquement en fin de synthèse.</div>
+      <div class="m">Les renforts de manutention sont réglés en fin de service. La prévision entre dans le calcul du solde.</div>
       <div style="position:sticky;bottom:0;background:white;padding:9px 0;border-top:1px solid #cbd9ea;z-index:3">
       <div class="row"><b>Total hors paie · <span id="total342"></span></b>${can?'<button type="button" id="save342" class="btn p">Enregistrer le mois</button>':''}</div>
       <div role="status" id="err342" style="color:#93330d;font-size:14px"></div></div></div>`);
