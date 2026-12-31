@@ -365,7 +365,7 @@ function services342(wb,layout,extra){
     const expenseRow=at;
     line('Dépenses particulières',details.totalRef,details.total,false);
     const forecastRow=at;
-    line(details.label||'Prévision des heures supplémentaires de manutention',details.provisionRef,details.provision,true);
+    line(details.label||libellePrevision356,details.provisionRef,details.provision,true);
     if(caisse){
       const balance=solde355(amounts(all,'net'),details.provision??0,details.total,caisse.total);
       const formula=`ROUND(G${n}+G${forecastRow}+G${expenseRow}-G${cashRow},2)`;

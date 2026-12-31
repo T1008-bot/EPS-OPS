@@ -58,7 +58,8 @@ function parseMoney342(x){
   return Number(v);
 }
 
-function provisionLabel342(d){return "Prévision des heures supplémentaires de manutention · "+period342(d.mois,1)}
+const libellePrevision356="Prévisions heures supplémentaires";
+function provisionLabel342(d){return libellePrevision356+" · Manutention · "+period342(d.mois,1)}
 
 function invoiceLabel342(x){
   return x.facture?("N° interne "+x.facture+" · "+({a_payer:'à payer',payee:'payée',annulee:'annulée'}[x.statut]||x.statut||'')):x.facturable?"À renseigner":"";

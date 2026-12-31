@@ -19,8 +19,8 @@ function situation355(rows,expenses,caisse){
   return {total,prevision,frais,encaisse,solde:solde355(total,prevision,frais,encaisse)};
 }
 
-function montant355(n){
-  return n.toLocaleString('fr-FR',{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2})+' MRU';
+function montant355(n,unite=true){
+  return n.toLocaleString('fr-FR',{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2})+(unite?' MRU':'');
 }
 
 function ligneSolde355(solde){
@@ -39,12 +39,12 @@ function zoneSolde355(){
 }
 
 function detailSolde355({total,prevision,frais,encaisse,solde},ouvert){
-  const poste=(label,value)=>`<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding-top:6px;align-items:baseline">
-    <span>${label}</span><b style="font-variant-numeric:tabular-nums;text-align:right;max-width:42vw;overflow-wrap:anywhere">${montant355(value)}</b></div>`;
-  return `<div style="border:1px solid var(--b);border-radius:10px;background:${solde>0?'#fff6e9':'#e9f8f3'};color:#183450;padding:10px 13px">
-    <details${ouvert?' open':''} style="margin-bottom:6px"><summary style="cursor:pointer"><b>Récapitulatif</b></summary>
-    <div style="margin-top:8px;border-top:1px solid var(--b);font-size:14px">
-    ${poste('Salaires nets',total)}${poste('+ Prévision des heures supplémentaires',prevision)}
+  const poste=(label,value)=>`<div style="display:flex;flex-wrap:wrap;gap:2px 6px;padding-top:6px;align-items:baseline;letter-spacing:-.01em">
+    <span>${label}</span><b style="font-variant-numeric:tabular-nums;text-align:right;margin-left:auto;overflow-wrap:anywhere">${montant355(value,false)}</b></div>`;
+  return `<div style="border:1px solid var(--b);border-radius:10px;background:${solde>0?'#fff6e9':'#e9f8f3'};color:#183450;padding:10px clamp(8px,2.5vw,13px)">
+    <details${ouvert?' open':''} style="margin-bottom:6px"><summary style="cursor:pointer"><b>Récapitulatif</b> · MRU</summary>
+    <div style="margin-top:8px;border-top:1px solid var(--b);font-size:clamp(12px,3.35vw,14px)">
+    ${poste('Salaires nets',total)}${poste('+ '+libellePrevision356,prevision)}
     ${poste('+ Dépenses particulières',frais)}${poste('− Total des alimentations',encaisse)}
     </div></details>
     ${ligneSolde355(solde)}

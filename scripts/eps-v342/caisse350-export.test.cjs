@@ -72,6 +72,7 @@ test('Les quatre modes sont détaillés en Excel, avec un seul total dans le ré
   assert.ok(![...syn.cells.values()].some(c=>/à renseigner|Net estimé =|Congés à vérifier|Les propositions/.test(String(c.value))));
   assert.deepEqual(cell(17,7,'Récapitulatif'),{formula:'ROUND(G10+G16+G15-G12,2)',result:3666.51});
   assert.equal(cell(17,2,'Récapitulatif').result,'Reste à financer');
+  assert.match(cell(16,1,'Récapitulatif'),/^Prévisions heures supplémentaires · Manutention · janvier 2027$/);
   assert.equal(cell(16,7,'Récapitulatif'),120);
   assert.equal(cell(16,9,'Récapitulatif'),'PROVISION342');
   assert.equal(syn.pageSetup.printArea,'A$1:H$17');

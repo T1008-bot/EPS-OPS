@@ -34,7 +34,7 @@ test('Situation globale · recalcul après changement des salaires, de la prévi
   await s.actualiserSolde355();
   const html=()=>s.zone.innerHTML.replace(/[\u202f\u00a0]/g,' ');
   assert.match(html(),/2 195,51 MRU/);
-  assert.match(html(),/Prévision des heures supplémentaires/);
+  assert.match(html(),/Prévisions heures supplémentaires/);
   s.CPD=[{net:4000}];
   await s.actualiserSolde355();
   assert.match(html(),/1 195,26 MRU/);

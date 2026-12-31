@@ -67,7 +67,7 @@ async function cpPay346(button){
       <div><strong>${E(period342(mois))} · Tous les services</strong><br>Du ${E(fd(L[0].periode_debut))} au ${E(fd(L[0].periode_fin))}</div>
       <div style="padding:12px;background:#edf5ff;color:#173a60;border-radius:10px"><div>${L.length} personnes · Net de la paie</div>
         <strong style="font-size:24px">${total.toLocaleString('fr-FR')} MRU</strong>
-        <div style="margin-top:7px">Prévision des heures supplémentaires · ${montant355(prevision)}</div>
+        <div style="margin-top:7px;display:flex;flex-wrap:wrap;gap:2px 6px;font-size:clamp(12px,3.35vw,14px)"><span>${libellePrevision356}</span><span style="margin-left:auto">${montant355(prevision)}</span></div>
         <div style="margin-top:7px">Dépenses particulières · ${montant355(frais)}</div>
         <div style="margin-top:7px;color:#09604e">Alimentation de caisse · <strong>${montant355(encaisse)}</strong></div>
         <div style="margin-top:9px;padding-top:8px;border-top:1px solid #c7d9ed">${ligneSolde355(solde)}</div></div>

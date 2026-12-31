@@ -139,7 +139,7 @@ async function editExpenses342(b){
         <button type="button" class="btn p" id="createExpense346">Créer la dépense</button></div></div></div>`:''}
       <div class="m"><span id="expCount346">${d.lignes.length}</span> lignes · Le total hors paie reprend le montant prévu des autres dépenses. Les montants réalisés diminuent le reste à réaliser.</div>
       ${markup}
-      <label>${E(provisionLabel342(d))} (MRU) ${input('id="provision342"',d.provision??'','inputmode="decimal"')}</label>
+      <label><span style="display:block;font-size:clamp(12px,3.35vw,14px)">${libellePrevision356}</span><span class="m">Manutention · ${E(period342(d.mois,1))} · MRU</span> ${input('id="provision342"',d.provision??'','inputmode="decimal"')}</label>
       <div class="m">Les renforts de manutention sont réglés en fin de service. La prévision entre dans le calcul du solde.</div>
       <div style="position:sticky;bottom:0;background:white;padding:9px 0;border-top:1px solid #cbd9ea;z-index:3">
       <div class="row"><b>Total hors paie · <span id="total342"></span></b>${can?'<button type="button" id="save342" class="btn p">Enregistrer le mois</button>':''}</div>
