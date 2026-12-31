@@ -51,7 +51,25 @@ test('Chaque dépense apparaît une fois, y compris les nouvelles rubriques',()=
   const group=new Function(code('function titreParticulier343(','function parseMoney342(')+'return groups342')();
   const lignes=['bagagiste','asecna','nettoyage','ville','autres','Hors prévision','nettoyage'].map((rubrique,i)=>({rubrique,code:i}));
   const result=group({lignes,titre:'Salaire bagagiste'});
-  assert.deepEqual(result.map(g=>g.label),['Salaire maintenance (particulier)','Salaire nettoyage (particulier)','Salaire ASECNA (particulier)','Salaire NKC ville (particulier)','Autres dépenses','Hors prévision']);
+  assert.deepEqual(result.map(g=>g.label),['Salaire manutention (particulier)','Salaire nettoyage (particulier)','Salaire ASECNA (particulier)','Salaire NKC ville (particulier)','Autres dépenses','Hors prévision']);
   assert.deepEqual(result.flatMap(g=>g.items.map(x=>x.code)).sort(),[0,1,2,3,4,5,6]);
   assert.equal(group({lignes,titre:'Titre personnalisé'})[0].label,'Titre personnalisé');
+});
+
+test('Les anciens classeurs et les titres enregistrés reprennent la rubrique Manutention',()=>{
+  const {groups342,changes342}=new Function(code('function titreParticulier343(','function invoiceLabel342(')
+    +code('function changes342(','async function importExpenses342(')+'return {groups342,changes342}')();
+  const ligne={code:'test',rubrique:'bagagiste',libelle:'Ligne test',montant:125,note:''};
+  const titre='Salaire manutention (particulier)';
+  for(const ancien of ['Salaire bagagiste','Salaire maintenance (particulier)',' SALAIRE MAINTENANCE ',titre]){
+    const d={mois:'2026-12-01',revision:1,titre:ancien,editable:true,lignes:[ligne]};
+    assert.equal(groups342(d)[0].label,titre);
+    const values={titre:ancien,lignes:new Map([['test',ligne]])};
+    assert.equal(changes342(d,values),null);
+    values.lignes.set('test',{...ligne,note:'Vérifié'});
+    const {data}=changes342(d,values);
+    assert.equal(data.p_titre,titre);
+    assert.equal(data.p_lignes[0].montant,125);
+    assert.equal(data.p_lignes[0].note,'Vérifié');
+  }
 });

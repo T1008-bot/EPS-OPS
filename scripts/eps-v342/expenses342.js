@@ -4,8 +4,10 @@ function period342(month,offset=0){
 }
 
 function titreParticulier343(titre){
-  // Conserver les intitulés personnalisés de la comptabilité.
-  return titre==='Salaire bagagiste'?'Salaire maintenance (particulier)':titre;
+  // Normaliser les titres livrés par les versions précédentes, y compris à la réimportation.
+  // Les autres titres personnalisés par la comptabilité restent inchangés.
+  const standard=/^salaire\s+(?:bagagiste|maintenance|manutention)(?:\s*\(\s*particulier\s*\))?$/i;
+  return standard.test(String(titre??'').trim())?'Salaire manutention (particulier)':titre;
 }
 
 function groups342(d){

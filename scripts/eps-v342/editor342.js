@@ -10,7 +10,7 @@ async function readExpenses342(month=month342()){
 }
 
 function changes342(d,values){
-  const data={p_mois:d.mois,p_revision:d.revision,p_titre:String(values.titre||'').trim(),p_provision:parseMoney342(values.provision),p_lignes:[]};
+  const data={p_mois:d.mois,p_revision:d.revision,p_titre:titreParticulier343(String(values.titre||'').trim()),p_provision:parseMoney342(values.provision),p_lignes:[]};
   const notes=[],same=(a,b)=>String(a??'')===String(b??'');
   if(!data.p_titre)throw Error('Renseignez le titre de la première rubrique.');
   if(!same(data.p_titre,titreParticulier343(d.titre)))notes.push('Titre de la rubrique · '+data.p_titre);
