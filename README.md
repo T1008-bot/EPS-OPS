@@ -2,6 +2,12 @@
 
 La branche `main` est la référence de production de [EPS OPERATIONS](https://eps-ops-nkc.vercel.app/). Le dépôt contient les sources web. Les dossiers d’agents, les classeurs de paie, les identifiants privés et les données d’exploitation restent hors du dépôt.
 
+## Version 348
+
+Dans la fiche de l’agent, ouvrir **Permissions et demandes → Justificatifs et autres documents**. Le responsable des opérations peut vérifier les dates proposées puis choisir **Valider le justificatif**. EPS requalifie les absences non justifiées affichées et actualise la paie. La confirmation est bloquée en cas de modification des dates, de conflit de pointage ou de paie déjà clôturée. Le dépôt seul conserve le document en attente.
+
+À partir de décembre 2026, la retenue pour un mois complet suit la base mensuelle ajustée. En cas de mois incomplet, EPS conserve le tarif mensuel avant prorata. Le calcul multiplie la base par le nombre de jours retenus, divise par 30 puis arrondit le total au MRU inférieur.
+
 ## Version 346
 
 Les feuilles de service s'ouvrent en haut à gauche sans volet figé. Les téléphones sont en colonne M, avec un numéro par ligne, et la clé d'import se trouve en Y. Les anciennes clés en M restent prises en charge. Les numéros disponibles sur les fiches administratives proviennent de la fiche ou du profil associé.
@@ -18,7 +24,7 @@ Dans **Salaire et paie → Exporter la paie**, le PDF A4 et le classeur Excel re
 
 Le PDF regroupe toutes les pages dans un fichier. Pour le mois complet avec les dépenses particulières, choisir « Tout (tous les sites et services) ». Excel conserve les formules et la réimportation mensuelle. Le cumul annuel reste en lecture seule.
 
-## Compiler et vérifier la version 346
+## Compiler et vérifier la version 348
 
 Depuis la racine du dépôt avec Node.js 22 ou 24, exécuter les commandes suivantes.
 
