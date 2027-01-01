@@ -94,11 +94,12 @@ const marker='cg: cgR.data || []';
 if(before.split(marker).length!==2)throw Error('Fiche agent introuvable');
 out[fiche]=before.replace(marker,'cg: (cgR.data || []).filter(c=>c.statut!=="en_attente")');
 require('./filtres360.cjs')(out,read);
+require('./occasions363.cjs')(out);
 new vm.Script(out[fiche]);
 for(const [f,n] of [['dist/index.html',10],['dist/sw.js',1]]){
   const txt=read(f);
   if(txt.split('341-paie-equipes').length!==n+1)throw Error('Version inattendue dans '+f);
-  out[f]=txt.replaceAll('341-paie-equipes','362-suivi-paie');
+  out[f]=txt.replaceAll('341-paie-equipes','363-occasions');
   if(f==='dist/index.html'){
     if(out[f].split('</head>').length!==2)throw Error('En-tête HTML introuvable');
     out[f]=out[f].replace('</head>',()=>'<style>'+part('suivi362.css')+'</style>\n</head>');
