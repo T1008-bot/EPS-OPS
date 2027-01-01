@@ -1352,3 +1352,5 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- Identifiant et mot de passe en premier, puis Google. Aucun changement SQL ni de droits.
 
 -- v294 · SmartFM, relais indépendant de Gmail et liens directs des notifications. Configuration serveur conservée dans le dossier privé du relais.
+
+-- v360 · RH, listes d’équipes selon le service et le site. Aucun changement SQL ni de droits.

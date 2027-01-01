@@ -1,10 +1,10 @@
 {
   "name": "eps-ops",
   "private": true,
-  "version": "359.0.0",
+  "version": "360.0.0",
   "scripts": {
     "build": "node scripts/eps-ops-v266/build.mjs",
-    "test": "node --test scripts/eps-v342/paie343.test.cjs scripts/eps-v342/justificatif348.test.cjs scripts/eps-v342/conges349-ui.test.cjs scripts/eps-v342/conges349-export.test.cjs scripts/eps-v342/caisse350-*.test.cjs scripts/eps-v342/controle353.test.cjs scripts/eps-v342/*354.test.cjs scripts/eps-v342/heures358.test.cjs",
+    "test": "node --test scripts/eps-v342/paie343.test.cjs scripts/eps-v342/justificatif348.test.cjs scripts/eps-v342/conges349-ui.test.cjs scripts/eps-v342/conges349-export.test.cjs scripts/eps-v342/caisse350-*.test.cjs scripts/eps-v342/controle353.test.cjs scripts/eps-v342/*354.test.cjs scripts/eps-v342/heures358.test.cjs scripts/eps-v342/filtres360.test.cjs",
     "verify": "node scripts/eps-v342/verify.cjs"
   },
   "dependencies": {

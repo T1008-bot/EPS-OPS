@@ -2,6 +2,10 @@
 
 La branche `main` est la référence de production de [EPS OPERATIONS](https://eps-ops-nkc.vercel.app/). Le dépôt contient les sources web. Les dossiers d’agents, les classeurs de paie, les identifiants privés et les données d’exploitation restent hors du dépôt.
 
+## Version 360
+
+Dans **RH → Effectifs & annuaire** et le suivi des absences, le choix du service limite les équipes proposées. La manutention affiche M1 à M3, le nettoyage N1 à N4 et les autres sites leurs propres équipes. Le sélecteur abandonne une équipe devenue incompatible. Le filtre du tableau RH est repris à l’ouverture des listes.
+
 ## Version 359
 
 Dans **Comptabilité → Salaire et paie → Situation globale**, choisir le mois et tous les services. Le récapitulatif regroupe les salaires nets, les dépenses particulières et les prévisions d’heures supplémentaires. Il se termine par trois lignes consécutives dans l’application, Excel et le PDF.
