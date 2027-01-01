@@ -1,5 +1,25 @@
 // Garder les lignes reçues intactes pour le contrôle avant paiement et l'import.
-// Les montants de transport ne sont déplacés que dans la grille et ses totaux.
+// Les HS validées sont déjà incluses dans la prime source. Les déplacer une
+// fois en présentation, sans les additionner au net ni changer les écritures.
+function fraisGardiennage362(h){
+  return /^\s*(?:frais\s+(?:de\s+)?)?gardiennage\b/i.test(String(h.motif||'').split('\n')[0]);
+}
+function repartition362(r,heures){
+  let total=0,part=0,nb=0;
+  const vide={montant:0,transport:0,nb:0};
+  for(const h of heures){
+    if(h.statut!=='valide'||String(h.matricule)!==String(r.cle))continue;
+    const cents=centimes359(Number(h.montant));
+    if(cents<0||!Number.isSafeInteger(cents))return vide;
+    total+=cents;
+    if(!cents||fraisGardiennage362(h))continue;
+    part+=cents;
+    const trajet=transports359(r,[h]);
+    nb+=trajet?trajet/100:1;
+  }
+  if(!part||total>centimes359(Number(r.prime||0)))return vide;
+  return {montant:part/100,transport:transports359(r,heures),nb};
+}
 const ventilation359=new WeakMap();
 function lignesVisibles359(rows){
   return ventilation359.get(rows)?.vue||rows;
@@ -18,9 +38,9 @@ async function preparerRenforts359(rows){
       parAgent.get(id).push(h);
     }
     const vue=rows.map(r=>{
-      const part=transports359(r,parAgent.get(String(r.cle))||[]);
+      const {montant:part,transport,nb}=repartition362(r,parAgent.get(String(r.cle))||[]);
       if(!part)return r;
-      return {...r,transport359:part,shifts_renfort:Number(r.shifts_renfort||0)+part/100,
+      return {...r,part362:part,transport359:transport,shifts_renfort:Number(r.shifts_renfort||0)+nb,
         montant_renforts:cpMoney337(Number(r.montant_renforts||0)+part),
         prime:cpMoney337(Number(r.prime)-part)};
     });
@@ -33,7 +53,7 @@ async function preparerRenforts359(rows){
 }
 function montantSaisi359(rows,cle,champs){
   if(!Object.hasOwn(champs,'prime'))return champs;
-  const part=lignesVisibles359(rows).find(x=>x.cle===cle)?.transport359;
+  const part=lignesVisibles359(rows).find(x=>x.cle===cle)?.part362;
   return part?{...champs,prime:cpMoney337(Number(champs.prime||0)+part)}:champs;
 }
 
@@ -46,7 +66,7 @@ function bilanHeures358(rows,heures){
   const selection=new Map(rows.map(x=>[String(x.cle),x]));
   for(const h of heures){
     const id=String(h.matricule),r=selection.get(id);
-    if(!r||!['valide','propose'].includes(h.statut))continue;
+    if(!r||fraisGardiennage362(h)||!['valide','propose'].includes(h.statut))continue;
     const cents=Math.round(Number(h.montant)*100);
     if(h.montant==null||!Number.isSafeInteger(cents)||cents<0)throw Error('Montant HS incorrect');
     if(!cents)continue;
@@ -95,7 +115,7 @@ function panneauHeures358({agents,groupes,total}){
   return '<section class="card hs358-panel" aria-label="Heures supplémentaires"><div class="hs358-heading"><strong>Heures supplémentaires</strong><span>'+E(MOIS[PAIE.m-1])+' '+PAIE.a+'</span></div>'+
     '<div class="hs358-totaux">'+(total.inclus?'Incluses dans le net · ':'')+montantsHeures358(total)+'</div>'+
     (total.transport?'<div class="m" style="margin-bottom:6px">Dont '+total.transport.toLocaleString('fr-FR')+' MRU comptés en renforts pour les chauffeurs.</div>':'')+
-    groupesTries.map(g=>'<details class="hs358-group"'+(chauffeurs(g)||agents.size<=8?' open':'')+'><summary><strong>'+E(g.nom)+'</strong><span class="hs358-val">'+montantsHeures358(g)+'</span></summary>'+
+    groupesTries.map(g=>'<details class="hs358-group"><summary><strong>'+E(g.nom)+'</strong><span class="hs358-val">'+montantsHeures358(g)+'</span></summary>'+
       g.agents.map(personne).join('')+'</details>').join('')+'</section>';
 }
 let revisionHeures358=0;

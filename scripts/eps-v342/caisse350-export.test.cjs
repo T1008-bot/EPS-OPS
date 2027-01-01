@@ -150,3 +150,45 @@ test('Une erreur de montant, de date ou de mode interrompt les deux exports au l
     await assert.rejects(exp.pdf(),/Encaissement|montant/);
   }
 });
+
+test('Suivi 362 · mêmes montants en Excel et PDF, facture réglée, paiement partiel, provision hors avancement',async()=>{
+  const suivi362={salaires:{'0001':{realise:5000,observation:'Observation test'}},depenses:{essai:{realise:35}}};
+  const lignes=[...expenses.lignes,
+    {rubrique:'ville',code:'facture',statut:'payee',facture:'0001',libelle:'Facture',montant:100,note:'Essai · 00112233'},
+    {rubrique:'autres',code:'budget',libelle:'Autres',montant:100.50,realise:20.80}];
+  const {exp,pages,cell}=exportTest({expenses:{...expenses,lignes},scope:'Tous les sites',suivi362});
+  await exp.build();await exp.pdf();
+  const sal=(i,j)=>cell(i,j,'Nettoyage AINO'),dep=(i,j)=>cell(i,j,'Dépenses particulières'),syn=(i,j)=>cell(i,j,'Récapitulatif');
+  assert.deepEqual([7,8,9,10,11].map(j=>sal(8,j)),['Net estimé','Réalisé','Observation','Téléphone','Clé']);
+  assert.equal(sal(10,8),5000);
+  assert.equal(sal(10,9),'Observation test');
+  assert.equal(sal(10,12),'Observation test');
+  assert.deepEqual([1,2,3,4,5].map(j=>dep(5,j)),['Désignation','Prévu','Réalisé','Reste à réaliser','Téléphone']);
+  assert.deepEqual(dep(7,4),{formula:'ROUND(B7-C7,2)',result:40});
+  assert.deepEqual(dep(10,4),{formula:'ROUND(B10-C10,2)',result:0});
+  assert.equal(dep(10,5),'00112233');
+  assert.equal(dep(14,4).result,79.7);
+  assert.equal(dep(16,2).result,275.5);
+  assert.equal(dep(16,3).result,155.8);
+  assert.equal(syn(14,1).result,5275.5);
+  assert.equal(syn(14,3).result,5155.8);
+  assert.equal(syn(14,5).result,119.7);
+  assert.equal(syn(14,7).result,0.977);
+  assert.ok(pages[0].some(t=>t.includes('Tous les sites')));
+  assert.ok(pages[0].some(t=>t.includes('2 / 4 lignes soldées')));
+  assert.ok(pages[0].some(t=>t.includes('5 155,8')&&t.includes('119,7')));
+  assert.ok(pages[1].includes('Observation test'));
+  assert.ok(pages.at(-1).includes('00112233'));
+  assert.ok(pages.at(-1).includes('0'));
+});
+
+test('Suivi 362 · un conflit ne solde jamais le salaire, un centime restant ne donne pas 100 %',async()=>{
+  const suivi362={salaires:{'0001':{realise:4300,conflit:true}},depenses:{}};
+  const {exp,pages,cell}=exportTest({suivi362});
+  await exp.build();await exp.pdf();
+  assert.equal(cell(10,8,'Nettoyage AINO'),0);
+  assert.match(cell(10,9,'Nettoyage AINO'),/à vérifier/);
+  assert.ok(pages[0].some(t=>t.includes('0 / 1 lignes soldées')));
+  const bilan=new Function(source('expenses342')+'\nreturn bilanExport362')();
+  assert.equal(bilan([{net:-5,realise:0}],[{items:[{prevu:10000,realise:9999.99},{prevu:123,statut:'annulee'}]}]).taux,0.999);
+});

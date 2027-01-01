@@ -38,7 +38,7 @@ test('Situation globale · recalcul après changement des salaires, de la prévi
   assert.match(html(),/Reste à financer/);
   assert.match(html(),/-2 195,51 MRU/);
   assert.match(html(),/Total des salaires nets.*5 000,25.*Dépenses particulières.*75,11.*Prévisions heures supplémentaires.*120,50.*Total global des dépenses.*5 195,86.*Alimentation de caisse.*3 000,35.*Solde/s);
-  assert.match(html(),/<details open>/);
+  assert.match(html(),/<details><summary[\s\S]+Solde[\s\S]+<\/details>/);
   assert.equal(html().match(/Alimentation de caisse/g).length,1);
   s.CPD=[{net:4000}];
   await s.actualiserSolde355();

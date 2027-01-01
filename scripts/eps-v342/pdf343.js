@@ -13,20 +13,22 @@ async function pdf343({selected,all},extra){
   const line=y=>doc.setDrawColor('#CCD9E7').setLineWidth(.16).line(left,y,right,y);
   // Les pages par service et les annexes se fondent sur les mêmes montants que le classeur.
   const amounts=new Map(all.map(r=>[r,paie354(r)]));
+  const avec=typeof suiviExport362!=='undefined'&&!!suiviExport362;
   const fields=['base','retenues','complements','net'];
   const total=(a,k)=>round(a.reduce((s,r)=>s+(amt(amounts.get(r)[k])||0),0));
   const stats=a=>fields.map(k=>money(total(a,k)));
   const labels=['Base due','Retenues','Compléments','Net estimé'];
+  if(avec){fields.push('realise');labels.push('Réalisé')}
   const detail={labels:['Matr.','Nom et prénom','Fonction',...labels,'Observation','Téléphone'],
-    widths:[15,52,40,22,22,25,23,48,30],first:3,net:6};
+    widths:avec?[14,46,34,20,21,23,23,22,45,29]:[15,52,40,22,22,25,23,48,30],first:3,net:6};
   const summary={labels:['Service','Groupe ou site','Effectif',...labels],
-    widths:[50,67,20,30,30,35,45],first:2,net:6};
+    widths:avec?[47,61,19,27,27,30,33,33]:[50,67,20,30,30,35,45],first:2,net:6};
   const deductions={labels:['Matr.','Nom et prénom','NJ (j)','MAP (j)','J. retenus','Abs. et MAP','Prêts','Autres','À régulariser','Retenues','Observation'],
     widths:[15,48,12,13,18,24,20,20,25,24,58],first:2,net:9,pending:8,
     note:'Les montants à régulariser sont exclus des retenues appliquées.'};
-  const additions={labels:['Matr.','Nom et prénom','Durée HS','Renforts (nb)','Montant renforts','Primes et frais','HS incluses','HS en attente','Congé brut','Compléments','Observation'],
+  const additions={labels:['Matr.','Nom et prénom','Durée HS','Renforts (nb)','Montant renforts','Primes et frais','Dont HS','HS en attente','Congé brut','Compléments','Observation'],
     widths:[14,42,16,21,25,22,20,22,19,24,52],first:3,net:9,pending:7,
-    note:'Les heures supplémentaires en attente sont exclues du net.'};
+    note:'Les renforts incluent les heures supplémentaires validées. Les heures en attente sont exclues du net.'};
   const leave={labels:['Matr.','Nom et prénom','Base de réf.','Brut avancé','Déjà inclus','Hausse exclue','Écart de base','À régulariser','Base due','Suivi du congé'],
     widths:[14,45,20,21,20,21,21,22,20,73],first:2,net:8,pending:7,
     note:'Le brut du mois précédent est conservé hors hausse, primes, renforts et retenues.'};
@@ -34,10 +36,12 @@ async function pdf343({selected,all},extra){
     widths:[11,77,45,27,75,42],first:3,net:3};
   const budget={labels:['N°','Désignation','Réalisé','Prévu','Observation','Reste à réaliser'],
     widths:[11,93,30,30,77,36],first:2,net:3};
+  const track={labels:['Désignation','Prévu','Réalisé','Reste à réaliser','Téléphone'],
+    widths:[131,35,35,41,35],first:1,net:3,pending:3};
   const receipts={labels:['N°','Date','Par','Mode','Montant (MRU)'],widths:[13,34,101,84,45],first:4,net:4};
   const caisse=caisseExport350();
-  const numeric=(t,j)=>j>=t.first&&(j<=t.net||t===budget&&j===5);
-  const expenses=extra?expenseGroups345(extra):[];
+  const numeric=(t,j)=>j>=t.first&&(j<=t.net||t===budget&&j===5||avec&&(t===detail||t===summary)&&j===7);
+  const expenses=extra?(avec?depensesExport362(extra,suiviExport362):expenseGroups345(extra)):[];
   const expenseTotal=round(expenses.reduce((a,g)=>a+g.total,0));
   if(extra&&!expenses.length)throw Error('Aucune rubrique de dépenses disponible.');
   let y=0,page=0,table,heading,ink,caption,bandTitle='',stripe=0;
@@ -71,14 +75,14 @@ async function pdf343({selected,all},extra){
   }
   function cells(values,kind='line',span=1){
     const total=kind==='total',subtotal=kind==='sub',bold=total||subtotal,layout=[];
-    const isExpense=table===spend||table===budget||table===receipts;
+    const isExpense=table===spend||table===budget||table===track||table===receipts;
     let x=left,h=total?8:subtotal?6.2:isExpense?7.1:5.8;
     for(let j=0;j<values.length;j+=j===0?span:1){
       const w=j===0?table.widths.slice(0,span).reduce((a,b)=>a+b,0):table.widths[j];
       const num=numeric(table,j);
       const strong=bold||j===table.net||j===1;
       let sz=isExpense?(bold||j===1||num?9:8.5):bold?8.4:num?8.1:j===1?8.2:7.7;
-      const tel=table===detail&&j===8;
+      const tel=table===detail&&j===(avec?9:8)||table===track&&j===4;
       const parts=num?[clean(values[j])]:safeText(values[j]).split(/\r?\n/).map(clean);
       doc.setFont('helvetica',strong?'bold':'normal').setFontSize(sz);
       if(num||tel){
@@ -137,13 +141,13 @@ async function pdf343({selected,all},extra){
     });
   }
   const cap=a=>a.length+' pers.    /    Net estimé   '+money(total(a,'net'))+' MRU';
-  section(summary,'Récapitulatif de la paie',cap(all),BLUE);
+  section(summary,'Récapitulatif de la paie'+(typeof scope!=='undefined'&&scope==='Tous les sites'?' · '+scope:''),cap(all),BLUE);
   const lines=[];
   for(const s of selected)for(const b of s.blocks)lines.push(cells([s.title,b.title,b.people.length,...stats(b.people)]));
   lines.push(cells(['TOTAL DES SALAIRES NETS','',all.length,...stats(all)],'total',2));
   // Garder le total des salaires et le récapitulatif financier sur la même page.
   const gap=6;
-  const blockHeight=(extra?gap+2*7.5+gap+8:0)+(caisse?8+(extra?9:gap):0);
+  const blockHeight=(avec?12:0)+(extra?gap+2*7.5+gap+8:0)+(caisse?8+(extra?9:gap):0);
   printRows(lines,'',blockHeight);
   const orphelines=alertesHorsPaie349();
   const salaires=total(all,'net'),prevision=extra?parseMoney342(extra.provision):null;
@@ -152,6 +156,12 @@ async function pdf343({selected,all},extra){
     text(title,left+1.5,y+h/2+1.3,h+1,true,fg);
     text(amount,right-1.5,y+h/2+1.3,h+1,true,fg,'right');y+=h;
   };
+  if(avec){
+    const bilan=bilanExport362([...amounts.values()],expenses);
+    y+=4;
+    summaryBand('Suivi de paie  ·  '+money(round(bilan.taux*100))+' %  ·  '+bilan.soldes+' / '+bilan.lignes+' lignes soldées',
+      'Réalisé   '+money(bilan.realise)+' MRU      /      Reste à payer   '+money(bilan.reste)+' MRU',MINT,TEAL);
+  }
   if(extra){
     y+=gap;
     const item=(title,v)=>{
@@ -177,7 +187,7 @@ async function pdf343({selected,all},extra){
     section(detail,s.title,cap(s.people),s.tint);
     for(const b of s.blocks){
       const lines=b.people.map(r=>cells([r.matricule,r.nom,r.fonction||(b.key==='drivers'?'Chauffeur':''),
-        ...fields.map(k=>money(k==='base'&&r.salaire_base==null?null:amounts.get(r)[k])),r.observation,phone(r)]));
+        ...fields.map(k=>money(k==='base'&&r.salaire_base==null?null:amounts.get(r)[k])),[avec&&amounts.get(r).suivi,r.observation].filter(Boolean).join('\n'),phone(r)]));
       if(s.blocks.length>1)lines.push(payTotal('Sous-total  ·  '+b.title,b.people,'sub'));
       if(b===s.blocks.at(-1))lines.push(payTotal('TOTAL  ·  '+s.title,s.people,'total'));
       printRows(lines,b.title);
@@ -229,19 +239,23 @@ async function pdf343({selected,all},extra){
   if(extra){
     const title='Dépenses particulières',amount='Hors paie    /    '+money(expenseTotal)+' MRU';
     for(const [idx,g] of expenses.entries()){
-      const t=g.planned?budget:spend;
+      const t=avec?track:g.planned?budget:spend;
       if(table!==t)section(t,title,amount,TEAL);
       const lines=g.items.map((r,j)=>{
+        if(avec)return cells([[r.libelle,r.detail].filter(Boolean).join('\n'),money(r.prevu),money(r.realise),money(r.solde),r.contact.tel]);
         const planned=parseMoney342(r.montant);
         if(!g.planned)return cells([j+1,r.libelle,r.fournisseur,money(planned),r.note,invoiceLabel342(r)]);
         const paid=parseMoney342(r.realise);
         const balance=planned==null&&paid==null?null:round((planned||0)-(paid||0));
         return cells([j+1,r.libelle,money(paid),money(planned),r.note,money(balance)]);
       });
-      lines.push(g.planned?
+      lines.push(avec?cells(['Sous-total',money(g.total),money(g.paid),money(g.balance),''],'sub'):g.planned?
         cells(['Sous-total','',money(g.paid),money(g.total),'',money(g.balance)],'sub',2):
         cells(['Sous-total','','',money(g.total),'',''],'sub',3));
-      if(idx===expenses.length-1)lines.push(cells(['TOTAL DES DÉPENSES PARTICULIÈRES','','',money(expenseTotal),'Hors paie',''],'total',3));
+      if(avec&&idx===expenses.length-1){
+        const b=bilanExport362([],expenses,true);
+        lines.push(cells(['TOTAL DES DÉPENSES PARTICULIÈRES',money(b.prevu),money(b.realise),money(b.reste),''],'total'));
+      }else if(idx===expenses.length-1)lines.push(cells(['TOTAL DES DÉPENSES PARTICULIÈRES','','',money(expenseTotal),'Hors paie',''],'total',3));
       // Garder ensemble les rubriques qui tiennent sur une page.
       const h=lines.reduce((n,r)=>n+r.h,6.3);
       if(y>30&&h<=bottom-30&&y+2+h>bottom)pageStart(true);

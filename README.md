@@ -2,6 +2,20 @@
 
 La branche `main` est la référence de production de [EPS OPERATIONS](https://eps-ops-nkc.vercel.app/). Le dépôt contient les sources web. Les dossiers d’agents, les classeurs de paie, les identifiants privés et les données d’exploitation restent hors du dépôt.
 
+## Version 362
+
+Dans **Comptabilité → Salaire et paie**, la première carte de **Paie par service** ouvre **Tous les sites**. Elle réunit les quatre services. Chaque bouton **Global** se limite au service affiché. Les chefs et superviseurs sont regroupés dans l’encadrement, les chauffeurs avec l’équipe 4, les opérations dans la manutention et la direction dans les sites ville. La barre du mois permet de changer de période. Les congés et essais ont leurs propres pages. Le récapitulatif est replié en bas.
+
+**Suivi de paie** est à côté de la période. Le signataire habilité peut pointer un versement déjà effectué, renseigner un motif ou un montant partiel de dépense. Le filtre **Déjà payés** retrouve les salaires pointés. Les autres lecteurs de la paie restent en consultation. Le pourcentage correspond aux montants réalisés rapportés aux montants positifs dus, hors prévisions. Les lignes en conflit sont signalées. La confirmation des virements et la validation finale du mois restent séparées. Les anciens mois validés sans pointage individuel conservent leur classeur d’origine.
+
+Les exports mensuels Excel et PDF reprennent le réalisé après le net estimé, les observations et le reste à réaliser des dépenses. L’import ne pointe aucun versement. Les heures supplémentaires validées sont comprises une seule fois dans les renforts. Ce classement conserve le net.
+
+Avant la première livraison, appliquer une seule fois `docs/sql/suivi_paie_362.sql` au projet EPS. Les écritures passent par une procédure authentifiée avec contrôle du signataire, du mois, de la révision et des montants. Le journal privé est protégé par RLS. La migration ne crée aucun pointage et ne modifie aucune paie existante.
+
+## Version 361
+
+Dans **RH → Effectifs & annuaire**, sur téléphone, le filtre Badge se place à droite de la recherche. Les filtres Service et Équipe occupent la deuxième ligne. Présence reste seul à gauche sur la troisième ligne. L’ordre sur ordinateur et le fonctionnement des filtres sont conservés.
+
 ## Version 360
 
 Dans **RH → Effectifs & annuaire** et le suivi des absences, le choix du service limite les équipes proposées. La manutention affiche M1 à M3, le nettoyage N1 à N4 et les autres sites leurs propres équipes. Le sélecteur abandonne une équipe devenue incompatible. Le filtre du tableau RH est repris à l’ouverture des listes.
@@ -86,7 +100,7 @@ Dans **Salaire et paie → Exporter la paie**, le PDF A4 et le classeur Excel re
 
 Le PDF regroupe toutes les pages dans un fichier. Pour le mois complet avec les dépenses particulières, choisir « Tout (tous les sites et services) ». Excel conserve les formules et la réimportation mensuelle. Le cumul annuel reste en lecture seule.
 
-## Compiler et vérifier la version 352
+## Compiler et vérifier la version 362
 
 Depuis la racine du dépôt avec Node.js 22 ou 24, exécuter les commandes suivantes.
 

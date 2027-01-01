@@ -50,7 +50,7 @@ test('Récapitulatif et services compacts, ventilation des montants sur trois pa
   }
   for(const v of ['Note RH','00112233','00445566'])assert.ok(service.includes(v),v);
   assert.ok(withheld.includes('150')&&withheld.includes('100')&&withheld.includes('250'));
-  for(const v of ['Renforts (nb)','Montant renforts','Primes et frais','HS incluses','500','600','100','5 000','6 200'])assert.ok(earned.includes(v),v);
+  for(const v of ['Renforts (nb)','Montant renforts','Primes et frais','Dont HS','500','600','100','5 000','6 200'])assert.ok(earned.includes(v),v);
   assert.ok(holiday.includes('Congés')&&holiday.includes('Congé du mois suivant'));
 });
 

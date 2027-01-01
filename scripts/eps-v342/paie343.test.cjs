@@ -32,11 +32,11 @@ const staff=entries.map((e,i)=>({...e,zone:i===3?'FRET':'',badge:i!==4}));
 const keys=block=>block.people.map(r=>+r.cle);
 test('Les deux exports partagent les groupes et évitent de compter deux fois les responsables',()=>{
   const {selected,all}=load('tout').group(entries);
-  assert.deepEqual(selected.map(s=>s.title),['Nettoyage AINO','Manutention AINO','ASECNA','Ville-NKC']);
-  assert.deepEqual(selected[0].blocks.map(keys),[[5,2],[13,4,3,20,19],[0],[1]]);
-  assert.deepEqual(selected[1].blocks.map(keys),[[9,11,10,8],[12,6,17],[18,7]]);
-  assert.deepEqual(selected[0].blocks.map(b=>b.title),['Encadrement','Agents · 24 h','Agents · 8 h – 16 h','Chauffeurs']);
-  assert.deepEqual(selected[1].blocks.map(b=>b.title),['Opérations','Encadrement','Agents · 24 h']);
+  assert.deepEqual(selected.map(s=>s.title),['Nettoyage AINO','Manutention AINO','ASECNA','Sites ville']);
+  assert.deepEqual(selected[0].blocks.map(keys),[[5,2],[13,4,3],[20],[19],[0],[1]]);
+  assert.deepEqual(selected[1].blocks.map(keys),[[9,11,10,8],[12,6,17],[18],[7]]);
+  assert.deepEqual(selected[0].blocks.map(b=>b.title),['Encadrement nettoyage','Équipe 1','Équipe 2','Équipe 3','Équipe 4','Chauffeurs']);
+  assert.deepEqual(selected[1].blocks.map(b=>b.title),['Opérations','Encadrement manutention','Manutention 1','Manutention 2']);
   assert.equal(new Set(all).size,entries.length);
   assert.ok(selected.every(s=>s.blocks[0].banner===9));
   assert.ok(app.includes('id="pdf343"')&&app.includes('id="book341"')&&!app.includes('id="pack341"'));
@@ -74,7 +74,7 @@ test('Les anciens classeurs et les titres enregistrés reprennent la rubrique Ma
   }
 });
 
-test('Autres dépenses · réimporter le réalisé modifie le reste sans changer le prévu ni la provision',async()=>{
+test('Autres dépenses · ancien classeur DEP342, conserver le réalisé de la base et les prévisions',async()=>{
   const d={mois:'2026-12-01',revision:3,editable:true,titre:'Salaire manutention (particulier)',provision:75,lignes:[
     {code:'fixe',rubrique:'bagagiste',libelle:'Achat',fournisseur:'Fournisseur test',montant:50},
     {code:'budget',rubrique:'autres',libelle:'Travaux',montant:120.35,realise:null}
@@ -93,23 +93,25 @@ test('Autres dépenses · réimporter le réalisé modifie le reste sans changer
   // Colonne C vide à l'origine. La formule en F peut encore avoir sa valeur en cache.
   assert.equal(await importExpenses342(wb),null);
   sh.C12={v:'30,15'};
+  assert.equal(await importExpenses342(wb),null);
+  d.lignes[1].realise=30.15;
+  delete sh.C12;
+  assert.equal(await importExpenses342(wb),null);
+  sh.D12.v=130.35;
   const {data,notes}=await importExpenses342(wb);
   assert.equal(notes.length,1);
-  assert.match(notes[0],/réalisé/);
+  assert.doesNotMatch(notes[0],/réalisé/);
   assert.equal(data.p_provision,75);
   assert.equal(data.p_lignes[0].fournisseur,'Fournisseur test');
   assert.ok(!('realise' in data.p_lignes[0]));
   assert.equal(data.p_lignes[1].realise,30.15);
-  const avant=expenseGroups345(d);
+  assert.equal(expenseGroups345(d)[1].balance,90.2);
   Object.assign(d.lignes[1],data.p_lignes[1]);
   const apres=expenseGroups345(d);
-  assert.deepEqual(apres.map(g=>g.total),avant.map(g=>g.total));
-  assert.equal(apres.reduce((total,g)=>total+g.total,0),170.35);
+  assert.equal(apres.reduce((total,g)=>total+g.total,0),180.35);
   assert.equal(apres[1].paid,30.15);
-  assert.equal(apres[1].balance,90.2);
+  assert.equal(apres[1].balance,100.2);
   assert.equal(await importExpenses342(wb),null);
-  delete sh.C12;
-  assert.equal((await importExpenses342(wb)).data.p_lignes[1].realise,null);
   sh.G1.v='DEP342|2026-12-01|2';
   await assert.rejects(importExpenses342(wb),/export à jour/);
 });

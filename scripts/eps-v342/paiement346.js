@@ -3,11 +3,15 @@ let cpState346=null;
 async function cpData346(params){
   if(VUE)return sb.rpc("paie_periode",params);
   const view=cpId337(),annual=CPY,uid=UID;
-  const {data,error}=await sb.rpc('paie_lire346',params);
+  const [result,suivi]=await Promise.all([
+    sb.rpc('paie_lire346',params),
+    annual||typeof lirePointage362!=='function'?null:lirePointage362(month342()).catch(()=>null)
+  ]);
+  const {data,error}=result;
   if(error)throw error;
   if(!Array.isArray(data?.lignes))throw Error('Données de paie indisponibles.');
   if(!annual&&view===cpId337()&&uid===UID&&data.mois===month342()){
-    cpState346={view,mois:data.mois,autorise:data.autorise===true,validation:data.validation};
+    cpState346={view,suivi,mois:data.mois,autorise:data.autorise===true,validation:data.validation};
   }
   return {data:data.lignes};
 }
@@ -84,11 +88,15 @@ async function cpPay346(button){
         status.textContent='Préparation et vérification du classeur…';
         await cpIdle337();check();await xjLoad();check();
         params.heures354=await cpHeures354(L);check();
+        params.suivi362=await exportPointage362(L,expenses);check();
+        if(!params.suivi362)throw Error('Mois déjà validé. Rechargez la paie.');
+        if([...Object.values(params.suivi362.salaires),...Object.values(params.suivi362.depenses)].some(x=>x.conflit))
+          throw Error('Un montant a changé après le pointage. Vérifiez les lignes en conflit dans Suivi de paie.');
         const exp=createPaie341(window.ExcelJS,L,params,{groupOf:pGrp,sectionOf:pBloc,sectionList:PB,siteOf:siteNom,statusOf:s=>STAT[s]||s,staffOrder:cpStaffOrder343,phoneOf:cpPhones346(AG)});
         const file=await exp.build('book');check();
         if(!active()||!box.checked)return;
         status.textContent='Enregistrement de la validation…';
-        const result=await sb.rpc('paie_valider346',{p_mois:mois,p_lignes:L,p_depenses:annexes,p_classeur:bufToB64(file),p_virements:true});
+        const result=await sb.rpc('paie_valider362',{p_version_suivi:params.suivi362.version,p_mois:mois,p_lignes:L,p_depenses:annexes,p_classeur:bufToB64(file),p_virements:true});
         if(result.error)throw result.error;
         if(!result.data?.valide_le||result.data.mois!==mois)throw Error('Réponse incomplète. Rechargez le mois pour vérifier.');
         if(active())mdClose();

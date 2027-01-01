@@ -211,3 +211,107 @@ function expensesSheet342(wb,d){
   sh.pageSetup.printArea=`A1:F${i}`;sh.pageSetup.printTitlesRow='1:4';
   return {totalRef:`'${name}'!D${at}`,total,provisionRef:null,provision:parseMoney342(d.provision),label:provisionLabel342(d)};
 }
+
+// Instantané du suivi récupéré avec la paie. Les cellules Réalisé sont
+// informatives : aucune confirmation de paiement lors d'un import Excel.
+function indexSuivi362(data){
+  const index=(items,key)=>new Map(Array.isArray(items)
+    ?items.map(x=>[String(x[key]),x]):Object.entries(items||{}));
+  return {salaires:index(data.salaires,'cle'),depenses:index(data.depenses,'code')};
+}
+
+function paiementExport362(s,amount,salary){
+  const cents=centimes359(Number(s?.realise??0)),due=centimes359(Number(amount||0));
+  const conflit=!!s?.conflit||cents<0||cents>0&&(cents>due||salary&&cents!==due);
+  const suivi=[conflit?'Montant modifié après paiement · à vérifier':'',s?.observation].filter(Boolean).join(' · ');
+  return {realise:conflit?0:cents/100,conflit,suivi};
+}
+
+function depensesExport362(d,suivi){
+  return groups342(d).map(g=>{
+    const items=g.items.map(x=>{
+      const prevu=parseMoney342(x.montant);
+      const status=x.statut==='payee'?{realise:prevu}:x.statut==='annulee'?{realise:0}:suivi.depenses.get(String(x.code))||x;
+      const suiviLigne=paiementExport362(status,prevu,false);
+      const contact=expContact346(x.note);
+      const detail=[x.fournisseur,invoiceLabel342(x),contact.note,suiviLigne.suivi].filter(Boolean).join(' · ');
+      const solde=(centimes359(prevu??0)-centimes359(suiviLigne.realise))/100;
+      return {...x,...suiviLigne,prevu,contact,detail,solde};
+    });
+    const sum=k=>items.reduce((v,x)=>v+centimes359(x[k]??0),0)/100;
+    return {...g,items,total:sum('prevu'),paid:sum('realise'),balance:sum('solde')};
+  });
+}
+
+function bilanExport362(salaries,groups,avecAnnulees=false){
+  let lignes=0,soldes=0,total=0,paid=0;
+  const add=(value,done)=>{
+    const prevu=centimes359(value||0),realise=centimes359(done||0);
+    if(prevu<=0)return;
+    lignes++;if(prevu===realise)soldes++;
+    total+=prevu;paid+=realise;
+  };
+  for(const row of salaries)add(row.net,row.realise);
+  for(const group of groups)for(const x of group.items)if(avecAnnulees||x.statut!=='annulee')add(x.prevu,x.realise);
+  const ratio=total?Math.round(1000*paid/total)/1000:0;
+  return {soldes,lignes,prevu:total/100,realise:paid/100,reste:(total-paid)/100,taux:paid<total?Math.min(.999,ratio):ratio};
+}
+
+// Un format commun aux dépenses avec ou sans facture. Les repères masqués
+// permettent de relire le modèle sans dépendre de l'ordre des rubriques.
+function expensesSheet362(wb,d,suivi){
+  const name="Dépenses particulières",navy='132E4B',blue='195B9D',teal='006453',white='FFFFFF',light='E6F2FF',green='DDF3EC';
+  const sh=wb.addWorksheet(name,{properties:{tabColor:{argb:'FF096558'}},views:[{state:'frozen',ySplit:5,showGridLines:false,zoomScale:85,topLeftCell:'A6'}],
+    pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true,margins:{left:.22,right:.22,top:.28,bottom:.42,header:.1,footer:.19}},
+    headerFooter:{oddFooter:'&L&8EPS OPERATIONS   /   CONFIDENTIEL&R&8Page &P / &N'}});
+  [57,21,21,25,26].forEach((w,j)=>sh.getColumn(j+1).width=w);
+  sh.getColumn(7).hidden=true;sh.getCell('G1').value='DEP362|'+d.mois+'|'+d.revision;
+  const cell=(i,j,v,bg,ink,bold=true,size=11,align='left',end=j)=>{
+    if(end>j)sh.mergeCells(i,j,i,end);
+    const c=sh.getCell(i,j);c.value=v;c.font={name:'Calibri',bold,size,color:{argb:'FF'+ink}};
+    c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+bg}};
+    c.alignment={vertical:'middle',horizontal:align,indent:align==='center'?0:1,wrapText:align==='left',shrinkToFit:align!=='left'};
+    if(align==='right')c.numFmt='#,##0.00;[Red](#,##0.00);0';return c;
+  };
+  let i=1;
+  const label=(s,bg,ink,size,h,bold=true)=>{cell(i,1,s,bg,ink,bold,size,'left',5);sh.getRow(i++).height=h};
+  label('EPS OPERATIONS      /      COMPTABILITÉ                                           CONFIDENTIEL     •     MRU',navy,'A8D5FF',10,20);
+  label(name+'     /     '+period342(d.mois),navy,white,18,31);
+  label('Reste à réaliser = prévu moins réalisé. Les paiements sont confirmés uniquement dans le suivi de paie EPS.',blue,white,11,22);
+  label('Cellules bleu clair modifiables. Les montants réalisés et les observations de suivi ne sont pas réimportés.',light,blue,10,22,false);
+  ['Désignation','Prévu','Réalisé','Reste à réaliser','Téléphone'].forEach((v,j)=>cell(i,j+1,v,'DCE8F3',navy,true,11,'center'));
+  sh.getRow(i++).height=24;
+  const groups=depensesExport362(d,suivi),refs=[],annulees=[];
+  const totals=(title,values,range,bg,fg,h)=>{
+    cell(i,1,title,bg,fg);
+    ['B','C','D'].forEach((col,j)=>cell(i,j+2,{formula:'ROUND(SUM('+range(col)+'),2)',result:values[j]},bg,fg,true,11,'right'));
+    cell(i,5,'',bg,fg);sh.getRow(i++).height=h;
+  };
+  const height=(s,w)=>Math.min(400,Math.max(22,6+15*String(s||'').split('\n').reduce((n,t)=>n+Math.max(1,Math.ceil(t.length/w)),0)));
+  for(const g of groups){
+    const edit=g.key==='bagagiste';
+    if(edit)sh.getCell(i,7).value='TITRE342';
+    label(g.label,edit?'D1E8FF':blue,edit?navy:white,11,24);
+    const begin=i;
+    for(const [j,x] of g.items.entries()){
+      const bg=j%2?'F4F7FA':white,locked=!!x.facture&&x.statut!=='a_payer';
+      if(x.statut==='annulee')annulees.push(i);
+      cell(i,1,x.libelle,light,blue);
+      cell(i,2,x.prevu,locked?bg:light,locked?navy:blue,true,11,'right');
+      cell(i,3,x.realise,bg,navy,true,11,'right');
+      cell(i,4,{formula:'ROUND(B'+i+'-C'+i+',2)',result:x.solde},x.solde?bg:green,x.solde?'874408':teal,true,11,'right');
+      cell(i,5,x.contact.tel,light,blue,false,11,'center').numFmt='@';
+      sh.getCell(i,7).value=x.code;sh.getRow(i++).height=height(x.libelle,47);
+      if(x.detail)label(x.detail,bg,x.conflit?'874408':'465F75',10,height(x.detail,125),false);
+    }
+    refs.push(i);
+    totals('Sous-total',[g.total,g.paid,g.balance],col=>col+begin+':'+col+(i-1),green,teal,24);
+  }
+  if(!refs.length)throw Error('Aucune rubrique de dépenses disponible.');
+  const {prevu:total,realise,reste}=bilanExport362([],groups,true),at=i;
+  totals('TOTAL DES DÉPENSES PARTICULIÈRES',[total,realise,reste],col=>refs.map(n=>col+n).join(','),navy,white,30);
+  sh.pageSetup.printArea='A1:E'+at;sh.pageSetup.printTitlesRow='1:5';
+  const totalRef="'"+name+"'!B"+at;
+  const actifRef=totalRef+annulees.map(n=>"-'"+name+"'!B"+n).join('');
+  return {groups,totalRef,actifRef,paidRef:"'"+name+"'!C"+at,total,provisionRef:null,provision:parseMoney342(d.provision),label:provisionLabel342(d)};
+}

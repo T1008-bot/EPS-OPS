@@ -105,3 +105,44 @@ test('Réimport · les frais du chauffeur affichés en F ne remplacent pas le to
   delete s.N8;
   assert.throws(()=>read(wb,data),/colonnes/);
 });
+
+test('Réimport 362 · ni les montants pointés ni la mention automatique ne modifient la paie',()=>{
+  const wb=fixture(),{team,admin,plus}=wb.Sheets;
+  for(const s of [team,admin]){
+    delete s.J1;s.K1=tag('PAIE362');
+    row(s,8,{H:'Réalisé',I:'Observation',J:'Téléphone',K:'Clé',L:'Observation de suivi'});
+  }
+  row(team,10,{H:4800,I:'Note révisée',J:'00112233',K:'01'});
+  row(team,11,{H:100,I:'Congé · Salaire déjà versé',J:'00112233',K:'02',L:'Congé · Salaire déjà versé'});
+  row(admin,12,{H:0,I:'Attente',J:'00112233',K:'adm:7',L:'Attente'});
+  row(plus,8,{F:'Primes et frais',G:'Dont HS',N:'Transport inclus'});
+  const data=read(wb,people.map(x=>({...x,observation:'Note EPS'})));
+  assert.equal(data.find(x=>x['Clé']==='01').Observation,'Note révisée');
+  assert.equal(data.find(x=>x['Clé']==='02').Observation,'Note EPS');
+  assert.equal(data.find(x=>x['Clé']==='02').Prime,5200);
+  assert.equal(data.find(x=>x['Clé']==='adm:7').Observation,'Note EPS');
+  assert.ok(data.every(x=>!Object.hasOwn(x,'Réalisé')));
+  delete team.L8;
+  assert.throws(()=>read(wb,people),/colonnes/);
+});
+
+test('Réimport des dépenses 362 · seul le prévu est modifiable, le téléphone reste du texte',async()=>{
+  const d={mois:'2027-01-01',revision:4,editable:true,titre:'Fournitures',provision:125,
+    lignes:[{code:'test',rubrique:'autres',libelle:'Achats',montant:120,realise:30,note:'Réserve · 00112233'}]};
+  const editor=fs.readFileSync(__dirname+'/editor342.js','utf8');
+  const readExpenses=new Function('month342','readExpenses342',fs.readFileSync(__dirname+'/expenses342.js','utf8')+'\n'+
+    editor.slice(editor.indexOf('function changes342('),editor.indexOf('async function saveExpenses342('))+'\nreturn importExpenses342;')(()=>d.mois,async()=>d);
+  const syn={I1:tag('TOTAL'),I14:{v:'PROVISION342'},G14:{v:125}},dep={G1:{v:'DEP362|2027-01-01|4'}};
+  row(dep,5,{A:'Désignation',B:'Prévu',C:'Réalisé',D:'Reste à réaliser',E:'Téléphone'});
+  row(dep,6,{A:d.titre,G:'TITRE342'});
+  row(dep,7,{A:'Achats',B:120,C:120,D:0,E:'00112233',G:'test'});
+  const wb=book({syn,dep});
+  assert.equal(await readExpenses(wb),null);
+  dep.B7.v=125;
+  const {data}=await readExpenses(wb);
+  assert.equal(data.p_lignes[0].realise,30);
+  assert.equal(data.p_lignes[0].montant,125);
+  assert.equal(data.p_lignes[0].note,'Réserve · 00112233');
+  delete dep.C5;
+  await assert.rejects(()=>readExpenses(wb),/colonnes/);
+});

@@ -67,6 +67,10 @@ const rules=`<style>
 .annuaire-agents .ag-ident button.lk.ag-nom[data-a]{margin:0}
 .annuaire-agents .ag-role{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
 @media(max-width:760px){
+  /* Annuaire RH uniquement. La grille de bureau conserve son ordre d’origine. */
+  .card:has(> #fq){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .card:has(> #fq)>*{min-width:0}
+  #fq~[data-f="bd"]{grid-area:1/2}
   .annuaire-agents tr[data-agent-card] td.ag-ident{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding-top:2px}
   .annuaire-agents tr[data-agent-card] .ag-nom{line-height:1.28;padding-bottom:1px;white-space:normal;overflow-wrap:anywhere;overflow:visible;max-width:100%}
   .annuaire-agents tr[data-agent-card] .ag-role{margin:0;gap:5px}

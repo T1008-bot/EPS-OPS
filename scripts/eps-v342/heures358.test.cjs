@@ -36,7 +36,7 @@ test('Situation globale · détails et badges sur la grille réelle sans modifie
   const html=c.panel.innerHTML.replace(/[\u00a0\u202f]/g,' ');
   assert.match(html,/Heures supplémentaires/);
   assert.match(html,/Décembre 2026/);
-  assert.match(html,/class="hs358-group" open><summary><strong>Chauffeurs/);
+  assert.match(html,/class="hs358-group"><summary><strong>Chauffeurs/);
   assert.match(html,/1 100 MRU/);
   assert.match(html,/en attente · 100 MRU/);
   assert.match(html,/03\/12 · 24\/12/);
@@ -45,9 +45,11 @@ test('Situation globale · détails et badges sur la grille réelle sans modifie
   assert.match(c.badges[0].innerHTML,/HS · 800 MRU/);
   assert.match(c.badges[1].innerHTML,/HS · 1\s100 MRU/);
   assert.equal(JSON.stringify(c.CPD),snapshot);
-  assert.match(dist,/id="hs358".+cpPanel346/);
+  assert.match(dist,/id="hs358" aria-live/);
+  assert.match(dist,/cpPanel346\(\)/);
   assert.match(dist,/data-hs358="\$\{E\(x\.cle\)\}"/);
-  assert.match(dist,/data-hsg358=/);
+  assert.match(dist,/Détail des heures supplémentaires<\/summary>/);
+  assert.doesNotMatch(html,/class="hs358-group" open/);
   assert.match(dist,/cpError337=false;void actualiserHeures358\(\)/);
   assert.match(dist,/if\(ref==="compta"\)\{void actualiserHeures358\(\)/);
 });

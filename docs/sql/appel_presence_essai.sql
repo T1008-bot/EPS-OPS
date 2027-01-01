@@ -1354,3 +1354,7 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- v294 · SmartFM, relais indépendant de Gmail et liens directs des notifications. Configuration serveur conservée dans le dossier privé du relais.
 
 -- v360 · RH, listes d’équipes selon le service et le site. Aucun changement SQL ni de droits.
+
+-- v361 · Annuaire RH sur mobile, filtre Badge à droite de la recherche. Aucun changement SQL ni de droits.
+
+-- v362 · Paie par service, Tous les sites, suivi des règlements et exports. Migration séparée dans suivi_paie_362.sql.

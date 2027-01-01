@@ -70,7 +70,7 @@ function createPaie341(ExcelJS,rows,params,helpers){
     band(sh,2,split+1,n,tag,NAVY,WHITE,15,true,'right');
     band(sh,3,1,split,caption,tint,WHITE,11);
     band(sh,3,split+1,n,dates,tint,WHITE,11,true,'right');
-    const blocks=n<=9?[1,3,5,7,n+1]:[1,4,7,10,n+1];
+    const blocks=n<=10?[1,3,5,7,n+1]:[1,4,7,10,n+1];
     stats.forEach(([lab,val,fmt],i)=>{
       const l=blocks[i],h=blocks[i+1]-1;
       band(sh,4,l,h,lab,i===3?MINT:PALE,i===3?TEAL:GRAY,9,true,'center');

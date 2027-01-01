@@ -1,8 +1,8 @@
 function cpRows341(wb,snapshot,filename=""){
   const all=wb.SheetNames.map(name=>wb.Sheets[name]);
   // Les anciens classeurs gardent leurs repères de période en Y, M ou O.
-  const marker=s=>[s.Y1,s.M1,s.O1,s.J1,s.I1].map(c=>c?.v).find(v=>typeof v==='string'&&v.startsWith('EPS341|'));
-  const hasKey=s=>[s.Y8,s.M8,s.O8,s.J8,s.I8].some(c=>c?.v==='Clé');
+  const marker=s=>[s.Y1,s.M1,s.O1,s.K1,s.J1,s.I1].map(c=>c?.v).find(v=>typeof v==='string'&&v.startsWith('EPS341|'));
+  const hasKey=s=>[s.Y8,s.M8,s.O8,s.K8,s.J8,s.I8].some(c=>c?.v==='Clé');
   const first=snapshot?.[0];
   if(!first||!all.length)throw Error("Rechargez la paie avant l’import.");
   const dates=first.periode_debut+'|'+first.periode_fin;
@@ -24,12 +24,14 @@ function cpRows341(wb,snapshot,filename=""){
     RET354:{H:'Retenue prêts',I:'Autres retenues'},
     PLUS354:{F:'Prime',G:'Heures sup.',K:'En attente'}
   };
-  function read354(s,meta,kind){
-    const key=kind==='PAIE354'?'J':'M';
+  function read354(s,meta,kind,suivi=false){
+    const key=suivi?'K':kind==='PAIE354'?'J':'M';
     const expected={A:'Matricule',B:'Nom et prénom',...headings[kind],[key]:'Clé'};
+    if(suivi)Object.assign(expected,{H:'Réalisé',I:'Observation',J:'Téléphone',L:'Observation de suivi'});
     const ventilations=kind==='PLUS354'&&s.F8?.v==='Primes et frais';
     if(ventilations){
       expected.F='Primes et frais';
+      if(s.G8?.v==='Dont HS')expected.G='Dont HS';
       expected.N='Transport inclus';
     }
     if(s[key+'1']?.v!==meta||Object.entries(expected).some(([k,v])=>s[k+'8']?.v!==v))
@@ -66,7 +68,7 @@ function cpRows341(wb,snapshot,filename=""){
         const c=x.conge349||{};
         const impute=+c.deduction||+c.hausse_exclue||+c.ecart_base||s['D'+i]?.f;
         parts[kind].set(k,{'Clé':k,Matricule:x.matricule,'Nom et prénom':nom,
-          'Salaire de base':impute?(x.salaire_base??''):money('D'),Observation:value('H')});
+          'Salaire de base':impute?(x.salaire_base??''):money('D'),Observation:suivi?(value('L')?(x.observation??''):value('I')):value('H')});
       }else if(kind==='RET354'){
         parts[kind].set(k,{'Retenue prêts':editable('H',x.retenue),'Autres retenues':editable('I',x.autres_retenues)});
       }else{
@@ -84,6 +86,7 @@ function cpRows341(wb,snapshot,filename=""){
     if(mode==='A')throw Error("Le cumul annuel est en lecture seule.");
     if(mode!=='M'||from+'|'+to!==dates)periodErr();
     if(kind==='JOURS'||kind==='TOTAL'||kind==='CONGE354')continue;
+    if(kind==='PAIE362'){read354(s,meta,'PAIE354',true);continue}
     if(Object.hasOwn(parts,kind)){read354(s,meta,kind);continue}
     const columns=s.Y1?.v===meta?{...cols,M:'Téléphone',Y:'Clé'}:{...cols,M:'Clé'};
     if(kind!=='PAIE'||Object.entries(columns).some(([k,v])=>s[k+8]?.v!==v))throw Error("Vérifiez les colonnes de l’onglet de paie.");
@@ -195,6 +198,9 @@ async function cpExcel341(){
         params.caisse=annexes.etat?.lignes;
       }
       params.heures354=await cpHeures354(L);check();
+      if(!params.annual&&!VUE){
+        params.suivi362=await exportPointage362(L,params.expenses);check();
+      }
       const exp=make(),bytes=await (pdf?exp.pdf():exp.build("book"));
       check();
       const a=document.createElement("a");

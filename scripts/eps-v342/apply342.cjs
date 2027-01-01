@@ -85,6 +85,9 @@ change('<th>Shifts renfort</th><th>Montant renforts</th>','<th>Renforts (nb)</th
 change('kp("renf", "Shifts de renfort"', 'kp("renf", "Renforts"');
 change('renf: "Shifts de renfort"', 'renf: "Renforts"');
 change('x.shifts_renfort + " shift(s) · "', 'x.shifts_renfort + " renfort(s) · "');
+s+='\n;\n'+part('pointage362.js')+'\n;\n'+part('suivi362.js')+'\n';
+s=require('./home362.cjs')(s);
+s=require('./exports362.cjs')(s);
 new vm.Script(s);const out={[file]:s};
 const fiche='dist/eps-app-v266-1.js', before=read(fiche);
 const marker='cg: cgR.data || []';
@@ -95,7 +98,11 @@ new vm.Script(out[fiche]);
 for(const [f,n] of [['dist/index.html',10],['dist/sw.js',1]]){
   const txt=read(f);
   if(txt.split('341-paie-equipes').length!==n+1)throw Error('Version inattendue dans '+f);
-  out[f]=txt.replaceAll('341-paie-equipes','360-equipes-rh');
+  out[f]=txt.replaceAll('341-paie-equipes','362-suivi-paie');
+  if(f==='dist/index.html'){
+    if(out[f].split('</head>').length!==2)throw Error('En-tête HTML introuvable');
+    out[f]=out[f].replace('</head>',()=>'<style>'+part('suivi362.css')+'</style>\n</head>');
+  }
 }
 for(const [f,txt] of Object.entries(out))fs.writeFileSync(f,txt);
 }

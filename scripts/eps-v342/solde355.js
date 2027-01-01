@@ -39,7 +39,7 @@ function zoneSolde355(){
   return soldeGlobal355()?'<div id="solde355" aria-live="polite" style="margin:9px 0"></div>':'';
 }
 
-function detailSolde355({total,prevision,frais,depenses,encaisse,solde},ouvert=true,confirmation=false){
+function detailSolde355({total,prevision,frais,depenses,encaisse,solde},ouvert=false,confirmation=false){
   const poste=(label,value,style='')=>`<div style="display:flex;flex-wrap:wrap;gap:2px 6px;padding:5px var(--marge359) 0;align-items:baseline;letter-spacing:-.01em;${style}">
     <span>${label}</span><b style="text-align:right;margin-left:auto;overflow-wrap:anywhere">${montant355(value)}</b></div>`;
   const titre='<b>Récapitulatif</b> · MRU';
@@ -49,10 +49,10 @@ function detailSolde355({total,prevision,frais,depenses,encaisse,solde},ouvert=t
     ${poste(libellePrevision356,prevision,'margin-bottom:1.3em')}`;
   return `<div style="--marge359:clamp(8px,2.5vw,13px);border:1px solid var(--b);border-radius:12px;overflow:hidden;background:white;color:#183450;font-size:clamp(12px,3.35vw,14px);line-height:1.3;font-variant-numeric:tabular-nums">
     ${confirmation?`<div style="${entete}">${titre}</div>${detail}`:
-      `<details${ouvert?' open':''}><summary style="${entete};cursor:pointer">${titre}</summary>${detail}</details>`}
+      `<details${ouvert?' open':''}><summary style="${entete};cursor:pointer">${titre}</summary>${detail}`}
     ${poste('Total global des dépenses',depenses,'border-top:1px solid var(--b);font-weight:800')}
     ${poste('Alimentation de caisse',encaisse)}
-    ${ligneSolde355(solde)}
+    ${ligneSolde355(solde)}${confirmation?'':'</details>'}
   </div>`;
 }
 
