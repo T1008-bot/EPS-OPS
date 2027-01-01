@@ -1358,3 +1358,5 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- v361 · Annuaire RH sur mobile, filtre Badge à droite de la recherche. Aucun changement SQL ni de droits.
 
 -- v362 · Paie par service, Tous les sites, suivi des règlements et exports. Migration séparée dans suivi_paie_362.sql.
+
+-- v364 · Vols, statut et heure par mouvement. Affectation manuelle sans horaire confirmé. Aucune migration.

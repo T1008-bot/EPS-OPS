@@ -1,0 +1,32 @@
+.vols364{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;container:vols364 / inline-size;font-variant-numeric:tabular-nums}
+.vols364 .vg{font-size:12px;letter-spacing:.04em;color:var(--m);font-weight:800;text-transform:uppercase;padding:6px 4px 0}
+.vols364 .vr.card{cursor:pointer;display:grid;align-items:center;min-width:0;grid-template-columns:minmax(0,1fr);gap:7px;padding:13px 15px 12px;margin:0;line-height:1.4}
+.vols364 .vr:is(:active,[data-eps-pending],:has([data-a="volfiche"][data-eps-pending])){background:var(--pl);transform:none;filter:none}
+.vols364 .legs364{display:grid;gap:5px;min-width:0}
+.vols364 .leg364{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;line-height:1.36}
+.vols364 .leg364 button.lk[data-a="volfiche"]{flex-shrink:0;max-width:32%;font-size:18px;font-weight:820;letter-spacing:-.2px;min-width:0;overflow-wrap:anywhere;white-space:normal;text-decoration:underline dotted 1px;text-underline-offset:3px}
+.vols364 .suivi364{display:flex;justify-content:flex-end;align-items:center;gap:6px;max-width:76%;min-width:0}
+.vols364 .suivi364 .bd{flex-shrink:1;min-width:0;font-size:12px;min-height:22px;line-height:1.28;white-space:normal;padding:3px 9px;overflow-wrap:anywhere}
+.vols364 .dot364{font-size:12px;color:var(--m)}
+.vols364 .time364{white-space:nowrap;font-size:15px;font-weight:810;letter-spacing:-.1px}
+.vols364 .escale364{color:var(--m);font-weight:575;font-size:14px;overflow-wrap:anywhere}
+.vols364 .type364{display:flex;justify-content:space-between;gap:8px;margin-top:3px;font-size:13px}
+.vols364 .chips364{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.vols364 .chips364:empty{display:none}
+.vols364 .chips364 .bd{margin:0;white-space:normal;max-width:100%}
+@container vols364 (min-width:670px){
+ .vols364 .vr.card{grid-template-columns:1.2fr 1fr minmax(152px,18%);column-gap:24px;padding:16px 22px}
+ .vols364 .chips364{justify-content:flex-end}
+ .vols364 .legs364{max-width:400px}
+}
+@container vols364 (max-width:669px){
+ .vols364 .legs364{padding-inline-end:14px}
+}
+@container vols364 (max-width:333px){
+ .vols364 .legs364{padding-inline-end:20px}
+ .vols364 .vr.card{padding:11px 10px}
+ .vols364 .leg364 button.lk[data-a="volfiche"]{font-size:16px}
+ .vols364 .suivi364{gap:4px}
+ .vols364 .suivi364 .bd{font-size:11px;padding:3px 6px}
+ .vols364 .time364{font-size:14px}
+}

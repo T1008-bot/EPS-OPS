@@ -2,6 +2,12 @@
 
 La branche `main` est la référence de production de [EPS OPERATIONS](https://eps-ops-nkc.vercel.app/). Le dépôt contient les sources web. Les dossiers d’agents, les classeurs de paie, les identifiants privés et les données d’exploitation restent hors du dépôt.
 
+## Version 364
+
+Dans **Vols**, chaque mouvement présente le numéro de vol, le statut et l’heure sur la même ligne. Une rotation conserve deux lignes et une fiche commune. Le statut **En vol** accompagne l’ETA. Le signe **≈** distingue une heure approximative. La fiche conserve les informations complémentaires et les commandes de partage.
+
+Une affectation manuelle sans horaire dans Flight Allocation conserve l’indication du programme hebdomadaire lorsqu’il est disponible. Dans ce cas, l’ouverture proposée des comptoirs se calcule trois heures avant la STD indicative. Un programme daté prend la priorité.
+
 ## Version 362
 
 Dans **Comptabilité → Salaire et paie**, la première carte de **Paie par service** ouvre **Tous les sites**. Elle réunit les quatre services. Chaque bouton **Global** se limite au service affiché. Les chefs et superviseurs sont regroupés dans l’encadrement, les chauffeurs avec l’équipe 4, les opérations dans la manutention et la direction dans les sites ville. La barre du mois permet de changer de période. Les congés et essais ont leurs propres pages. Le récapitulatif est replié en bas.
@@ -100,7 +106,7 @@ Dans **Salaire et paie → Exporter la paie**, le PDF A4 et le classeur Excel re
 
 Le PDF regroupe toutes les pages dans un fichier. Pour le mois complet avec les dépenses particulières, choisir « Tout (tous les sites et services) ». Excel conserve les formules et la réimportation mensuelle. Le cumul annuel reste en lecture seule.
 
-## Compiler et vérifier la version 362
+## Compiler et vérifier la version 364
 
 Depuis la racine du dépôt avec Node.js 22 ou 24, exécuter les commandes suivantes.
 
@@ -111,7 +117,7 @@ npm test
 npm run verify
 ```
 
-Le point d’entrée historique `scripts/eps-ops-v266/build.mjs` génère la version intermédiaire 323. Les modifications de la fiche de rotation et du partage sont regroupées dans `scripts/eps-v325`. Le script `scripts/eps-v342/build.cjs` applique ensuite les étapes jusqu’à la paie par service. Seul le contenu de `dist/` est publié.
+Le point d’entrée historique `scripts/eps-ops-v266/build.mjs` génère la version intermédiaire 323. Les modifications de la fiche de rotation et du partage sont regroupées dans `scripts/eps-v325`. Le script `scripts/eps-v342/build.cjs` applique ensuite les étapes jusqu’à la présentation des horaires par vol. Seul le contenu de `dist/` est publié.
 
 ## Publier
 
