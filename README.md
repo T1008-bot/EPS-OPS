@@ -2,6 +2,12 @@
 
 La branche `main` est la référence de production de [EPS OPERATIONS](https://eps-ops-nkc.vercel.app/). Le dépôt contient les sources web. Les dossiers d’agents, les classeurs de paie, les identifiants privés et les données d’exploitation restent hors du dépôt.
 
+## Version 365
+
+Dans **Vols → Fiche du vol → Affectation**, les comptes habilités à gérer les vols peuvent créer une carte, compléter une rotation ou modifier une carte manuelle ou importée. La rotation complète est proposée lorsque les deux mouvements sont compatibles. Si les postes ou les passerelles diffèrent, corriger chaque mouvement séparément. Seuls les mouvements rattachés sont partagés. L’enregistrement conserve les horaires du vol. L’ouverture proposée suit la STD, y compris indicative. Une heure fixée manuellement dans l’éditeur reste valable jusqu’au retour au calcul automatique. Le crayon de la fiche de partage conserve sa portée ponctuelle.
+
+Appliquer une seule fois `docs/sql/flight_allocation_365.sql` avant de livrer le client. La procédure vérifie les rôles et les versions et traite la rotation dans une seule transaction. Les horaires ne figurent pas dans la demande d’enregistrement. Les imports utilisent la clé du mouvement normalisée. Les valeurs saisies manuellement sont conservées si le fichier diverge. La fiche signale les écarts et affiche les valeurs du fichier. Pour adopter une valeur importée, saisir cette valeur dans **Modifier**. Une valeur identique lors d’un import met également fin à la priorité de la saisie correspondante.
+
 ## Version 364
 
 Dans **Vols**, chaque mouvement présente le numéro de vol, le statut et l’heure sur la même ligne. Une rotation conserve deux lignes et une fiche commune. Le statut **En vol** accompagne l’ETA. Le signe **≈** distingue une heure approximative. La fiche conserve les informations complémentaires et les commandes de partage.
@@ -106,7 +112,7 @@ Dans **Salaire et paie → Exporter la paie**, le PDF A4 et le classeur Excel re
 
 Le PDF regroupe toutes les pages dans un fichier. Pour le mois complet avec les dépenses particulières, choisir « Tout (tous les sites et services) ». Excel conserve les formules et la réimportation mensuelle. Le cumul annuel reste en lecture seule.
 
-## Compiler et vérifier la version 364
+## Compiler et vérifier la version 365
 
 Depuis la racine du dépôt avec Node.js 22 ou 24, exécuter les commandes suivantes.
 
@@ -117,7 +123,7 @@ npm test
 npm run verify
 ```
 
-Le point d’entrée historique `scripts/eps-ops-v266/build.mjs` génère la version intermédiaire 323. Les modifications de la fiche de rotation et du partage sont regroupées dans `scripts/eps-v325`. Le script `scripts/eps-v342/build.cjs` applique ensuite les étapes jusqu’à la présentation des horaires par vol. Seul le contenu de `dist/` est publié.
+Le point d’entrée historique `scripts/eps-ops-v266/build.mjs` génère la version intermédiaire 323. Les modifications de la fiche de rotation et du partage sont regroupées dans `scripts/eps-v325`. Le script `scripts/eps-v342/build.cjs` applique ensuite les étapes jusqu’à la création des cartes Flight Allocation. Seul le contenu de `dist/` est publié.
 
 ## Publier
 

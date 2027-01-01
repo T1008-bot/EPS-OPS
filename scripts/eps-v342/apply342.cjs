@@ -96,14 +96,15 @@ out[fiche]=before.replace(marker,'cg: (cgR.data || []).filter(c=>c.statut!=="en_
 require('./filtres360.cjs')(out,read);
 require('./occasions363.cjs')(out);
 out[fiche]=require('./vols364.cjs')(out[fiche],part);
+out[fiche]=require('./cartes365.cjs')(out[fiche],part);
 new vm.Script(out[fiche]);
 for(const [f,n] of [['dist/index.html',10],['dist/sw.js',1]]){
   const txt=read(f);
   if(txt.split('341-paie-equipes').length!==n+1)throw Error('Version inattendue dans '+f);
-  out[f]=txt.replaceAll('341-paie-equipes','364-horaires-vols');
+  out[f]=txt.replaceAll('341-paie-equipes','365-flight-allocation');
   if(f==='dist/index.html'){
     if(out[f].split('</head>').length!==2)throw Error('En-tête HTML introuvable');
-    out[f]=out[f].replace('</head>',()=>'<style>'+part('suivi362.css')+'\n'+part('vols364.css')+'</style>\n</head>');
+    out[f]=out[f].replace('</head>',()=>'<style>'+part('suivi362.css')+'\n'+part('vols364.css')+'\n'+part('cartes365.css')+'\n'+part('editeur365.css')+'</style>\n</head>');
   }
 }
 for(const [f,txt] of Object.entries(out))fs.writeFileSync(f,txt);

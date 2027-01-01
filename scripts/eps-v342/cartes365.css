@@ -1,0 +1,4 @@
+#mf:has(>.editeur365)>:not(.editeur365){display:none!important}
+#mf .creer365{width:100%;margin:0 0 11px;min-height:46px;font-size:15px}
+#mf .modifier365{margin:0 0 10px;min-height:38px;padding:6px 14px;color:var(--p)}
+#mf .ok365{padding:10px 13px;background:#e9f8f1;color:#10674b;border-radius:10px;margin-bottom:12px;font-weight:720}
