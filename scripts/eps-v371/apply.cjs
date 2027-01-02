@@ -23,6 +23,25 @@ for (const i of [1,2,3]) {
     region('function ficheDraw(k) {', 'const EVR =', s =>
       s.replace('$("#mf").innerHTML = ', '$("#mf").innerHTML = ficheButton371(k) + '));
   }
+  if (i === 2) {
+    // Une signature manquante ouvre une étape intermédiaire du dossier RH.
+    once('function msigOpen(apres) {', 'function msigOpen(apres, parent371) {');
+    once('maSig().then(u => { $("#sgcur").innerHTML = u ?', `const current = $("#sgcur");
+  if (parent371) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "btn"; b.id = "sigBack371";
+    b.textContent = "← Retour · Discipline";
+    b.onclick = parent371;
+    $("#mf").prepend(b);
+    $("#mf").scrollTop = 0;
+  }
+  maSig().then(u => { if (!current.isConnected || current !== $("#sgcur")) return; current.innerHTML = u ?`);
+    once('NAV===c.nav)discOpen370(mat,kind,id)});', `NAV===c.nav)discOpen370(mat,kind,id)}, () => {
+        if (c!==discFlow370.active || UID!==c.user || NAV!==c.nav || !ficheOK370(mat)) return mdClose();
+        discFlow370.active=null;
+        ficheQuick370(mat,"disc");
+      });`);
+  }
   if (i === 3) {
     region('let NAVH = (() =>', ', NAVY = navLu()', () => 'let NAVH = []');
     region('async function navGo(p) {', 'function sxCards(h, only, sauf) {', () => nav + '\n');

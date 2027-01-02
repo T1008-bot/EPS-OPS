@@ -92,7 +92,7 @@ function modalBack371() {
     NAV = p; SXA = null;
     return draw();
   }
-  const local = $("#mf #dmback370, #mf #d370Back, #mf #q370back");
+  const local = $("#mf #dmback370, #mf #d370Back, #mf #q370back, #mf #sigBack371");
   if (local) return local.click();
   mdClose();
 }
