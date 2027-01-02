@@ -58,12 +58,15 @@ export SUPABASE_EXPERIMENTAL_STACK=1
 python - "$WORK" <<'PY_STATUS'
 from pathlib import Path
 import json,sys
-p=Path(sys.argv[1]);allowed={"API_URL","ANON_KEY","SERVICE_ROLE_KEY"};out={}
+p=Path(sys.argv[1]);allowed={"API_URL","DB_URL","ANON_KEY","SERVICE_ROLE_KEY"};out={}
 for line in (p/"local-status.env").read_text().splitlines():
  if "=" not in line: continue
  k,v=line.split("=",1)
  if k in allowed: out[k]=v.strip().strip(chr(34)).strip(chr(39))
 assert all(out.get(k) for k in allowed),"Native status omitted required local legacy API credentials"
+from urllib.parse import urlsplit
+u=urlsplit(out["DB_URL"])
+assert u.scheme in ("postgres","postgresql") and u.hostname in ("127.0.0.1","localhost") and u.port,"Not a local synthetic database URL"
 (p/"local-status.json").write_text(json.dumps(out))
 PY_STATUS
 # Confirm the actual local DB, not only startup return status.
@@ -88,7 +91,9 @@ end $$;
 rollback;
 select 'Synthetic local catalogue and Auth hook invocation checked' as result;
 SQL_PREFLIGHT
-"${CLI[@]}" db query --local --file "$WORK/preflight.sql" > "$WORK/preflight.log" 2>&1 || {
+command -v psql >/dev/null || { echo "Local PostgreSQL client psql unavailable"; exit 1; }
+export PGDATABASE="$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["DB_URL"])' "$WORK/local-status.json")"
+psql -X -v ON_ERROR_STOP=1 -f "$WORK/preflight.sql" > "$WORK/preflight.log" 2>&1 || {
  echo "Local PMR catalogue preflight failed"; grep -Ei 'error|failed|missing|absent|denied|SQLSTATE' "$WORK/preflight.log" | sed -E 's/(sb_secret_|sb_publishable_)[A-Za-z0-9_-]+/[redacted]/g;s/eyJ[A-Za-z0-9_.-]+/[redacted-jwt]/g' | tail -15; exit 1;
 }
 echo "Synthetic catalogue and Auth hook SQL preflight passed."

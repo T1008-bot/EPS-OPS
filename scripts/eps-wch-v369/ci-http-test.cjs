@@ -1,7 +1,9 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{spawnSync}=require('node:child_process'),crypto=require('node:crypto');
 const work=path.resolve(process.argv[2]),status=JSON.parse(fs.readFileSync(path.join(work,'local-status.json'),'utf8'));
-const base=status.API_URL||status.api_url,anon=status.ANON_KEY||status.anon_key,service=status.SERVICE_ROLE_KEY||status.service_role_key;
+const base=status.API_URL||status.api_url,anon=status.ANON_KEY||status.anon_key,service=status.SERVICE_ROLE_KEY||status.service_role_key,dbUrl=status.DB_URL||status.db_url;
+const dbParsed=new URL(dbUrl||'about:blank');
+if(!['postgres:','postgresql:'].includes(dbParsed.protocol)||!['127.0.0.1','localhost'].includes(dbParsed.hostname)||!dbParsed.port)throw Error('Not a verified local synthetic DB');
 if(!base||!/^https?:\/\/(127\.0\.0\.1|localhost):\d+\/?$/.test(base)||!anon||!service)throw Error('Not a verified local fixture endpoint');
 const api=base.replace(/\/$/,'');
 async function req(route,token=anon,{method='GET',body,headers={}}={}){
@@ -18,7 +20,7 @@ function deny(r,label){assert.ok(r.status>=400&&r.status<500,label+' HTTP '+r.st
 const profile={'Content-Profile':'pmr_api','Accept-Profile':'pmr_api'},supProfile={'Content-Profile':'pmr_supervisor_api','Accept-Profile':'pmr_supervisor_api'};
 const rpc=(name,token,body={},headers=profile)=>req('/rest/v1/rpc/'+name,token,{method:'POST',body,headers});
 const uuid=s=>{assert.match(s,/^[a-f0-9-]{36}$/i);return s};
-const sql=s=>{const f=path.join(work,'ci-seed.sql');fs.writeFileSync(f,s);const r=spawnSync('npx',['--yes','supabase@2.119.0','db','query','--local','--file',f],{cwd:work,encoding:'utf8'});if(r.status!==0)throw Error('Local synthetic seed query failed; exit '+r.status)};
+const sql=s=>{const f=path.join(work,'ci-seed.sql');fs.writeFileSync(f,s);const r=spawnSync('psql',['-X','-v','ON_ERROR_STOP=1','-f',f],{cwd:work,encoding:'utf8',env:{...process.env,PGDATABASE:dbUrl}});if(r.status!==0)throw Error('Local synthetic seed query failed; exit '+r.status)};
 async function makeUser(which,pending=false){
  const email='pmr-ci-'+which+'@example.invalid',password=crypto.randomUUID()+'-TEST!';
  const d=ok(await req('/auth/v1/admin/users',service,{method:'POST',headers:{apikey:service},body:{email,password,email_confirm:true,app_metadata:pending?{eps_restricted_pending:true}:{}}}),'Auth admin create');
