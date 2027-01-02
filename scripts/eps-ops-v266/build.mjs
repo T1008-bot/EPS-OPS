@@ -383,6 +383,8 @@ import {apply321} from "../eps-v321/apply.mjs";
 html=apply321(html);
 import {apply323} from "../eps-v323/apply.mjs";
 html=apply323(html);
+import {apply366} from '../eps-v366/apply.mjs';
+html=apply366(html);
 const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).sort((a,b)=>b.length-a.length);
 const code=scripts[0];if(!code||code.length<1000000)throw Error('Main app script not found');
 const pieces=safeCuts(code);if(pieces.some(x=>x.length>900000))throw Error('Oversized script chunk');
