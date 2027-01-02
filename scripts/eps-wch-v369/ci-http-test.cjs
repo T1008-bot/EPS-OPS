@@ -87,7 +87,7 @@ function flightFixture(code){const id=crypto.randomUUID();sql(`insert into publi
  ok(await req('/auth/v1/user',token,{method:'PUT',body:{password:next}}),'Real Auth password update');
  // Password change may invalidate old token. Authenticate with the new password
  // before the guarded SQL unlock, preserving genuine Auth verification.
- pmr.password=next;const nextToken=await login(pmr);assert.equal(role(nextToken),'wch_referent');
+ pmr.password=next;let nextToken=await login(pmr);assert.equal(role(nextToken),'wch_referent');
  ok(await rpc('pmr369_unlock',nextToken),'Server verified password unlock');
  const after=ok(await rpc('pmr369_me',nextToken),'Unlocked own profile');assert.equal(after.badge,'0000');assert.equal(after.must_change,false);
  ok(await rpc('pmr369_bootstrap',nextToken,{p_day:null}),'Authorized restricted bootstrap');
@@ -125,6 +125,54 @@ function flightFixture(code){const id=crypto.randomUUID();sql(`insert into publi
  deny(await req('/storage/v1/object/authenticated/pmr-ci-private/test.txt',nextToken),'Restricted exact private object');
  deny(await req('/storage/v1/object/authenticated/pmr-ci-private/test.txt',staleToken),'Stale exact private object');
  console.log('PASS actual private Storage normal and restricted/stale deny.');
+
+ // Real dedicated proof path: pending token stays denied even after unlock until
+ // authoritative provisioned marker is cleared; fresh custom role then allowed.
+ let proofFailure=null;
+ try{
+ const photoEdge='/functions/v1/pmr-proof',flight=crypto.randomUUID(),otherFlight=crypto.randomUUID();
+ const day=(await (async()=>{const x=runLocalPsql(dbUrl,['-At','-c','select pmr369.shift_day()']);assert.equal(x.status,0);return x.stdout.trim()})());
+ assert.match(day,/^\d{4}-\d{2}-\d{2}$/);
+ sql(`insert into public.vols values('${flight}','SYNTHETIC-PROOF','TEST','A','TEST',('${day}'::date::timestamp at time zone 'UTC')+interval '10 hours',null,null,'test'),('${otherFlight}','SYNTHETIC-PROOF2','TEST','D','TEST',('${day}'::date::timestamp at time zone 'UTC')+interval '11 hours',null,null,'test');`);
+ const jpeg='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAEAAQDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCxRRRXYch//9k=';
+ const add={action:'add',day,vol:flight,kind:'boarding',mime:'image/jpeg',base64:jpeg};
+ const via=(jwt,body)=>req(photoEdge,jwt,{method:'POST',body});
+ deny(await via(nextToken,add),'Trusted pending photo upload');
+ ok(await req('/auth/v1/admin/users/'+pmr.id,service,{method:'PUT',headers:{apikey:service},body:{app_metadata:{eps_restricted_pending:false}}}),'Clear synthetic pending marker');
+ nextToken=await login(pmr);assert.equal(role(nextToken),'wch_referent');
+ ok(await req('/auth/v1/admin/users/'+other.id,service,{method:'PUT',headers:{apikey:service},body:{app_metadata:{eps_restricted_pending:false}}}),'Clear synthetic other-team marker');
+ const otherReady=await login(other);
+ deny(await via(otherReady,add),'Other-team photo upload');
+ deny(await via(legacyToken,add),'Reviewer cannot upload');
+ deny(await via(nextToken,{...add,mime:'image/png'}),'Wrong raster MIME');
+ const created=ok(await via(nextToken,add),'Real scoped JPEG proof upload');assert.ok(uuid(created.id));
+ const get={action:'get',day,vol:flight,photo:created.id};
+ const mine=ok(await via(nextToken,get),'Real same-team proof read');assert.equal(mine.mime,'image/jpeg');assert.equal(mine.base64,jpeg);
+ const reviewer=ok(await via(legacyToken,get),'Real authorized reviewer read');assert.equal(reviewer.base64,jpeg);
+ deny(await via(otherReady,get),'Wrong-team proof read');
+ deny(await via(nextToken,{...get,vol:otherFlight}),'Wrong-flight proof read');
+ deny(await via(stalePendingToken,get),'Stale pending reviewer read');
+ deny(await via(anon,get),'Anonymous proof read');
+ const meta=ok(await rpc('pmr369_photo_getmeta',nextToken,{p_day:day,p_vol:flight,p_photo:created.id}),'Own metadata');assert.equal(meta.mime,'image/jpeg');assert.equal(meta.size,Buffer.from(jpeg,'base64').length);assert.equal(meta.sha256,crypto.createHash('sha256').update(Buffer.from(jpeg,'base64')).digest('hex'));
+ assert.match(meta.key,/^team\/[123]\//);
+ for(const jwt of [legacyToken,nextToken,anon])deny(await req('/storage/v1/object/authenticated/pmr-proofs/'+meta.key,jwt),'Direct private proof object');
+ // Old legacy bucket must remain readable after new restrictive policy.
+ assert.equal(ok(await req('/storage/v1/object/list/pmr-ci-private',legacyToken,{method:'POST',body:{prefix:'',limit:10}}),'Legacy bucket post-proof').length,1);
+ sql(`update public.profiles set actif=false where id='${pmr.id}';`);
+ deny(await via(nextToken,get),'Inactive proof read');
+ sql(`update public.profiles set actif=true where id='${pmr.id}';`);
+ const reserve=ok(await rpc('pmr369_photo_prepare',nextToken,{p_day:day,p_vol:otherFlight,p_kind:'boarding',p_mime:'image/jpeg',p_size:meta.size,p_sha256:meta.sha256}),'Synthetic orphan reservation');
+ deny(await rpc('pmr369_photo_commit',nextToken,{p_photo:reserve.id},{}),'Restricted direct commit');
+ const raw=await fetch(api+'/storage/v1/object/pmr-proofs/'+reserve.key,{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'image/jpeg'},body:Buffer.from(jpeg,'base64')});assert.ok(raw.ok,'Synthetic orphan object upload');
+ ok(await rpc('pmr369_photo_fail',service,{p_photo:reserve.id},{apikey:service}),'Mark actual uploaded orphan');
+ deny(await via(nextToken,{action:'get',day,vol:otherFlight,photo:reserve.id}),'Orphan inaccessible');
+ const empty=ok(await rpc('pmr369_photo_prepare',nextToken,{p_day:day,p_vol:otherFlight,p_kind:'boarding',p_mime:'image/jpeg',p_size:meta.size,p_sha256:meta.sha256}),'Synthetic failed reservation');
+ ok(await rpc('pmr369_photo_fail',service,{p_photo:empty.id},{apikey:service}),'Mark unuploaded failed');
+ const counts=runLocalPsql(dbUrl,['-At','-c',`select count(*) filter(where state='ready'),count(*) filter(where state='orphaned'),count(*) filter(where state='failed'),(select count(*) from storage.objects where bucket_id='pmr-proofs') from pmr369.photos`]);
+ assert.equal(String(counts.stdout).trim(),'1|1|1|2','Ready/orphan/failed real storage metadata state');
+ console.log('PASS genuine scoped JWT/Edge/private JPEG upload and retrieval, reviewer/team/flight/inactive/pending/direct object denial, real orphan/failed metadata; legacy bucket retained.');
+ }catch(e){proofFailure=e.message;console.log('Private proof independent gate failed: '+proofFailure);}
+
  let graphFailure=null,realtimeFailure=null;
  try{
  // CLI v2.119 native host/Endpoints.ts does not expose /graphql/v1.
@@ -155,6 +203,6 @@ function flightFixture(code){const id=crypto.randomUUID();sql(`insert into publi
   console.log('PASS real Realtime normal authorized and active stale/reconnect/custom-role denied.');
  }finally{for(const c of channels)c.close()}
  }catch(e){realtimeFailure=e.message;console.log("Realtime independent gate failed: "+realtimeFailure)}
- if(graphFailure||realtimeFailure)throw Error("Independent gates failed: "+[graphFailure&&("GraphQL "+graphFailure),realtimeFailure&&("Realtime "+realtimeFailure)].filter(Boolean).join("; "));
+ if(proofFailure||graphFailure||realtimeFailure)throw Error("Independent gates failed: "+[proofFailure&&("Proof "+proofFailure),graphFailure&&("GraphQL "+graphFailure),realtimeFailure&&("Realtime "+realtimeFailure)].filter(Boolean).join("; "));
  console.log('PASS: real local Auth claims + forced password, REST/default/profile headers, stale token, Edge, Storage, GraphQL and Realtime denial.');
 })().catch(e=>{console.error('Synthetic acceptance failed:',e.message);process.exitCode=1});

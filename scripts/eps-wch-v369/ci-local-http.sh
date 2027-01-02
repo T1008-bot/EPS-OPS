@@ -9,7 +9,7 @@ cd "$WORK"
 CLI=(npx --yes supabase@2.119.0)
 trap '"${CLI[@]}" stop >/dev/null 2>&1 || true' EXIT
 "${CLI[@]}" init >/dev/null
-mkdir -p supabase/migrations supabase/functions/pmr-legacy-fixture supabase/functions/pmr-active-fixture
+mkdir -p supabase/migrations supabase/functions/pmr-legacy-fixture supabase/functions/pmr-active-fixture supabase/functions/pmr-proof
 python - "$ROOT" <<'PY'
 from pathlib import Path
 import sys
@@ -22,7 +22,7 @@ import re
 s=re.sub(r"(?m)^\s*(?:port|shadow_port|inspector_port|smtp_port|pop3_port) = \d+\s*$", "", s)
 if "[experimental]" in s: s=s.replace("[experimental]", "[experimental]\nstack = true",1)
 else: s+="\n[experimental]\nstack = true\n"
-s+='\n[auth.hook.custom_access_token]\nenabled = true\nuri = "pg-functions://postgres/pmr_gateway/pmr369_token_hook"\n\n[functions.pmr-legacy-fixture]\nverify_jwt = true\n[functions.pmr-active-fixture]\nverify_jwt = true\n'
+s+='\n[auth.hook.custom_access_token]\nenabled = true\nuri = "pg-functions://postgres/pmr_gateway/pmr369_token_hook"\n\n[functions.pmr-legacy-fixture]\nverify_jwt = true\n[functions.pmr-active-fixture]\nverify_jwt = true\n[functions.pmr-proof]\nverify_jwt = true\n'
 # Local fixture only: explicit IPv4 rather than ambiguous IPv6 listener default.
 rt=re.search(r'(?ms)^\[realtime\]\n.*?(?=^\[|\Z)',s)
 assert rt,'Realtime config section absent'
@@ -48,7 +48,7 @@ drop table ci_old_usage;
 """+fixture
 fixture+="\nalter table public.profiles enable row level security;grant select on public.profiles to authenticated;create policy fixture_profile_self on public.profiles for select to authenticated using(id=auth.uid());\nalter table public.agents add primary key(matricule);grant select on public.agents to authenticated;alter table public.agents enable row level security;create policy fixture_agents_read on public.agents for select to authenticated using(true);\n"
 fixture+="\ninsert into public.agents values('LEGACY','SYNTHETIC',true);grant execute on function public.legacy_confidential() to authenticated;\n"
-fixture+="\ncreate policy fixture_bucket_read on storage.objects for select to authenticated using(bucket_id='pmr-ci-private');\n"
+fixture+="\ncreate policy fixture_bucket_read on storage.objects for select to authenticated using(bucket_id in ('pmr-ci-private','pmr-proofs'));\n"
 fixture+="""
 create table public.alertes(id bigint);create table public.alertes_suivi(id bigint);create table public.renforts(id bigint);create table public.statuts_jour(id bigint);
 do $$declare n text;begin foreach n in array array['alertes','alertes_suivi','allocation_vol','messages','notifications','rapports_staff','renforts','statuts_jour','vols'] loop
@@ -59,7 +59,7 @@ end loop;end $$;
 alter publication supabase_realtime set table public.alertes,public.alertes_suivi,public.allocation_vol,public.messages,public.notifications,public.rapports_staff,public.renforts,public.statuts_jour,public.vols;
 """
 # Rollback guard removed ONLY in temporary synthetic runner-generated migrations.
-for n,f in [('01','wch_referent_369.DRAFT.sql'),('02','wch_referent_369_supervisor.DRAFT.sql'),('04','wch_referent_369_stale.DRAFT.sql')]:
+for n,f in [('01','wch_referent_369.DRAFT.sql'),('02','wch_referent_369_supervisor.DRAFT.sql'),('04','wch_referent_369_stale.DRAFT.sql'),('05','wch_referent_369_object.DRAFT.sql')]:
  s=(root/'docs/sql'/f).read_text().replace('rollback; -- hard guard','commit; -- local synthetic runner only')
  Path('supabase/migrations/202701020000'+n+'_pmr.sql').write_text(s)
 Path('supabase/migrations/20270102000000_fixture.sql').write_text(fixture)
@@ -73,6 +73,8 @@ old='if(u.error||!u.data.user||u.data.user.id!==claims.data.claims.sub)'
 new='if(u.error||!u.data.user||u.data.user.id!==claims.data.claims.sub||String(u.data.user.app_metadata?.eps_restricted_pending)==="true")'
 assert active.count(old)==1
 Path('supabase/functions/pmr-active-fixture/guard.ts').write_text(active.replace(old,new))
+for f in ('index.ts','core.mjs'):
+ Path('supabase/functions/pmr-proof/'+f).write_text((root/'scripts/eps-wch-v369/object-edge'/f).read_text())
 Path('supabase/functions/pmr-active-fixture/index.ts').write_text('import {epsGuard} from "./guard.ts"; Deno.serve(async req=>{if(req.method==="OPTIONS")return new Response(null,{status:204});const result=await epsGuard(req,"active",{});return result instanceof Response?result:Response.json({mock:true})});')
 
 PY
