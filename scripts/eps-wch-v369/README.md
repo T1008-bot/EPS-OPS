@@ -181,3 +181,8 @@ Wheelchairs Report unchanged: prefill only, no submission or delivery claim.
 Vercel Git deployment explicitly disabled **only** for this CI branch so
 the test cannot publish a preview or production site. No actual auth hook,
 legacy Edge, database schema/data, cron or account activated in production.
+
+Native CI 53274039885 reached real catalogue preflight, failed solely
+because the native DB owner cannot SET ROLE supabase_auth_admin. Corrected
+owner-only synthetic function invocation; existing role grants untouched.
+Actual Auth service password grant is required to demonstrate real hook.

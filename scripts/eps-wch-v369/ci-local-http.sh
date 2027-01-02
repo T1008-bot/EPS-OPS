@@ -92,7 +92,8 @@ do $$begin
  if not exists(select 1 from pg_db_role_setting s join pg_roles r on r.oid=s.setrole cross join lateral unnest(s.setconfig) c where r.rolname='authenticator' and c='pgrst.db_pre_request=pmr_gateway.pmr369_pre_request') then raise exception 'Fixture pre-request setting absent';end if;
 end $$;
 begin;
-set local role supabase_auth_admin;
+-- Do not grant or simulate Auth service role; native DB owner cannot SET ROLE
+-- supabase_auth_admin. Catalogue permissions above, actual Auth password grant below.
 do $$declare x jsonb;begin
  x:=pmr_gateway.pmr369_token_hook('{"user_id":"00000000-0000-4000-8000-000000009999","claims":{"role":"authenticated","app_metadata":{"eps_restricted_pending":true}}}');
  if x#>>'{claims,role}' is distinct from 'wch_referent' then raise exception 'Fixture Auth hook SQL failed';end if;
