@@ -12,7 +12,7 @@ declare d discipline; me profiles;
 begin
   select * into d from discipline where id = p_id for update;
   if not found or d.type not in ('DE','AVT','MAP') then raise exception 'Document introuvable'; end if;
-  if not (auth.uid() in (d.etabli_par, d.delegue_uid) or (d.type='DE' and d.delegue2_uid=auth.uid() and exists(select 1 from profiles p where p.id=auth.uid() and p.actif and not coalesce(p.sans_acces_app,false) and p.role in ('chef_nettoyage','chef_bagages'))) or (d.delegue_dir and mon_role() in ('direction','responsable_ops','coordinateur_ops','responsable_rh','assistante_rh','approvisionnement','responsable_comptabilite')) or mon_role() in ('direction','responsable_ops','coordinateur_ops','responsable_rh','assistante_rh','approvisionnement','responsable_comptabilite')) then raise exception 'Non autorisé'; end if;
+  if auth.uid() is null or not coalesce((auth.uid() in (d.etabli_par, d.delegue_uid) or (d.type='DE' and d.delegue2_uid=auth.uid() and exists(select 1 from profiles p where p.id=auth.uid() and p.actif and not coalesce(p.sans_acces_app,false) and p.role in ('chef_nettoyage','chef_bagages'))) or (d.delegue_dir and mon_role() in ('direction','responsable_ops','coordinateur_ops','responsable_rh','assistante_rh','approvisionnement','responsable_comptabilite')) or mon_role() in ('direction','responsable_ops','coordinateur_ops','responsable_rh','assistante_rh','approvisionnement','responsable_comptabilite')),false) then raise exception 'Non autorisé'; end if;
   if (d.type='DE' and (d.remise_app_le is not null or d.a_signer_282 is true)) or d.de_etape <> 'redigee' then raise exception 'Document déjà signé'; end if;
   if d.type = 'DE' and not coalesce(p_atteste, false) then raise exception 'Attestez avoir lu et fait comprendre les faits à l’agent'; end if;
   if p_refus then
@@ -54,8 +54,8 @@ begin
  or not exists (select 1 from public.agents a join public.agents b on b.matricule=q.matricule where a.matricule=p.matricule and a.actif and b.actif and a.equipe=ag.equipe and b.equipe=ag.equipe and a.service=ag.service and b.service=ag.service) then raise exception 'Choisissez deux chefs actifs du même groupe et service que l’agent.'; end if;
  select * into t from public.taches where id=d.tache_id for update;
  if not found or t.categorie is distinct from 'Discipline' or t.assigne_uid is distinct from p.id or t.statut not in ('a_faire','en_cours') then raise exception 'La tâche principale a changé.';end if;
- insert into public.taches(titre,description,jour,statut,priorite,categorie,assigne_uid,assigne_nom,echeance)
- values(t.titre,t.description,t.jour,'a_faire',t.priorite,t.categorie,q.id,q.nom,t.echeance) returning id into newtask;
+ insert into public.taches(titre,description,jour,statut,priorite,categorie,assigne_uid,assigne_nom,echeance,cree_par,cree_nom,service,domaine,cible,individuelle,speciale,test)
+ values(t.titre,t.description,t.jour,'a_faire',t.priorite,t.categorie,q.id,q.nom,t.echeance,t.cree_par,t.cree_nom,t.service,t.domaine,t.cible,t.individuelle,t.speciale,false) returning id into newtask;
  update public.discipline set delegue2_uid=q.id,delegue2_nom=q.nom,tache2_id=newtask where id=d.id;
  return jsonb_build_object('id',newtask,'nom',q.nom,'already',false);
 end $$;
