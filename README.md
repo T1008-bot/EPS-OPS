@@ -2,6 +2,20 @@
 
 La branche `main` est la référence de production de [EPS OPERATIONS](https://eps-ops-nkc.vercel.app/). Le dépôt contient les sources web. Les dossiers d’agents, les classeurs de paie, les identifiants privés et les données d’exploitation restent hors du dépôt.
 
+## Version 367 · Approvisionnement
+
+Dans Magasins, la Ville prépare une demande approuvée ou un envoi libre. La signature de départ débite Ville. Une décharge crédite uniquement les quantités reçues et affectées à un magasin. Une livraison différée conserve le solde du bon. Une différence définitive exige une décision motivée en Ville. Les anciennes pièces restent disponibles. Lorsque Ville et la réserve utilisent la même unité, celle-ci est conservée sur le bon, y compris si le catalogue emploie une autre unité. Si les deux magasins utilisent des unités différentes ou si l’expression de besoin utilise une unité incompatible, la ligne reste à vérifier. La conversion Réserve vers Piste exige une équivalence confirmée quand les unités diffèrent.
+
+Appliquer ensemble, dans une seule transaction, les trois scripts suivants avant de publier le client.
+
+1. `scripts/eps-v342/units366.sql`
+2. `scripts/eps-v342/supply366.sql`
+3. `docs/sql/approvisionnement_367.sql`
+
+Les rôles de préparation, de visa et de réception sont distincts. La réception physique d’un fournisseur laisse les validations comptables et la preuve commerciale dans le circuit des commandes. Pour un bon Ville déjà enregistré, utiliser Réceptionner. L’entrée locale est réservée aux achats directs.
+
+Le script de compilation 367 complète la remise partagée des demandes d’explication en 366. Les tests de base de données utilisent uniquement une base vide PGlite locale. Les scripts `*.dbcheck.cjs` attendent les définitions de référence et un schéma isolé via leurs variables EPS. Aucun accès au projet de production dans les tests.
+
 ## Version 365
 
 Dans **Vols → Fiche du vol → Affectation**, les comptes habilités à gérer les vols peuvent créer une carte, compléter une rotation ou modifier une carte manuelle ou importée. La rotation complète est proposée lorsque les deux mouvements sont compatibles. Si les postes ou les passerelles diffèrent, corriger chaque mouvement séparément. Seuls les mouvements rattachés sont partagés. L’enregistrement conserve les horaires du vol. L’ouverture proposée suit la STD, y compris indicative. Une heure fixée manuellement dans l’éditeur reste valable jusqu’au retour au calcul automatique. Le crayon de la fiche de partage conserve sa portée ponctuelle.
@@ -112,7 +126,7 @@ Dans **Salaire et paie → Exporter la paie**, le PDF A4 et le classeur Excel re
 
 Le PDF regroupe toutes les pages dans un fichier. Pour le mois complet avec les dépenses particulières, choisir « Tout (tous les sites et services) ». Excel conserve les formules et la réimportation mensuelle. Le cumul annuel reste en lecture seule.
 
-## Compiler et vérifier la version 365
+## Compiler et vérifier la version 367
 
 Depuis la racine du dépôt avec Node.js 22 ou 24, exécuter les commandes suivantes.
 
@@ -123,7 +137,7 @@ npm test
 npm run verify
 ```
 
-Le point d’entrée historique `scripts/eps-ops-v266/build.mjs` génère la version intermédiaire 323. Les modifications de la fiche de rotation et du partage sont regroupées dans `scripts/eps-v325`. Le script `scripts/eps-v342/build.cjs` applique ensuite les étapes jusqu’à la création des cartes Flight Allocation. Seul le contenu de `dist/` est publié.
+Le point d’entrée historique `scripts/eps-ops-v266/build.mjs` génère la version intermédiaire 323. Les modifications de la fiche de rotation et du partage sont regroupées dans `scripts/eps-v325`. Le script `scripts/eps-v342/build.cjs` applique ensuite les étapes jusqu’à la création des cartes Flight Allocation. Les étapes 366 et 367 suivent dans le script d’entrée. Seul le contenu de `dist/` est publié.
 
 ## Publier
 

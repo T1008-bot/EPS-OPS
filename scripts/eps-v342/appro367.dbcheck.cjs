@@ -1,0 +1,178 @@
+// Recette facultative et locale uniquement. EPS_APPRO_FIXTURE désigne le module
+// de montage du schéma vide et de ses procédures, sans données réelles ni réseau.
+'use strict';
+const {PGlite}=require(process.env.EPS_PGLITE||'@electric-sql/pglite');
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {randomUUID}=require('node:crypto');
+const read=f=>fs.readFileSync(path.resolve(__dirname,f),'utf8');
+const uid=n=>'00000000-0000-4000-b000-'+String(n).padStart(12,'0');
+const sig='data:image/png;base64,iVBORw0KGgo'+'A'.repeat(112);
+async function main(){
+ const db=new PGlite();
+ try{
+  await require(path.resolve(process.env.EPS_APPRO_FIXTURE))(db);
+  for(const file of ['units366.sql','supply366.sql','../../docs/sql/approvisionnement_367.sql'])await db.transaction(tx=>tx.exec(read(file)));
+  const q=async (text,args=[])=>Object.values((await db.query(text,args)).rows[0]||{})[0];
+  const as=async (n,text,args=[])=>{
+   await db.exec("set test.uid='"+uid(n)+"'; set role authenticated;");
+   try{return await q(text,args)}finally{await db.exec('reset role;reset test.uid')}
+  };
+  for(const [i,role] of ['approvisionnement','superviseur_principal','agent','direction','superviseur_principal','approvisionnement','approvisionnement','responsable_comptabilite'].entries()){
+   await db.query('insert into profiles(id,nom,tel,role,site,actif,sans_acces_app) values($1,$2,$3,$4,$5,$6,$7)',[uid(i+1),'Test '+(i+1),String(i+1),role,i===4?'ailleurs':null,i!==5,i===6]);
+  }
+  await db.exec(`insert into magasins(id,nom,site,central) values(1,'Réserve','aino_nett',false),(2,'Piste','aino_nett',false),(3,'Ville','ville',true);
+   insert into articles(id,nom,unite) select i,'Article '||i,'Colis' from generate_series(1,12)i;
+   insert into magasin_seuils(magasin_id,article_id,unite) values(2,1,'Rouleau'),(1,12,'Carton');
+   insert into mouvements_stock(magasin_id,article_id,type,quantite) select 3,id,'entree',100 from articles;
+   insert into besoins(id,magasin_id,article_id,quantite,groupe,unite,statut)
+   select 100+id,1,id,10,'EB-'||id,'Colis','approuve' from articles;`);
+  const prep=(a,n,extra={})=>({request_id:randomUUID(),source_id:3,dest_id:1,besoin_id:100+a,
+   motif_ecart:'Disponible aujourd’hui',lignes:[{a,acc:n,dem:10,unite:'Colis'}],...extra});
+  const create=(s,actor=1,prev=null,submit=true)=>as(actor,'select public.appro_preparer366($1,$2::jsonb,$3)',[prev,JSON.stringify(s),submit]);
+  const dispatch=(id,actor=1,sign=sig)=>as(actor,"select public.dotation_expedier($1,now(),'Fourgon','Test',$2)",[id,sign]);
+  const send=async (a,n,extra={})=>{const id=await create(prep(a,n,extra));await dispatch(id);return id};
+  const receive=(id,data,actor=2,sign=sig)=>as(actor,"select public.dotation_recevoir($1,$2::jsonb,now(),'Test','Conforme',null,null,$3)",[id,JSON.stringify(data),sign]);
+  const receipt=(a,n,motif='',version=0,mode='ext')=>({[a]:{recu:n,version,motif,parts:[{mode,q:n}]}});
+  const decide=(id,a,action,actor=1,reason='Comptage physique',rank=1)=>as(actor,'select public.appro_decider367($1,$2,$3,$4,$5)',[id,rank,a,action,reason]);
+  const balance=async a=>(await as(1,'select public.appro_soldes366()')).find(r=>r.id===a+100);
+  const detail=(id,actor=2)=>as(actor,'select public.appro_bon367($1)',[id]);
+  const open=()=>as(2,'select public.appro_ouverts367()');
+  const served=a=>q("select qte_servie::int from besoins where article_id=$1",[a]);
+  const stock=(m,a)=>q('select stock::int from stock_actuel where magasin_id=$1 and article_id=$2',[m,a]);
+  const assertState=async (a,city,reserve,n)=>assert.deepEqual([await stock(3,a),await stock(1,a),await served(a)],[city,reserve,n]);
+  for(const n of [2,3,5,6,7])await assert.rejects(create(prep(1,6),n),/autorisé/);
+  await assert.rejects(create(prep(12,6)),/Unités/);
+  await assert.rejects(create(prep(1,-2)),/invalide/);
+  await assert.rejects(create(prep(1,11)),/Solde/);
+  await assert.rejects(create(prep(1,101)),/stock/);
+  await assert.rejects(create(prep(1,1,{motif_ecart:''})),/Motif/);
+  await assert.rejects(as(3,'select * from eps_appro367.bons'),/permission denied/);
+  const base=prep(1,6),id=await create(base);
+  assert.equal(await create(base),id);
+  await assert.rejects(create({...base,motif_ecart:'autre'}),/référence/);
+  await assert.rejects(create(prep(1,4)),/existe déjà/);
+  assert.equal((await balance(1)).reserve,6);
+  await assertState(1,100,0,0);
+  await assert.rejects(dispatch(id,2),/Réservé/);
+  await assert.rejects(dispatch(id,1,''),/Signature/);
+  await dispatch(id);
+  await assert.rejects(dispatch(id),/validé/);
+  await assertState(1,94,0,6);
+  assert.equal((await balance(1)).transit,6);
+  console.log('OK · habilitations, quantité, motif, idempotence, préparation puis expédition partielle.');
+  await assert.rejects(detail(id,3),/autorisé/);
+  await assert.rejects(receive(id,receipt(1,4,'attente'),1),/signature|autorisée/i);
+  await assert.rejects(receive(id,receipt(1,4,'attente'),5),/site/i);
+  await assert.rejects(receive(id,receipt(1,4,'attente'),2,''),/Signature/);
+  await assert.rejects(receive(id,receipt(1,4)),/motif/);
+  for(const err of ['surplus','conforme'])await assert.rejects(receive(id,receipt(1,4,err)),/motif/);
+  await assert.rejects(receive(id,receipt(1,-1)),/invalide/);
+  await assert.rejects(receive(id,receipt(1,0,'attente')),/Aucune/);
+  await assert.rejects(receive(id,receipt(1,6,'',0,'int')),/différentes/);
+  await assert.rejects(receive(id,{1:{recu:6,version:0,parts:[{mode:'ext',q:4}]}}),/Répartition/);
+  assert.equal((await detail(id)).version,0);
+  await assertState(1,94,0,6);
+  const slice=receipt(1,4,'attente');
+  assert.equal(await receive(id,slice),'en_transit');
+  await assert.rejects(receive(id,slice),/déjà traitée/);
+  await assertState(1,94,4,6);
+  assert.deepEqual((await detail(id)).restant,{'1':2});
+  assert.equal((await balance(1)).transit,2);
+  const other=await send(1,4);
+  await assertState(1,90,4,10);
+  assert.equal((await balance(1)).transit,6);
+  assert.equal(await receive(id,receipt(1,2,'',1)),'recu');
+  const d=await detail(id);
+  assert.equal(d.decharges.length,2);assert.deepEqual(d.restant,{});
+  assert.equal(await q("select (lignes->0->>'rec')::int from dotations where id=$1",[id]),6);
+  await assert.rejects(receive(id,receipt(1,2,'',1)),/clôturé/);
+  assert.equal(await receive(other,receipt(1,4)),'recu');
+  await assertState(1,90,10,10);assert.equal(await balance(1),undefined);
+  assert.equal((await open()).length,0);
+  console.log('OK · écart obligatoire, répartition, deux expéditions, trois décharges, interdiction du rejeu.');
+  for(const [a,motif,act,city] of [[2,'manquant','perte',90],[3,'manquant','reste_ville',93],[4,'refus','retour',93]]){
+   const b=await send(a,10);
+   await assert.rejects(receive(b,receipt(a,7,'surplus')),/motif/);
+   assert.equal(await receive(b,receipt(a,7,motif)),'recu_ecart');
+   await assertState(a,90,7,10);assert.equal((await balance(a)).ecart,3);
+   await assert.rejects(decide(b,a,act,2),/autorisé/);
+   await assert.rejects(decide(b,a,'complement'),/incompatible/);
+   await assert.rejects(decide(b,a,act,1,''),/obligatoire/);
+   await decide(b,a,act);await assertState(a,city,7,7);
+   await assert.rejects(decide(b,a,act),/déjà traité/);
+   assert.equal((await detail(b)).ecarts[0].impute,3);
+   const rem=await send(a,3);await receive(rem,receipt(a,3));await assertState(a,city-3,10,10);
+   console.log('OK · '+motif+', '+act+', solde rouvert et servi.');
+  }
+  for(const [a,reel,action,credit,impute] of [[5,12,'complement',12,4],[6,7,'complement',7,1],[7,9,'comptage',6,0]]){
+   const b=await send(a,6);
+   await assert.rejects(receive(b,receipt(a,reel,'',0,'int')),/Isolez/);
+   assert.equal(await receive(b,receipt(a,reel)),'recu_ecart');
+   await assertState(a,94,6,6);
+   const avant=await detail(b);
+   assert.equal(avant.ecarts[0].quantite,reel-6);
+   assert.equal(avant.decharges[0].lignes[0].declare,reel);
+   await decide(b,a,action);
+   await assertState(a,100-credit,credit,6+impute);
+   assert.equal((await detail(b)).ecarts[0].impute,impute);
+   await assert.rejects(decide(b,a,action),/déjà traité/);
+   await assert.rejects(send(a,5-impute),/Solde|indisponible/);
+   console.log('OK · surplus '+(reel-6)+', '+action+', imputé '+impute+'.');
+  }
+  const libre=await send(8,6,{besoin_id:null});
+  await receive(libre,receipt(8,4,'refus'));
+  await assertState(8,94,4,0);await decide(libre,8,'retour');
+  await assertState(8,96,4,0);assert.equal((await detail(libre)).ecarts[0].impute,0);
+  console.log('OK · envoi libre avec retour sans incidence sur une EB.');
+  const grand=await send(9,6);
+  await receive(grand,receipt(9,101));
+  await assert.rejects(decide(grand,9,'complement'),/Stock Ville insuffisant/);
+  await assertState(9,94,6,6);
+  await decide(grand,9,'comptage');
+  await assertState(9,94,6,6);
+  console.log('OK · stock Ville insuffisant, aucune écriture partielle.');
+  await db.exec('insert into dotation_quotas(magasin_id,article_id,quantite) values (1,10,6)');
+  const quota=await send(10,6);
+  await receive(quota,receipt(10,7));
+  await assert.rejects(decide(quota,10,'complement'),/Visa/);
+  await assertState(10,94,6,6);
+  await decide(quota,10,'complement',4);
+  await assertState(10,93,7,7);
+  console.log('OK · dépassement du quota soumis à un deuxième responsable.');
+  assert.equal((await open()).length,0);
+  const multi=prep(11,5,{besoin_id:null,lignes:[{a:11,acc:5,dem:5,unite:'Colis'},{a:6,acc:2,dem:2,unite:'Colis'}]});
+  const b=await create(multi,1,null,false);
+  await assert.rejects(as(1,'select public.dotation_enregistrer($1,$2::jsonb,true)',[b,JSON.stringify(multi)]),/nouvel écran/);
+  assert.equal(await create({...multi,request_id:randomUUID()},1,b,true),b);
+  await dispatch(b);
+  await assert.rejects(receive(b,receipt(11,5)),/incomplet/);
+  assert.equal(await receive(b,{...receipt(11,5),...receipt(6,0,'attente')}),'en_transit');
+  await assertState(11,95,5,0);await assertState(6,91,7,7);
+  await assert.rejects(receive(b,{...receipt(11,5,'',1),...receipt(6,2,'',1)}),/invalide/);
+  assert.equal(await receive(b,{11:{recu:0,version:1,parts:[]},...receipt(6,2,'',1)}),'recu');
+  await assertState(11,95,5,0);await assertState(6,91,9,7);
+  assert.equal((await detail(b)).decharges.length,2);
+  console.log('OK · brouillon puis bon multi-articles, deux décharges sans double entrée.');
+  assert.equal((await open()).length,0);
+  const front=await send(11,5);
+  const prev=await create(prep(11,4));
+  await receive(front,receipt(11,8));
+  await decide(front,11,'complement');
+  assert.equal((await detail(front)).ecarts[0].impute,1);
+  await assertState(11,87,13,6);
+  await dispatch(prev);await receive(prev,receipt(11,4));
+  await assertState(11,83,17,10);
+  assert.equal((await open()).length,0);
+  console.log('OK · le surplus ne consomme pas les quantités réservées au prochain envoi.');
+  await db.exec("update articles set unite='Rouleau' where id=12; insert into magasin_seuils(magasin_id,article_id,unite) values(3,12,'Carton'); update besoins set unite='Carton' where id=112;");
+  await assert.rejects(create(prep(12,4)),/Unités/);
+  const unitBon=await send(12,4,{lignes:[{a:12,acc:4,dem:10,unite:'Carton'}]});
+  await assertState(12,96,0,4);
+  assert.equal(await q("select lignes->0->>'unite' from dotations where id=$1",[unitBon]),'Carton');
+  await receive(unitBon,receipt(12,3,'attente'));await receive(unitBon,receipt(12,1,'',1));
+  await assertState(12,96,4,4);
+  assert.equal(await q("select lignes->0->>'unite' from dotations where id=$1",[unitBon]),'Carton');
+  console.log('OK · unité locale commune conservée au départ et après deux décharges.');
+ }finally{await db.close()}
+}
+main().catch(e=>{console.error(e.message,e.detail,e.where,e.position,e.stack?.split('\n').slice(0,6).join('\n'));process.exitCode=1});

@@ -1362,3 +1362,8 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- v364 · Vols, statut et heure par mouvement. Affectation manuelle sans horaire confirmé. Aucune migration.
 
 -- v365 · Création et modification des cartes de vol, contrôle des doublons. Migration séparée dans flight_allocation_365.sql.
+
+-- v367 (02/01/2027) · Magasins
+-- Envoi libre ou reliquat de besoin, décharges partielles et écarts sur le bon.
+-- Réceptions fournisseurs, transfert Réserve vers Piste avec unités vérifiées.
+-- Recette locale et ordre de migration indiqués dans README.md.

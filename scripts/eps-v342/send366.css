@@ -1,0 +1,59 @@
+#mf:has(.send366){max-width:850px;padding:clamp(12px,2vw,22px)}
+#mf .send366{font-size:14px;overflow-wrap:anywhere;line-height:1.45;color:var(--t);font-variant-numeric:tabular-nums}
+#mf .send366 *{min-width:0;box-sizing:border-box}
+#mf .send366 :is(h2,h3){margin:0}
+#mf .send366 [hidden]{display:none!important}
+#mf .send366,#mf .send366 :is(.s366-editor,.s366-stack,[data-check]){display:flex;flex-direction:column;gap:12px}
+#mf .send366 :is(small,.m){font-size:12px;color:var(--m);font-weight:500}
+#mf .send366 summary{color:var(--p);font-size:13px;font-weight:700;cursor:pointer}
+#mf .send366 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 13px;min-height:42px;font-size:14px;white-space:normal}
+#mf .send366 .btn:disabled{opacity:.55}
+#mf .send366 details .s366-stack{margin-top:8px}
+#mf .send366 .s366-item{justify-content:space-between;flex-wrap:wrap;text-align:left;width:100%}
+#mf .send366 .s366-item small,#mf .send366 .s366-review small{display:block}
+#mf .send366 .s366-item>span:first-child{flex:1 1 220px}
+#mf .send366 .s366-select{display:grid;grid-template-columns:1fr auto;align-items:end;gap:8px}
+#mf .send366 :is(select,input){width:100%;font-size:16px;min-height:42px}
+#mf .send366 .s366-select select{text-overflow:ellipsis}
+#mf .send366 .s366-lines:not(:empty){border:1px solid var(--b);border-radius:14px}
+#mf .send366 .s366-line{display:grid;grid-template-columns:1fr 1.65fr;gap:8px 12px;align-items:center;padding:12px}
+#mf .send366 .s366-line+.s366-line{border-top:1px solid var(--b)}
+#mf .send366 .s366-line .rxInfo{padding:0;margin:3px 0 0;border:0;background:none}
+#mf .send366 .s366-line .rxInfo summary{font-size:12px}
+#mf .send366 .s366-values{display:flex;gap:6px;align-items:center;justify-content:space-between;font-size:12px;text-align:center;color:var(--m)}
+#mf .send366 .s366-values>span{flex:1 0 38px;font-weight:600}
+#mf .send366 .s366-values>label{display:block;flex:0 1 154px;margin:0;color:inherit;font-size:inherit}
+#mf .send366 .s366-values>span b{display:grid;place-items:center;min-height:44px;color:var(--t);font-size:16px}
+#mf .send366 .s366-num{display:grid;grid-template-columns:44px 1fr 44px;margin-top:2px}
+#mf .send366 .s366-num .btn{min-height:44px;padding:0;font-size:20px;border-radius:10px 0 0 10px;background:var(--pl);color:var(--t)}
+#mf .send366 .s366-num .btn:last-child{border-radius:0 10px 10px 0}
+#mf .send366 .s366-num input{appearance:textfield;margin:0;border-radius:0;padding:4px 1px;font-weight:700;text-align:center}
+#mf .send366 .s366-num input::-webkit-inner-spin-button,#mf .send366 .s366-num input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+#mf .send366 .s366-meta{display:grid;grid-template-columns:1.25fr 1fr .8fr;gap:8px}
+#mf .send366 .s366-values .s366-wait,#mf .send366 .s366-alert{color:light-dark(#8b4600,#ffd584)}
+#mf .send366 .s366-alert{padding:9px 11px;background:light-dark(#fff1dc,#422d12);border-radius:10px}
+#mf .send366 .s366-values .s366-done{color:light-dark(#096e42,#83e8bc)}
+#mf .send366 .s366-error{grid-column:1/-1;color:var(--red);font-weight:600}
+#mf .send366 .s366-config{padding:11px 12px;border-radius:12px;background:var(--pl)}
+#mf .send366 .s366-foot{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-top:1px solid var(--b);padding-top:12px}
+#mf .send366 .s366-foot>[role=status]{flex:1 1 175px;color:var(--m);font-size:13px}
+#mf .send366 .s366-foot .row{gap:7px}
+#mf .send366 [data-more]:empty,#mf .send366 [data-dup]:empty{display:none}
+#mf .send366 .s366-review{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--b);padding-top:9px;gap:12px}
+#mf .send366 .s366-review>span{text-align:right}
+@media(max-width:740px){
+ #mf .send366 .s366-line{grid-template-columns:1fr;padding:9px}
+ #mf .send366 .s366-meta{grid-template-columns:1fr 1fr}
+ #mf .send366 .s366-meta label:first-child{grid-column:1/-1}
+ #mf .send366 .s366-foot .row{width:100%}
+ #mf .send366 .s366-foot .btn{flex:auto}
+ #mf .send366 .s366-values>span{flex:1 1 40px}
+ #mf .send366 .s366-values>label{flex:0 0 142px}
+ #mf .send366 .s366-values{font-size:11px;gap:3px}
+ #mf .send366 .s366-select{grid-template-columns:1fr}
+}
+@media(max-width:360px){
+ #mf .send366 .s366-values>label{flex-basis:128px}
+ #mf .send366 .s366-values b{font-size:14px}
+ #mf .send366 .btn{padding:7px 8px;font-size:13px}
+}
