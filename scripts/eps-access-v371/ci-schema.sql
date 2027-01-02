@@ -1,5 +1,12 @@
 -- SYNTHETIC LOCAL FIXTURE ONLY. No production names or rows.
 create table public.profiles(id uuid primary key,role text,actif boolean,sans_acces_app boolean,must_change boolean,site text,matricule text);
+alter table public.profiles enable row level security;
+grant select on public.profiles to authenticated;
+create policy synthetic_self on public.profiles for select to authenticated using(id=auth.uid());
+create table public.balayeur_interventions(submission_id text);
+alter table public.balayeur_interventions enable row level security;
+grant select on public.balayeur_interventions to authenticated;
+create policy synthetic_sweeper on public.balayeur_interventions for select to authenticated using(exists(select 1 from profiles where id=auth.uid() and role in ('superviseur_nettoyage','responsable_ops')));
 create table public.agents(matricule text,equipe text,service text,site text);
 create function public.eps_ismail_asecna() returns boolean language sql stable as $$select false$$;
 create function public.eps_besoin_asecna(p_id uuid) returns boolean language sql stable as $$select false$$;
@@ -9,7 +16,7 @@ create table public.statuts_jour(matricule text);
 create table public.horaires_individuels(matricule text);
 create table public.renforts(service text,equipe text);
 create table public.prises_service(user_id uuid,service text,equipe text);
-create table public.rapports_staff(form_id text,categorie text,service text);
+create table public.rapports_staff(form_id text,categorie text,service text,submission_id text);
 create table public.wch_rapports(id int,redacteur uuid);
 create table public.fauteuils_situations(id int);
 create table public.situation_cache(id int,service text,groupe text);

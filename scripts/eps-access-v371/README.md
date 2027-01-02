@@ -95,3 +95,22 @@ remain distinct gates. No global ACL revoke or secret rotation in this draft.
 First real HTTP CI 53271224423: native startup/migration up succeeded, psql preflight attempted default Unix socket because PGDATABASE URI was not parsed as connection string. Corrected explicit host/port/username/dbname flags from validated loopback URI, password environment only, encoded usernames/passwords/databases tested, SELECT 1 connection preflight before explicit migration up. Single corrected run authorized; no production.
 
 Second real HTTP CI 53271513713 (job 164972997585, SHA bb5491846899aca1b8fd276bc0d00999af973280) SUCCESS: actual synthetic Auth JWT, REST identity/row/column scope, forged task marker rejection, owner estimate, PMR and private Storage acceptance passed. Local frontend additionally fixes only the existing mag + EB-/numeric need reference: full access opens mag; scoped request access opens magb and the same exact besoinOuvrir reference, RLS enforces own/scoped data. Other stock and task notices unchanged; test verified. No backend SQL change since successful real HTTP run.
+
+### Targeted existing Edge adapter (draft, no deployment)
+Fresh source metadata for five existing deployed endpoints audited, exact version/hash
+preconditions in `edge-patches.cjs`; all five source patches applied in memory and
+validated for unique anchors, no provider secrets or original source committed.
+- rapport-pdf: real caller RLS on exact submission/form; retains authorized
+  balayeur fallback. No unknown SID reaches Jotform.
+- wch-carte: PMR permission. bon-carburant: existing actual OCR consumer is
+  monthly accounting fuel invoices (no independent driver/agent OCR caller found).
+- ia-texte: fresh active ordinary account, not restricted referent/pending;
+  existing authorized generic modes unchanged.
+- rapport-financier: retain original scheduler secret branch and the original
+  management gate; interactive scope checked against named finance registry.
+  Existing finance summaries are hidden outside approved users; new notifications
+  limited to exact approved members of original management recipient roles.
+The new native CI fixture executes guard against synthetic real JWT/storage/REST
+only; generic AI/PDF/OCR/cron responses are mocked, no provider or team notification.
+Actual production source deployments must be individually reviewed/retested;
+this branch alone does not publish any Edge function.

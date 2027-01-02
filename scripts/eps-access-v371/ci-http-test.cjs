@@ -15,21 +15,21 @@ const rpc=(name,token,body={},headers={})=>req('/rest/v1/rpc/'+name,token,{metho
 function sql(s){const f=path.join(work,'seed.sql');fs.writeFileSync(f,s);const r=runLocalPsql(conf.DB_URL,['-f',f]);if(r.status!==0){const d=cleanPsqlError(r.stderr,conf.DB_URL);throw Error('Synthetic database seed failed (exit '+r.status+') '+d);}}
 async function account(k,role){const email='access-fixture-'+k+'@example.invalid',password=crypto.randomUUID()+'-TEST!';const v=ok(await req('/auth/v1/admin/users',service,{method:'POST',headers:{apikey:service},body:{email,password,email_confirm:true}}),'Synthetic Auth creation');const id=v.id||v.user?.id;assert.match(id,/^[a-f0-9-]{36}$/i);const login=ok(await req('/auth/v1/token?grant_type=password',anon,{method:'POST',body:{email,password}}),'Synthetic real login');assert.ok(login.access_token);return {id,token:login.access_token,role};}
 (async()=>{
- const users={};for(const [k,r] of Object.entries({finance:'coordinateur_ops',sameRole:'coordinateur_ops',anna:'responsable_rh',supN:'superviseur_nettoyage',supM:'superviseur_bagages',chiefN:'chef_nettoyage',chiefM:'chef_bagages',owner:'assistante_rh',inactive:'direction'}))users[k]=await account(k,r);
+ const users={};for(const [k,r] of Object.entries({finance:'coordinateur_ops',sameRole:'coordinateur_ops',anna:'responsable_rh',supN:'superviseur_nettoyage',supM:'superviseur_bagages',chiefN:'chef_nettoyage',chiefM:'chef_bagages',owner:'assistante_rh',inactive:'direction',pending:'direction',referent:'referent_wheelchairs'}))users[k]=await account(k,r);
  const u=k=>users[k].id,t=k=>users[k].token;
- const profileRows=Object.entries(users).map(([k,r])=>`('${r.id}','${r.role}',${k!=='inactive'},false,false,null,null)`).join(',');
+ const profileRows=Object.entries(users).map(([k,r])=>`('${r.id}','${r.role}',${k!=='inactive'},false,${k==='pending'},null,null)`).join(',');
  sql(`insert into profiles values ${profileRows};
  insert into eps_access371.principals values('${u('finance')}','accounting'),('${u('anna')}','planning_extra'),('${u('anna')}','stores_extra'),('${u('inactive')}','accounting');
  insert into grille_salaire values(1);insert into agents values('N','Équipe 1','Terminal',null),('M','Manutention 1','Manutention',null),('AS','ASECNA Nettoyage','Nettoyage','asecna');
  insert into statuts_jour values('N'),('M'),('AS');insert into appels values(1,'nettoyage','Équipe 1'),(2,'manutention','Manutention 1'),(3,'nettoyage','ASECNA Nettoyage');
  insert into situation_cache values(1,'nettoyage','Équipe 1'),(2,'manutention','Manutention 1'),(3,'nettoyage','ASECNA Nettoyage');
- insert into rapports_staff values('252936581138565','wheelchairs','wheelchairs'),('253028430321040','pmr_shift','pmr_shift'),('261187350381052','shift_nettoyage','shift_nettoyage'),('250364290148051','shift_ops','shift_ops');
+ insert into rapports_staff values('252936581138565','wheelchairs','wheelchairs','101'),('253028430321040','pmr_shift','pmr_shift','102'),('261187350381052','shift_nettoyage','shift_nettoyage','103'),('250364290148051','shift_ops','shift_ops','104');insert into balayeur_interventions values('105');
  insert into wch_rapports values(1,'${u('chiefM')}'),(2,'${u('supM')}');
  insert into prises_service values('${u('owner')}','nettoyage','Équipe 1'),('${u('chiefN')}','nettoyage','Équipe 1');
  insert into conges(id,matricule,montant) values(1,'N',1000);
  insert into commandes(id,cree_par,montant_estime,compta_statut,compta_note,compta_nom) values(1,'${u('owner')}',1500,'valide','PRIVATE','SYNTHETIC');
  insert into commande_events values(1,1,'Comptabilité : PRIVATE'),(2,1,'Livraison');
- insert into notifications values(1,'cpt:1:valide','PRIVATE'),(2,'cpt:1:valide',''),(3,'message','ok');
+ insert into notifications values(1,'cpt:1:valide','PRIVATE'),(2,'cpt:1:valide',''),(3,'message','ok'),(4,'rf:1','PRIVATE');
  insert into articles values(1,true,true,'TEST','u',0);insert into magasins values(1,'TEST1'),(2,'TEST2');
  insert into mouvements_stock values(1,1,1,'${u('finance')}','entree',10),(2,2,1,'${u('finance')}','entree',8);
  insert into stock_verifs values(1,1,1,'${u('finance')}',false);
@@ -68,5 +68,22 @@ async function account(k,role){const email='access-fixture-'+k+'@example.invalid
  assert.equal(ok(await list('archives','paie',t('anna')),'Anna no payroll archive').length,0);
  assert.equal(ok(await list('commandes-pj','depenses',t('owner')),'Owner no expense proof').length,0);
  assert.equal(ok(await list('commandes-pj','dotations',t('owner')),'Operational proof retained').length,1);
+ await count('notifications?select=id&ref=like.rf:*',t('owner'),0,'Old finance notice hidden');
+ await count('notifications?select=id&ref=like.rf:*',t('finance'),1,'Approved finance notice');
+ const recipients=ok(await rpc('eps_finance_recipients371',service,{}, {apikey:service}),'Trusted scheduler finance recipients');assert.deepEqual(recipients,[u('finance')]);
+ deny(await rpc('eps_finance_recipients371',t('finance')),'User cannot invoke scheduler recipient listing');
+ deny(await rpc('eps_finance_recipients371',anon),'Anon scheduler recipients');
+ const edge=(token,scope,sid)=>req('/functions/v1/eps-scope-fixture',token,{method:'POST',body:{scope,sid}});
+ for(const k of ['pending','inactive','referent'])deny(await edge(t(k),'active'),'Edge deny '+k);
+ deny(await edge(anon,'active'),'Edge anon denied');
+ for(const [k,scope,sid,form] of [['owner','active'],['finance','accounting'],['chiefM','pmr'],['supM','report','101','252936581138565'],['supN','report','103','261187350381052'],['supN','report','105','251694254803056']]){
+  const result=ok(await edge(t(k),scope,sid),'Authorized Edge '+k+' '+scope);assert.equal(result.providerMock,true);if(form)assert.equal(result.formId,form);
+ }
+ for(const [k,scope,sid] of [['sameRole','accounting'],['chiefN','pmr'],['supN','report','101'],['owner','report','105'],['supM','report','999']])deny(await edge(t(k),scope,sid),'Edge scoped deny');
+ const cron=(token,headers={})=>req('/functions/v1/eps-cron-fixture',token,{method:'POST',body:{},headers});
+ deny(await cron(anon),'No secret cron denied');deny(await cron(t('sameRole')),'Unauthorized interactive cron denied');
+ assert.equal(ok(await cron(t('finance')),'Approved interactive cron').mock,true);
+ assert.equal(ok(await cron(anon,{'x-rf-token':'TEST_FIXTURE_ONLY_NOT_A_REAL_TOKEN'}),'Existing scheduler secret path mock').mock,true);
+ console.log('Synthetic real Edge guard, original sweeper lookup, active generic IA path, and service-only finance recipients passed; no provider contacted.');
  console.log('Real synthetic Auth JWT, REST identity/row/column scope, task marker spoof rejection, owner estimate, PMR, and private Storage acceptance passed.');
 })().catch(e=>{console.error('Synthetic access acceptance failed:',e.message);process.exitCode=1});

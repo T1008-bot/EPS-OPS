@@ -8,7 +8,11 @@ cd "$WORK"
 CLI=(npx --yes supabase@2.119.0)
 trap '"${CLI[@]}" stop >/dev/null 2>&1 || true' EXIT
 "${CLI[@]}" init >/dev/null
-mkdir -p supabase/migrations
+mkdir -p supabase/migrations supabase/functions/eps-scope-fixture supabase/functions/eps-cron-fixture
+cp "$ROOT/scripts/eps-access-v371/edge-scope.DRAFT.ts" supabase/functions/eps-scope-fixture/guard.ts
+cp "$ROOT/scripts/eps-access-v371/edge-fixture.ts" supabase/functions/eps-scope-fixture/index.ts
+cp "$ROOT/scripts/eps-access-v371/edge-scope.DRAFT.ts" supabase/functions/eps-cron-fixture/guard.ts
+cp "$ROOT/scripts/eps-access-v371/edge-cron-fixture.ts" supabase/functions/eps-cron-fixture/index.ts
 python - "$ROOT" <<'PY'
 from pathlib import Path
 import re,sys
@@ -16,6 +20,7 @@ root=Path(sys.argv[1]);c=Path('supabase/config.toml');s=c.read_text()
 s=re.sub(r"(?m)^\s*(?:port|shadow_port|inspector_port|smtp_port|pop3_port) = \d+\s*$","",s)
 if "[experimental]" in s:s=s.replace("[experimental]","[experimental]\nstack = true",1)
 else:s+="\n[experimental]\nstack = true\n"
+s+="\n[functions.eps-scope-fixture]\nverify_jwt = true\n[functions.eps-cron-fixture]\nverify_jwt = false\n"
 c.write_text(s)
 def put(n,s):Path("supabase/migrations/2027010201"+n+".sql").write_text(s.replace('rollback; -- hard guard','commit; -- synthetic only'))
 put("0000_fixture",(root/'scripts/eps-access-v371/ci-schema.sql').read_text())
@@ -25,6 +30,7 @@ put("0002_mixed",m)
 inv=(root/'docs/sql/eps_access_inventory_371.DRAFT.sql').read_text()
 inv=re.sub(r"(?m)^do \$\$begin if md5\(pg_get_viewdef.*$", "", inv)
 put("0003_inventory",inv)
+put("0006_edge",(root/'docs/sql/eps_access_edge_371.DRAFT.sql').read_text())
 put("0004_storage",(root/'docs/sql/eps_access_storage_371.DRAFT.sql').read_text())
 r=(root/'docs/sql/eps_access_rpc_371.DRAFT.sql').read_text().split('do $$declare x record; f oid; h text;begin')[0]
 r+="""
@@ -52,7 +58,7 @@ put("0005_rpc",r)
 PY
 if [ "${ACCESS_CI_PREP_ONLY:-0}" = 1 ]; then echo "Prepared synthetic fixture"; trap - EXIT; exit 0; fi
 export SUPABASE_EXPERIMENTAL_STACK=1
-"${CLI[@]}" start --runtime native --preparation on-demand --eager --exclude studio,mail,analytics,pooler,functions,realtime > "$WORK/start.log" 2>&1 || { echo "Native synthetic startup failed"; grep -Ei 'error|failed|denied' "$WORK/start.log" | sed -E 's/(sb_secret_|sb_publishable_)[A-Za-z0-9_-]+/[redacted]/g;s/eyJ[A-Za-z0-9_.-]+/[redacted-jwt]/g' | tail -12; exit 1; }
+"${CLI[@]}" start --runtime native --preparation on-demand --eager --exclude studio,mail,analytics,pooler,realtime > "$WORK/start.log" 2>&1 || { echo "Native synthetic startup failed"; grep -Ei 'error|failed|denied' "$WORK/start.log" | sed -E 's/(sb_secret_|sb_publishable_)[A-Za-z0-9_-]+/[redacted]/g;s/eyJ[A-Za-z0-9_.-]+/[redacted-jwt]/g' | tail -12; exit 1; }
 "${CLI[@]}" status --env --output-format text > "$WORK/local-status.env"
 python - "$WORK" <<'PY'
 from pathlib import Path
