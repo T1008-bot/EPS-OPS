@@ -24,7 +24,7 @@ begin
 end $$;
 create or replace function public.de_avis_role367(p_id bigint) returns text language sql stable security definer set search_path='' as $$
  select case when coalesce(a.service,'') ilike '%manut%' or coalesce(a.equipe,'') ilike 'Manut%' then 'superviseur_bagages'
- when nullif(trim(a.equipe),'') is not null and nullif(trim(a.service),'') is not null then 'superviseur_nettoyage' end
+ when a.service in ('Bâtiment administratif et annexes','Devanture et Mosquée','Encadrement Nettoyage','Nettoyage','Parking, voiries, collecte et déchets','Pavillon présidentiel','Terminal','Unité CAFM','Unité désinfection','Vitreries, façades et nettoyage en hauteur') and (a.equipe ilike 'Équipe %' or a.equipe ilike '%Nettoyage%') then 'superviseur_nettoyage' end
  from public.discipline d join public.agents a on a.matricule=d.matricule where d.id=p_id and d.type='DE' and a.actif
 $$;
 create or replace function public.de_avis_autorise367(p_id bigint) returns boolean language sql stable security definer set search_path='' as $$
@@ -127,6 +127,7 @@ begin
   if not public.de_avis_autorise367(d.id) then raise insufficient_privilege; end if;
   if d.avis_mesure is not null or d.avis_le is not null then raise exception 'Avis déjà enregistré'; end if;
   if coalesce(d.de_etape,'') not in ('signee','refus') or coalesce(d.suite,'') in ('decide','sans_suite') then raise exception 'La réponse de l’agent doit d’abord être recueillie'; end if;
+  if d.avis_delegue_uid=auth.uid() and mon_role() in ('superviseur_nettoyage','superviseur_bagages') and p_mesure in ('classement','convocation') then raise exception 'Cette mesure nécessite l’avis du superviseur principal.';end if;
   if p_mesure not in ('classement','avertissement','map','convocation','licenciement') then raise exception 'Mesure inconnue'; end if;
   if p_mesure = 'map' and coalesce(p_jours,0) < 1 then raise exception 'Précisez la durée de mise à pied proposée'; end if;
   select * into me from profiles where id = auth.uid(); select nom into an from agents where matricule = d.matricule;
