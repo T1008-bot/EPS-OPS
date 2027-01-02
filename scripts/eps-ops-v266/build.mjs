@@ -405,3 +405,12 @@ new Function(de366);
 fs.writeFileSync(de366File,de366);
 for(const file of ['index.html','sw.js']){const f=path.join(out,file),s=fs.readFileSync(f,'utf8');if(!s.includes('365-flight-allocation'))throw Error('Version de cache inattendue');fs.writeFileSync(f,s.replaceAll('365-flight-allocation','366-de-partage'))}
 console.log('EPS 366 · Remise partagée et compteur personnel');
+
+import {apply367} from '../eps-v367/apply.mjs';
+const files367=fs.readdirSync(out).filter(n=>/^eps-app-v266-\d+\.js$/.test(n)).sort();
+const marker367='\n/* DE367 boundary unchanged */\n';
+let chunks367=apply367(files367.map(n=>fs.readFileSync(path.join(out,n),'utf8')).join(marker367)).split(marker367);
+if(chunks367.length!==files367.length)throw Error('Découpage DE367 inattendu');
+chunks367.forEach((s,i)=>{new Function(s);fs.writeFileSync(path.join(out,files367[i]),s)});
+for(const file of ['index.html','sw.js']){const f=path.join(out,file),s=fs.readFileSync(f,'utf8');if(!s.includes('366-de-partage'))throw Error('Version de cache inattendue');fs.writeFileSync(f,s.replaceAll('366-de-partage','367-de-rh-avis'))}
+console.log('EPS 367 · Remise RH, avis hiérarchique et document DE A4');
