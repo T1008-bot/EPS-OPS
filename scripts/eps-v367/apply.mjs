@@ -33,6 +33,9 @@ export function apply367(html){
  html=html.replaceAll('.replace(/body\\{/', '.replace(/body\\.de-doc/g, ".pdfb.de-doc").replace(/body\\{/');
  html=html.replaceAll('<div class="pdfb">\${body.replace','<div class="pdfb\${d.type==="DE"?" de-doc":""}">\${body.replace');
  html=html.replaceAll("'</style><div class=\"pdfb\">'+body.replace", "'</style><div class=\"pdfb'+(d.type===\"DE\"?' de-doc':'')+'\">'+body.replace");
+ // Rasterizer's clone measures viewport before painting; fixed 800px mismatched mobile/desktop and clipped DE left edge.
+ html=html.replace('ov.appendChild(el); document.body.appendChild(ov);', 'if(el.querySelector(".pdfb.de-doc")){el.style.width="718px";el.style.maxWidth="718px";el.style.margin="0";el.style.boxSizing="border-box";const b=el.querySelector(".pdfb.de-doc");b.style.cssText="box-sizing:border-box;width:100%;max-width:100%;margin:0;padding:12px";} ov.appendChild(el); document.body.appendChild(ov);');
+ html=html.replace('windowWidth: 800 }, jsPDF:', 'windowWidth: el.querySelector(".pdfb.de-doc")?window.innerWidth:800 }, jsPDF:');
  if(html===beforeBody)throw Error('DE PDF fragment introuvable');
  return html;
 }
