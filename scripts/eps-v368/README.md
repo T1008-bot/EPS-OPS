@@ -15,9 +15,7 @@ Existing native operational sources:
 - public.wch_rapports stores rotation and individual card-level assistance.
   Separate aggregate count reports are not fake cards; must expose to supervisors
   and reconcile original sources; no claim to be a native final until approved.
-- Existing Jotform native link: 263407095231554. Historical shortcut 252936581138565
-  is not the native prefill mapping. model.cjs implements the confirmed aggregate
-  field mapping and tests; submit form remains a distinct supervisor workflow.
+- Jotform connector verified both active forms: 263407095231554 (Rapport Opération Wheelchairs, 41 questions, created Dec 7, zero submissions) and 252936581138565 (Wheelchairs Report, 20 questions, 4,797 submissions, updated Jan 1, established PDF/email archive). The existing operational circuit is the latter. The new aggregate prefill mapping in model.cjs targets the first, not the established one. The user requested preservation of the existing workflow: do not select a replacement without explicit confirmation of intended target, verified field compatibility, signatures and archive handling. Candidate does not open the unconfirmed destination or send any Jotform submission.
 - Shift 08:00 UTC to 08:00 UTC, existing ROT [3,1,2] starting 2026-11-03.
   Relief referent requires explicit coverage; use no invented identity/team.
 - Existing app login is phone alias last eight digits @eps-ops.mr or email. 
@@ -55,12 +53,13 @@ this is not a validated migration.
   basic profile identity, theme, password, push, logout and membership-scoped messaging.
 - DRAFT SQL implements scoped reads, revisions, immutable final and limited proof
   files; no writes or privileges were applied in production. Synthetic PGLite fixture
-  checks 12 denied actions. The migration deliberately rolls back.
+  checks 25 denied actions (including MIME, wrong gate, wrong point type, wrong flight/team, empty departure desk, wrong chronology, final proof immutability). The migration deliberately rolls back.
 - Run `node --test scripts/eps-v368/*.test.cjs`; SQL fixture requires `@electric-sql/pglite`.
 - `node scripts/eps-v368/ui-browser.mjs --serve` provides synthetic fixture at
   http://127.0.0.1:3680/ only. No production traffic; the mocked client is local.
   Automated browser test is not confirmed: executor Chromium launcher cannot find
   /usr/lib/chromium/chromium. The local mock is not a production acceptance test.
+- Boarding photos are enabled on both movements in the report only: private scoped retrieval, no public URL, image decode/re-encode with generic titles to omit names/EXIF, MIME/size signature checks and final proof count/missing indicator. Only draft author can remove before final; post-final uploads/removals denied. Arrival gate and departure check-in desk/zone are distinct; only permitted directional gates; actual timestamps anchored to the 08–08 UTC shift, unknown remains null/blank; arrivals (on-block,start,end), departures (start,end,off-block). Full image decoder and photo retention/audit policy need production review. Theme preference is account-local; profile-photo provenance/storage remains unverified.
 - Candidate generator currently loads the expected local Supabase script, absent
   from the base repository; release must explicitly bundle and verify pinned SDK
   or use existing pinned CDN policy. No native route or service-worker integration
@@ -74,7 +73,7 @@ this is not a validated migration.
    role isolation; do not provision restricted accounts while these are unknown.
 3. Profile photo real mapping/storage, supervisor daily report/validation and
    missing-proof notification, immutable native final/Jotform linkage and actual
-   submission receipt are not verified/complete. Candidate aggregate field mapping
+   submission receipt and selection of the established historical/new Jotform target are not verified/complete. Candidate aggregate field mapping
    does not establish a submitted Jotform. Reconcile multi-PSM requests and history
    with actual legacy/native Wheelchairs sources without fabricated totals.
 4. Integrate route and warm/cold deep link with existing EPS service worker,

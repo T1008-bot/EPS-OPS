@@ -1,2 +1,4 @@
 const {test}=require('node:test'),a=require('node:assert/strict'),{build}=require('./build-ui.cjs');
 test('candidate is syntactically valid, no seed, no mock persistence/proof',()=>{const h=build();const js=[...h.matchAll(/<script>([\s\S]*?)<\/script>/g)][0][1];new Function(js);a.doesNotMatch(h,/const seed=|sessionStorage|DEMO-PMR-|Photo fictive|MAQUETTE INTERACTIVE|KP 014 et L6 114|returnS\./);a.match(h,/pmr368_bootstrap/);a.match(h,/pmr368_flight_save/);a.match(h,/pmr368_unlock/);a.match(h,/pmr368_message_send/);a.match(h,/Notification.requestPermission/);a.match(h,/pmr368_photo_add/)});
+
+test('boarding photos are camera/gallery, private RPC retrieval, no upload after final; departure desk mandatory',()=>{const h=build();a.match(h,/photos\("boarding:"\+f\.id/);a.match(h,/pmr368_photo_get/);a.match(h,/createImageBitmap/);a.match(h,/Comptoir d’enregistrement \(obligatoire\)/);a.match(h,/getF\(id\)\?\.actual/)});

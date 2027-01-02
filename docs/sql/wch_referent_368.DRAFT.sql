@@ -41,7 +41,7 @@ create table pmr368.flights(
 -- candidate photo store scoped to one shift/flight; no public storage URL
 create table pmr368.photos(
  id uuid primary key default gen_random_uuid(),shift_day date not null,team integer not null,
- vol_id uuid not null references public.vols(id),kind text not null check(kind in ('position','zone')),
+ vol_id uuid not null references public.vols(id),kind text not null check(kind in ('position','zone','boarding')),
  title text not null,mime text not null check(mime in ('image/jpeg','image/png','image/webp')),
  bytes bytea not null check(octet_length(bytes)<=2097152),
  author uuid references pmr368.members(user_id),created_at timestamptz not null default now()
@@ -176,8 +176,44 @@ begin
  update pmr368.shifts set state=x.state,revision=revision+1,author=p.id,updated_at=now() where shift_day=p_day and team=t returning * into x;
  return jsonb_build_object('state',x.state,'revision',x.revision);
 end $$;
+-- The approved gates are direction-specific. Parking modes remain distinct.
+create function pmr368.valid_gate(direction text, gate text) returns boolean language sql immutable set search_path='' as $$
+ select coalesce((direction='A' and gate ~ '^Porte ([1-6]|10)$') or (direction='D' and gate ~ '^Porte [1-7]$'),false)
+$$;
+create function pmr368.valid_point(direction text, mode text, point text) returns boolean language sql immutable set search_path='' as $$
+ select coalesce(case mode when 'Porte' then pmr368.valid_gate(direction,point)
+ when 'Passerelle' then point='Passerelle' or (left(point,13)='Passerelle · ' and pmr368.valid_gate(direction,substring(point from 14)))
+ when 'Parking · Ambulift' then point ~ '^Position [A-Za-z0-9][A-Za-z0-9 -]{0,19}$'
+ when 'Parking · Escaliers' then point ~ '^Position [A-Za-z0-9][A-Za-z0-9 -]{0,19}$'
+ else false end,false)
+$$;
+-- Canonical actual time maps to the 08:00–08:00 vacation date. Empty is
+-- explicitly unknown; reject future and chronologically reversed entries.
+create function pmr368.actual_time(d date,v text) returns timestamptz language plpgsql stable set search_path='' as $$
+declare t time; z timestamptz;
+begin
+ if coalesce(v,'')='' then return null;end if;
+ if v !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' then raise exception 'Heure invalide';end if;
+ t:=v::time;z:=((d+case when t<time '08:00' then 1 else 0 end)+t) at time zone 'UTC';
+ if z>now()+interval '2 minutes' then raise exception 'Heure réelle future';end if;
+ return z;
+end $$;
+create function pmr368.actual_order(d date,j jsonb,first text,second text,third text) returns boolean language plpgsql stable set search_path='' as $$
+declare a timestamptz:=pmr368.actual_time(d,j->>first);b timestamptz:=pmr368.actual_time(d,j->>second);c timestamptz:=pmr368.actual_time(d,j->>third);
+begin
+ if (a>b) or (b>c) or (a>c) then raise exception 'Ordre des horaires réels invalide';end if;return true;
+end $$;
+-- No SVG, HTML or executable MIME. Validate binary signature, bounded size and
+-- terminal signature when available. Browser also decodes/re-encodes raster.
+create function pmr368.raster_ok(m text,b bytea) returns boolean language sql immutable set search_path='' as $$
+ select coalesce(octet_length(b) between 12 and 2097152 and case m
+ when 'image/jpeg' then substring(b from 1 for 3)=decode('ffd8ff','hex') and substring(b from octet_length(b)-1 for 2)=decode('ffd9','hex')
+ when 'image/png' then substring(b from 1 for 8)=decode('89504e470d0a1a0a','hex') and substring(b from octet_length(b)-7 for 8)=decode('49454e44ae426082','hex')
+ when 'image/webp' then substring(b from 1 for 4)=decode('52494646','hex') and substring(b from 9 for 4)=decode('57454250','hex')
+ else false end,false)
+$$;
 create function public.pmr368_flight_save(p_day date,p_vol uuid,p_revision bigint,p_action text,p_data jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
-declare p public.profiles:=pmr368.identity(); t integer:=pmr368.scope(p_day,true); f public.vols:=pmr368.require_flight(p_day,p_vol); x pmr368.flights; j jsonb; has_photo boolean;
+declare p public.profiles:=pmr368.identity(); t integer:=pmr368.scope(p_day,true); f public.vols:=pmr368.require_flight(p_day,p_vol); x pmr368.flights; j jsonb; has_photo boolean; boarding_count integer;
 begin
  if octet_length(p_data::text)>24000 then raise exception 'Données excessives';end if;
  insert into pmr368.flights(shift_day,team,vol_id,author) values(p_day,t,p_vol,p.id) on conflict do nothing;
@@ -185,48 +221,55 @@ begin
  if x.revision<>p_revision then raise exception 'Version modifiée, actualisez';end if;
  if x.state->'final' is not null then raise exception 'Rapport finalisé, modification refusée';end if;
  if p_action='plan' then
-  if not pmr368.keys(p_data,array['agents','pointMode','point']) or not pmr368.valid_num(p_data->'agents',99) or trim(coalesce(p_data->>'point',''))='' then raise exception 'Planification invalide';end if;
+  if not pmr368.keys(p_data,array['agents','pointMode','point']) or not pmr368.valid_num(p_data->'agents',99) or not pmr368.valid_point(f.sens,p_data->>'pointMode',p_data->>'point') then raise exception 'Planification invalide';end if;
   x.state:=jsonb_set(x.state,'{plan}',p_data||jsonb_build_object('at',now(),'by',p.nom));
  elsif p_action='position' then
   if not pmr368.keys(p_data,array['checkinDesk','withoutProof']) or x.state->'plan' is null
-     or (x.state->'plan'->>'agents')::integer=0 then raise exception 'Planification requise';end if;
+     or (x.state->'plan'->>'agents')::integer=0 or (f.sens='D' and trim(coalesce(p_data->>'checkinDesk',''))='') then raise exception 'Planification requise';end if;
   select exists(select 1 from pmr368.photos y where y.shift_day=p_day and y.team=t and y.vol_id=p_vol and y.kind='position') into has_photo;
   if not has_photo and not coalesce((p_data->>'withoutProof')::boolean,false) then raise exception 'Photo ou confirmation sans justificatif requise';end if;
   x.state:=jsonb_set(x.state,'{position}',jsonb_build_object('at',now(),'by',p.nom,'checkinDesk',left(coalesce(p_data->>'checkinDesk',''),250),'missingProof',not has_photo));
  elsif p_action='zone' then
-  if f.sens<>'D' or not pmr368.keys(p_data,array['gate','note','withoutProof']) or trim(coalesce(p_data->>'gate',''))='' then raise exception 'Zone départ invalide';end if;
+  if f.sens<>'D' or not pmr368.keys(p_data,array['gate','note','withoutProof']) or not pmr368.valid_gate(f.sens,p_data->>'gate') then raise exception 'Zone départ invalide';end if;
   select exists(select 1 from pmr368.photos y where y.shift_day=p_day and y.team=t and y.vol_id=p_vol and y.kind='zone') into has_photo;
   if not has_photo and not coalesce((p_data->>'withoutProof')::boolean,false) then raise exception 'Photo ou confirmation sans justificatif requise';end if;
   x.state:=jsonb_set(x.state,'{zone}',(p_data-'withoutProof')||jsonb_build_object('at',now(),'by',p.nom,'missingProof',not has_photo));
  elsif p_action='timing' then
   if not pmr368.keys(p_data,array['checkin','start','end']) or exists(select 1 from jsonb_each_text(p_data) q where q.value<>'' and q.value !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$') then raise exception 'Heure invalide';end if;
-  x.state:=jsonb_set(x.state,'{timing}',coalesce(x.state->'timing','{}'::jsonb)||p_data);
+  j:=coalesce(x.state->'timing','{}'::jsonb)||p_data; perform pmr368.actual_order(p_day,j,'checkin','start','end');
+  x.state:=jsonb_set(x.state,'{timing}',j);
  elsif p_action in ('draft','final') then
   if not pmr368.keys(p_data,array['counts','agentsActual','obs','block','start','end']) then raise exception 'Brouillon invalide';end if;
+  if f.sens='A' then perform pmr368.actual_order(p_day,p_data,'block','start','end');else perform pmr368.actual_order(p_day,p_data,'start','end','block');end if;
   if p_action='final' then
    if not pmr368.valid_num(p_data->'agentsActual',99) or jsonb_typeof(p_data->'counts')<>'array' or jsonb_array_length(p_data->'counts')<>3 or exists(select 1 from jsonb_array_elements(p_data->'counts') e where not pmr368.valid_num(e,999)) then raise exception 'Rapport réel incomplet';end if;
    -- Existing native card-level reports remain separate. Prevent two aggregate
    -- finals including where a prior native report exists, pending reconciliation.
    if exists(select 1 from public.wch_rapports y where y.statut='envoye' and (y.vol_a=p_vol or y.vol_d=p_vol)) then raise exception 'Rapport Wheelchairs existant à rapprocher';end if;
+   select count(*) into boarding_count from pmr368.photos y where y.shift_day=p_day and y.team=t and y.vol_id=p_vol and y.kind='boarding';
    x.report_ref:='PMR-'||replace(p_day::text,'-','')||'-'||p_vol::text;
-   x.state:=jsonb_set(x.state,'{final}',p_data||jsonb_build_object('at',now(),'by',p.nom,'ref',x.report_ref,'validation','en_attente'));
+   x.state:=jsonb_set(x.state,'{final}',p_data||jsonb_build_object('at',now(),'by',p.nom,'ref',x.report_ref,'validation','en_attente','boardingCount',boarding_count,'boardingMissing',boarding_count=0 and exists(select 1 from jsonb_array_elements_text(p_data->'counts') a where a::integer>0)));
   else x.state:=jsonb_set(x.state,'{draft}',p_data||jsonb_build_object('at',now(),'by',p.nom)); end if;
  else raise exception 'Action invalide';end if;
  update pmr368.flights set state=x.state,report_ref=x.report_ref,revision=revision+1,author=p.id,updated_at=now() where shift_day=p_day and team=t and vol_id=p_vol returning * into x;
  return jsonb_build_object('state',x.state,'revision',x.revision,'ref',x.report_ref);
 end $$;
 create function public.pmr368_photo_add(p_day date,p_vol uuid,p_kind text,p_title text,p_mime text,p_base64 text) returns jsonb language plpgsql security definer set search_path='' as $$
-declare p public.profiles:=pmr368.identity(); t integer:=pmr368.scope(p_day,true); f public.vols:=pmr368.require_flight(p_day,p_vol); x pmr368.photos;
+declare p public.profiles:=pmr368.identity(); t integer:=pmr368.scope(p_day,true); f public.vols:=pmr368.require_flight(p_day,p_vol); x pmr368.photos; b bytea;
 begin
- if p_kind not in ('position','zone') or (p_kind='zone' and f.sens<>'D') or p_mime not in ('image/jpeg','image/png','image/webp') or length(p_base64)>2800000 then raise exception 'Justificatif invalide';end if;
+ if p_kind not in ('position','zone','boarding') or (p_kind='zone' and f.sens<>'D') or p_mime not in ('image/jpeg','image/png','image/webp') or length(p_base64)>2800000 then raise exception 'Justificatif invalide';end if;
+ insert into pmr368.flights(shift_day,team,vol_id,author) values(p_day,t,p_vol,p.id) on conflict do nothing;
+ perform 1 from pmr368.flights y where y.shift_day=p_day and y.team=t and y.vol_id=p_vol for update;
  if exists(select 1 from pmr368.flights y where y.shift_day=p_day and y.team=t and y.vol_id=p_vol and y.state->'final' is not null) then raise exception 'Rapport finalisé';end if;
- insert into pmr368.photos(shift_day,team,vol_id,kind,title,mime,bytes,author) values(p_day,t,p_vol,p_kind,left(p_title,180),p_mime,decode(p_base64,'base64'),p.id) returning * into x;
+ b:=decode(p_base64,'base64');if not pmr368.raster_ok(p_mime,b) then raise exception 'Image invalide';end if;
+ insert into pmr368.photos(shift_day,team,vol_id,kind,title,mime,bytes,author) values(p_day,t,p_vol,p_kind,case when p_kind='boarding' then 'Carte d’embarquement' else 'Justificatif' end,p_mime,b,p.id) returning * into x;
  return jsonb_build_object('id',x.id,'kind',x.kind,'title',x.title,'at',x.created_at);
 end $$;
 create function public.pmr368_photo_remove(p_day date,p_vol uuid,p_photo uuid) returns boolean language plpgsql security definer set search_path='' as $$
 declare p public.profiles:=pmr368.identity(); t integer:=pmr368.scope(p_day,true); f public.vols:=pmr368.require_flight(p_day,p_vol);
 begin
- if exists(select 1 from pmr368.flights y where y.shift_day=p_day and y.team=t and y.vol_id=p_vol and (y.state->'final' is not null or y.state->'position' is not null or y.state->'zone' is not null)) then raise exception 'Justificatif confirmé, suppression refusée';end if;
+ perform 1 from pmr368.flights y where y.shift_day=p_day and y.team=t and y.vol_id=p_vol for update;
+ if exists(select 1 from pmr368.flights y where y.shift_day=p_day and y.team=t and y.vol_id=p_vol and (y.state->'final' is not null or exists(select 1 from pmr368.photos z where z.id=p_photo and ((z.kind='position' and y.state->'position' is not null) or (z.kind='zone' and y.state->'zone' is not null))))) then raise exception 'Justificatif confirmé, suppression refusée';end if;
  delete from pmr368.photos y where y.shift_day=p_day and y.team=t and y.vol_id=p_vol and y.id=p_photo and y.author=p.id;
  if not found then raise exception using errcode='42501',message='Justificatif indisponible';end if;
  return true;
