@@ -2,6 +2,12 @@
 
 La branche `main` est la référence de production de [EPS OPERATIONS](https://eps-ops-nkc.vercel.app/). Le dépôt contient les sources web. Les dossiers d’agents, les classeurs de paie, les identifiants privés et les données d’exploitation restent hors du dépôt.
 
+## Version 371 · Retour vers la page parente
+
+Le bouton Retour, le geste latéral et le retour du navigateur remontent jusqu’à l’onglet du menu, même après un raccourci ou un lien direct. Exemple avec un agent, du détail à la fiche, puis à Effectifs & annuaire et à Ressources humaines. La croix ferme seulement la fiche. Les filtres de la liste restent en place.
+
+Les parents et les sous-rubriques sont définis dans `scripts/eps-v371/navigation.js`. Les droits du compte et le site déterminent les niveaux accessibles.
+
 ## Version 370 · Fiche agent et demandes RH
 
 Dans la fiche agent, les actions rapides regroupent les demandes RH et la discipline. Les droits du compte et la visibilité du dossier déterminent les actions proposées. « Changer » permet de passer d'un document disciplinaire à un autre avant envoi. La saisie de chaque document reste en mémoire temporairement, sans copie des signatures. Un avertissement nécessite une demande d’explication signée ou un refus de signer enregistré. Une mise à pied manuelle suit le circuit de validation.

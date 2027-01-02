@@ -440,3 +440,5 @@ await import('../eps-v370/apply.cjs');
   }
   console.log('EPS 370.0.1 · Mise à jour du panneau des congés');
 }
+
+await import('../eps-v371/apply.cjs');
