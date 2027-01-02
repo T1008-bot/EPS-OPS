@@ -444,3 +444,5 @@ await import('../eps-v370/apply.cjs');
 await import('../eps-v371/apply.cjs');
 
 await import('../eps-access-v371/apply372.cjs');
+
+await import("../eps-kpi-v374/apply.cjs");

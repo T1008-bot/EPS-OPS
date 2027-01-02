@@ -1369,3 +1369,9 @@ create or replace function public.dem_manque(d public.demandes_agent) returns te
 -- Envoi libre ou reliquat de besoin, décharges partielles et écarts sur le bon.
 -- Réceptions fournisseurs, transfert Réserve vers Piste avec unités vérifiées.
 -- Recette locale et ordre de migration indiqués dans README.md.
+
+-- EPS 374: bilan opérationnel de l'accueil avec mouvements réels dédupliqués,
+-- couverture LDM/PMR, situation déclarée du staff et délais des rapports.
+-- ops_kpi_374.DRAFT.sql, projection security invoker réservée au périmètre PMR déjà autorisé;
+-- aucun nom, contact, carte d'embarquement, salaire ni pièce brute n'est exposé par la projection.
+-- Le code des autres rapports, les sources d'origine et la comptabilité restent inchangés.
