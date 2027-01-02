@@ -1,8 +1,10 @@
 import {createRequire} from 'node:module';
 import {createServer} from 'node:http';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 const require=createRequire(import.meta.url),{build}=require('./build-ui.cjs'),{chromium}=require('playwright');
-const html=build({fixture:true}),fixtureScript=`
+const html=build({fixture:true}).replace(/https:\/\/[^\"']+\.supabase\.co/g,'https://fixture.invalid').replace(/sb_publishable_[A-Za-z0-9_-]+/g,'SYNTHETIC-ONLY').replace('<head>','<head><meta http-equiv="Content-Security-Policy" content="default-src \'self\' data: blob:; connect-src \'self\'; script-src \'self\' \'unsafe-inline\'; style-src \'self\' \'unsafe-inline\';">'),fixtureScript=`
 window.__calls=[];window.__data={profile:{nom:'TEST ONE',matricule:'TEST'},day:'2027-01-01',team:1,shift:{state:{},revision:0},flights:[{id:'00000000-0000-4000-8000-000000000010',num:'XX123',air:'TEST',dir:'D',city:'TEST',scheduled:'2027-01-01T18:00:00Z',eta:null,stand:'4',gate:'2',request:null,status:'scheduled',state:{},revision:0,photos:[]}]};
 const result=data=>({data,error:null});
 window.supabase={createClient(){return {schema(){return this},auth:{getSession:async()=>({data:{session:{user:{id:'test'}}}}),updateUser:async()=>({error:null}),signOut:async()=>({error:null})},rpc:async(name,args={})=>{
@@ -12,9 +14,13 @@ if(name==='pmr369_bootstrap')return result(structuredClone(x));
 if(name==='pmr369_notifications')return result([]);
 if(name==='pmr369_shift_save'){x.shift.revision++;x.shift.state[args.p_action]={...args.p_data,at:new Date().toISOString()};return result(x.shift)}
 if(name==='pmr369_flight_save'){const f=x.flights.find(z=>z.id===args.p_vol);f.revision++;f.state[args.p_action]={...args.p_data,at:new Date().toISOString()};if(args.p_action==='final'){f.ref='PMR-TEST';f.state.final.ref=f.ref}return result({revision:f.revision,state:f.state,ref:f.ref})}
+if(name==='pmr369_photo_add'){const f=x.flights.find(z=>z.id===args.p_vol);const id=crypto.randomUUID(),p={id,kind:args.p_kind,title:args.p_title,at:new Date().toISOString(),mime:args.p_mime,base64:args.p_base64};(f.photos||=[]).push(p);return result(p)}
+if(name==='pmr369_photo_get'){const f=x.flights.find(z=>z.id===args.p_vol);return result(f.photos.find(p=>p.id===args.p_photo))}
+if(name==='pmr369_photo_remove'){const f=x.flights.find(z=>z.id===args.p_vol);f.photos=f.photos.filter(p=>p.id!==args.p_photo);return result(true)}
 return {error:{message:'Fixture unknown RPC '+name}}
 }}}};
 `;
+if(process.argv.includes('--export')){const out=process.argv[process.argv.indexOf('--export')+1];if(!out)throw Error('Synthetic output folder required');fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,'index.html'),html);fs.writeFileSync(path.join(out,'supabase-2.45.4.js'),fixtureScript);console.log('Synthetic static fixture exported');process.exit(0)}
 const server=createServer((req,res)=>{if(req.url==='/supabase-2.45.4.js'){res.writeHead(200,{'content-type':'application/javascript'});res.end(fixtureScript)}else{res.writeHead(200,{'content-type':'text/html'});res.end(html)}});
 await new Promise(r=>server.listen(process.argv.includes('--serve')?3690:0,'127.0.0.1',r));
 if(process.argv.includes('--serve')){console.log('Synthetic fixture: http://127.0.0.1:3690/');await new Promise(()=>{});}

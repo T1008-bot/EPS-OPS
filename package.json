@@ -5,7 +5,10 @@
   "scripts": {
     "build": "node scripts/eps-ops-v266/build.mjs",
     "test": "node --test scripts/eps-v342/paie343.test.cjs scripts/eps-v342/justificatif348.test.cjs scripts/eps-v342/conges349-ui.test.cjs scripts/eps-v342/conges349-export.test.cjs scripts/eps-v342/caisse350-*.test.cjs scripts/eps-v342/controle353.test.cjs scripts/eps-v342/*354.test.cjs scripts/eps-v342/heures358.test.cjs scripts/eps-v342/filtres360.test.cjs scripts/eps-v342/*362.test.cjs scripts/eps-v342/occasions363.test.cjs scripts/eps-v342/vols364.test.cjs scripts/eps-v342/cartes365.test.cjs scripts/eps-v366/shared.test.cjs scripts/eps-v342/*366.test.cjs scripts/eps-v342/appro367.test.cjs",
-    "verify": "node scripts/eps-v342/verify.cjs"
+    "verify": "node scripts/eps-v342/verify.cjs",
+    "build:pmr-draft": "node scripts/eps-wch-v369/build-preview.cjs",
+    "verify:pmr-draft": "node scripts/eps-wch-v369/verify-preview.cjs",
+    "test:pmr-draft": "node --test scripts/eps-wch-v369/*.test.cjs"
   },
   "dependencies": {
     "jsqr": "1.4.0",
