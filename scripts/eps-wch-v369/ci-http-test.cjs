@@ -8,7 +8,12 @@ async function req(route,token=anon,{method='GET',body,headers={}}={}){
  const r=await fetch(api+route,{method,headers:{apikey:anon,Authorization:'Bearer '+token,...(body===undefined?{}:{'Content-Type':'application/json'}),...headers},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(20000)});
  const t=await r.text();let data;try{data=JSON.parse(t)}catch{data=t}return {status:r.status,data};
 }
-function ok(r,label){assert.ok(r.status>=200&&r.status<300,label+' HTTP '+r.status);return r.data}
+function ok(r,label){if(!(r.status>=200&&r.status<300)){
+ const code=typeof r.data?.error_code==='string'&&/^[a-z0-9_]{1,80}$/i.test(r.data.error_code)?r.data.error_code:'';
+ const raw=[r.data?.msg,r.data?.message,r.data?.error_description].filter(x=>typeof x==='string').join(' ');
+ const tags=raw.match(/custom access token hook|hook (?:execution|validation) (?:failed|error)|permission denied|does not exist|invalid claims|invalid role|database error|unexpected failure|timeout/gi)||[];
+ throw Error(label+' HTTP '+r.status+(code?' ['+code+']':'')+(tags.length?' — '+[...new Set(tags)].join(', '):''));
+ }return r.data}
 function deny(r,label){assert.ok(r.status>=400&&r.status<500,label+' HTTP '+r.status)}
 const profile={'Content-Profile':'pmr_api','Accept-Profile':'pmr_api'},supProfile={'Content-Profile':'pmr_supervisor_api','Accept-Profile':'pmr_supervisor_api'};
 const rpc=(name,token,body={},headers=profile)=>req('/rest/v1/rpc/'+name,token,{method:'POST',body,headers});
