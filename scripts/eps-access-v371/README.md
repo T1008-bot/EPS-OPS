@@ -93,3 +93,5 @@ changes. Existing broader public API audit and PMR custom role isolation
 remain distinct gates. No global ACL revoke or secret rotation in this draft.
 
 First real HTTP CI 53271224423: native startup/migration up succeeded, psql preflight attempted default Unix socket because PGDATABASE URI was not parsed as connection string. Corrected explicit host/port/username/dbname flags from validated loopback URI, password environment only, encoded usernames/passwords/databases tested, SELECT 1 connection preflight before explicit migration up. Single corrected run authorized; no production.
+
+Second real HTTP CI 53271513713 (job 164972997585, SHA bb5491846899aca1b8fd276bc0d00999af973280) SUCCESS: actual synthetic Auth JWT, REST identity/row/column scope, forged task marker rejection, owner estimate, PMR and private Storage acceptance passed. Local frontend additionally fixes only the existing mag + EB-/numeric need reference: full access opens mag; scoped request access opens magb and the same exact besoinOuvrir reference, RLS enforces own/scoped data. Other stock and task notices unchanged; test verified. No backend SQL change since successful real HTTP run.

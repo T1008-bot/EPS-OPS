@@ -18,6 +18,11 @@ function epsAccessNav371(){
  if(s.storesFull)for(const k of ['mag','magb','mags','magc','maga'])if(!out.includes(k))out.push(k);
  return out;
 }
+function epsNeedNoticeTarget371(n,hasRoute){
+ if(n?.lien!=='mag'||!/^(?:EB-|[0-9]+$)/i.test(String(n.ref||'')))return null;
+ if(hasRoute('mag'))return 'mag';
+ return hasRoute('magb')?'magb':null;
+}
 async function epsAccessLoad371(){
  const uid=UID;epsAccess371State=null;
  try{const r=await sb.rpc('eps_access_matrix371');if(r.error||UID!==uid||ME?.id!==uid||!r.data)throw Error('Accès indisponible');
@@ -42,6 +47,7 @@ function transform(n,s){
   s+='\n'+helper;
  }
  if(n.endsWith('-2.js')){
+  s=one(s,'if(L==="mag"&&ok&&/^(?:EB-|[0-9]+$)/i.test(r)){\n   if(!await page(L))return no();return modal(besoinOuvrir(r));\n }','const needTarget371=epsNeedNoticeTarget371(n,ntRouteOk);\n if(needTarget371){\n   if(!await page(needTarget371))return no();return modal(besoinOuvrir(r));\n }','exact need notification to permitted request route');
   s=one(s,'async function supplyOpen366(mid,orderId=null){','async function supplyOpen366(mid,orderId=null){ if(!epsAccessStores371())return toast("Entrée générale réservée. Utilisez la réception de la tâche attribuée.");','supplier receipt general stock');
   s=one(s,'async function wchOuvrir(vid,partenaire) {','async function wchOuvrir(vid,partenaire) { if(!epsAccessPmr371())return toast("Accès Wheelchairs non autorisé.");','WCH editor');
   s=one(s,'async function mvSaisir(mid, sens) {','async function mvSaisir(mid, sens) { if(!epsAccessStores371())return toast("Mouvement général réservé. Utilisez la tâche attribuée.");','general warehouse movements');
