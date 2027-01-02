@@ -1,0 +1,19 @@
+name: Access371 synthetic HTTP acceptance
+on:
+  push:
+    branches: [dot/access-matrix-371]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic-http:
+    if: github.ref == 'refs/heads/dot/access-matrix-371' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[ACCESS-CI]'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Synthetic local Supabase only
+        run: bash scripts/eps-access-v371/ci-local-http.sh
