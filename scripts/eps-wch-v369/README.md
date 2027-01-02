@@ -1,0 +1,123 @@
+# EPS 369 — Référent PMR (candidate isolated; not deployable)
+Remote branch baseline: d1cf004609cb0e359d0b21fd804de03f3b7a00f5 (published EPS 368 discipline). The available local source for static native-generation test was earlier v367; rerun against this exact latest main before release.
+No main changes, accounts, SQL or auth configuration applied.
+
+## Integration boundary
+The approved v10 prototype is a client-only simulation; all seed records,
+sessionStorage, fake proof and static/mock date/countdown must be removed before
+publishing. Its visual layout is the reference, not implementation authority.
+Existing native operational sources:
+- public.vols (uuid, numero, compagnie, sens, provenance_destination, heure_prevue,
+  heure_estimee, heure_reelle, statut) and allocation_vol for actual position/door.
+- messages_vol, type PSM, per vol_id, parse.ssr / raw passenger entries. Return
+  counts only, not raw passenger identities. Distinct retransmissions may overlap:
+  do not sum counts blindly. Nil explicitly confirmed is 0; unavailable is null.
+- public.wch_rapports stores rotation and individual card-level assistance.
+  Separate aggregate count reports are not fake cards; must expose to supervisors
+  and reconcile original sources; no claim to be a native final until approved.
+- Jotform connector verified both active forms: 263407095231554 (Rapport Opération Wheelchairs, 41 questions, created Dec 7, zero submissions) and 252936581138565 (Wheelchairs Report, 20 questions, 4,797 submissions, updated Jan 1, established PDF/email archive). The existing operational circuit is the latter. The new aggregate prefill mapping in model.cjs targets the first, not the established one. The user requested preservation of the existing workflow: do not select a replacement without explicit confirmation of intended target, verified field compatibility, signatures and archive handling. Candidate does not open the unconfirmed destination or send any Jotform submission.
+- Shift 08:00 UTC to 08:00 UTC, existing ROT [3,1,2] starting 2026-11-03.
+  Relief referent requires explicit coverage; use no invented identity/team.
+- Existing app login is phone alias last eight digits @eps-ops.mr or email. 
+  Existing start() may hydrate cached profiles, and existing pageChange() calls
+  mdp_change RPC after auth update. Do not reuse cached privilege or unconditional
+  mdp_change for restricted accounts.
+
+## Security contract — mandatory
+Do not grant ordinary authenticated permissions to a new restricted profile.
+Public tables and SECURITY DEFINER RPCs can bypass UI. Dedicated NOINHERIT JWT
+database role wch_referent with explicit access only; custom auth hook maps by
+authoritative profile (not user_metadata); first login password update required
+by a server-side check against initial auth hash and initial phone credential.
+Live ACL audit: public has 315 PUBLIC EXECUTE functions of 438 (269
+SECURITY DEFINER), and PUBLIC schema USAGE. Legacy auth/storage/etc have no
+PUBLIC schema USAGE. A blanket per-function revoke risks existing services.
+Draft now separates API schema pmr_api (only wch_referent USAGE) and private
+pmr_gateway (Auth hook and proposed PostgREST pre-request). The preflight
+continues to fail closed until a separate reviewed migration removes legacy
+PUBLIC schema USAGE while preserving every legitimate existing role's effective
+permissions. No such migration is applied or included automatically. PostgreSQL
+schema USAGE alone is not sufficient: cached lookups in existing sessions and
+PostgREST pooled/prepared plans require actual tests. Gateway guard restricts
+PMR to the named PMR POST RPCs and rejects legacy stale restricted/pending JWTs.
+Audit existing db_pre_request before configuring; changes affect all routes.
+Live user-verified Auth Hooks page was empty; no activation performed. The
+trusted admin-only app_metadata pending marker is recognized by hook and
+pre-request; user_metadata is never authority. Real onboarding requires
+supported Auth admin create with a random secret inaccessible to candidate,
+disabled membership and restricted profile, complete gates verified before
+setting initial credential and capturing initial hash, activate last. Do not
+copy raw passwords or hashes into files/reports. No native account creation RPC
+was found; use supported Auth admin API, never raw password inserts.
+Check actual schema exposure, Auth hook configuration, pgcrypto location,
+Storage, Realtime, GraphQL, Edge routes and all existing roles. Public legacy
+functions can be reachable via anonymous key or Edge service-role calls; all
+41 deployed edge sources were reviewed read-only and ten gateway-only
+endpoints need targeted guards before activation (see EDGE-AUDIT.md). No edge
+endpoint has been modified. Synthetic tests do not establish production JWT
+delivery, API header semantics, or pooled prepared-plan behavior. Preserve
+existing account behavior, schedule/webhook access and exact permissions.
+
+## Local candidate and verification
+- build-ui.cjs generates a separate HTML from the version-locked approved prototype.
+  Static tests verify removal of prototype data, no offline mutation/local fake state,
+  integration actions and conservative unknown values.
+- runtime.js calls only dedicated PMR RPCs. A real session is required, first
+  password update calls a server-side unlock, push opt-in is voluntary. It includes
+  basic profile identity, theme, password, push, logout and membership-scoped messaging.
+- DRAFT SQL implements scoped reads, revisions, immutable final and limited proof
+  files; no writes or privileges were applied in production. Synthetic PGLite fixture
+  checks 36 denied actions (including MIME, wrong gate, wrong point type, wrong flight/team, empty departure desk, wrong chronology, final proof immutability). The migration deliberately rolls back.
+- Run `node --test scripts/eps-wch-v369/*.test.cjs`; SQL fixture requires `@electric-sql/pglite`.
+- `node scripts/eps-wch-v369/ui-browser.mjs --serve` provides synthetic fixture at
+  http://127.0.0.1:3690/ only. No production traffic; the mocked client is local.
+  Automated browser test is not confirmed: executor Chromium launcher cannot find
+  /usr/lib/chromium/chromium. The local mock is not a production acceptance test.
+- Boarding photos are enabled on both movements in the report only: private scoped retrieval, no public URL, image decode/re-encode with generic titles to omit names/EXIF, MIME/size signature checks and final proof count/missing indicator. Only draft author can remove before final; post-final uploads/removals denied. Arrival gate and departure check-in desk/zone are distinct; only permitted directional gates; actual timestamps anchored to the 08–08 UTC shift, unknown remains null/blank; arrivals (on-block,start,end), departures (start,end,off-block). Full image decoder and photo retention/audit policy need production review. Theme preference is account-local; profile-photo provenance/storage remains unverified.
+- Candidate generator uses exactly the existing pinned Supabase CDN policy (test fixture uses local mock). native-integration.cjs generates alternative index.html, pmr.html and sw.js into a separate output directory; source files untouched. Existing login redirects cosmetic JWT route before cached profile hydration; actual server controls every request. Supervisor report button/category visible only if server authorizes, notification ref opens the exact previous shift review, PMR warm/cold route resolves own notification IDs. Static anchor and JavaScript syntax tests passed on available base; run again against latest deployed d1cf baseline, real mobile browser and signed sessions before deployment.
+
+## Supervisor review and optional ACL transaction draft
+- docs/sql/wch_referent_369_acl_preserve.DRAFT.sql simulates an exact
+  PUBLIC-schema-USAGE revoke/regrant preserving all preexisting role effective
+  USAGE/CREATE and membership. Local PGLite fixture passed including built-in
+  roles; hosted system roles/dependencies and actual pooled PostgREST behavior
+  remain unverified. This optional defense-in-depth change is not to be applied
+  if actual dedicated API and gateway checks can prove isolation without a
+  global ACL change. It rolls back by default.
+- docs/sql/wch_referent_369_supervisor.DRAFT.sql adds a separately gated
+  supervisor daily review and internal receipt. Authorized active principal and
+  manutention supervisors at AINO (null site as actual), plus explicitly
+  authorized responsable_ops in private registry; no direction/coordination
+  grant. Native Wheelchairs statuses/refs are displayed independently of internal
+  counts; no Jotform submission receipt is fabricated. Acknowledging an internal
+  final does not decide validation or submit a report.
+- The daily missing-proof notice draft uses only confirmed absent proofs (not
+  undocumented movement assumptions), just-closed team/day at 08:05 UTC,
+  idempotent per shift/team/recipient, native notifications with compte_rendu
+  category, respecting category opt-out and existing global push trigger.
+  No cron created and no notification sent. Synthetic test validates duplicate
+  prevention, exact authorized recipient scope, opt-out and native landing
+  reference. Existing UI must register the compte_rendu settings and exact
+  pmr_supervisor landing route before scheduler activation.
+- supervisor-ui.cjs render/adapter passed synthetic context tests. Additive native shell generator is prepared but must
+  still be built and verified against current EPS main and tested with actual legitimate
+  authorized sessions; no actual native supervisor page published.
+
+## Remaining release gates (blocking)
+1. Confirm actual schema, deployed authentication hook/pre-request configuration, role
+   constraints and exposed schemas/ACLs. Preserve existing hook behavior and
+   existing user roles. Production database aggregate audit timed out.
+2. Confirm direct Storage/Realtime/GraphQL/Edge Function authorization (including public anon-key fallback) as well as SQL
+   role isolation; do not provision restricted accounts while these are unknown.
+3. Profile photo real mapping/storage, supervisor daily report/validation and
+   missing-proof notification, immutable native final/Jotform linkage and actual
+   submission receipt and selection of the established historical/new Jotform target are not verified/complete. Candidate aggregate field mapping
+   does not establish a submitted Jotform. Reconcile multi-PSM requests and history
+   with actual legacy/native Wheelchairs sources without fabricated totals.
+4. Integrate route and warm/cold deep link with existing EPS service worker,
+   proper SDK bundling, current source baseline, mobile tests and non-regression
+   for existing authenticated roles. Real messaging, push, and profile preferences
+   require schema and endpoint validation. No external push or group created.
+5. Once secure, use exact confirmed team/account directory and scoped synthetic
+   and real authorized acceptance sessions before publication. No account created,
+   no branch pushed or main modified.
