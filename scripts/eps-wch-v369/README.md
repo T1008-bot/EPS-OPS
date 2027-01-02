@@ -199,3 +199,15 @@ gateway/realtime/Auth logs. No permission weakening. Legacy anon fixture
 surface remains a distinct pre-existing public access risk requiring audit
 before activation; custom-role success does not establish overall production
 safety. All network URLs are validated loopback fixture, no provider.
+
+CI 53276909720 / job 164990396234 (93cf04af): real Auth/password/team
+scope, stale REST, real synthetic Edge, and private Storage baseline +
+negative controls all passed. Ordinary GraphQL /graphql/v1 HTTP 404.
+Root cause confirmed in official v2.119.0 CLI source
+https://raw.githubusercontent.com/supabase/cli/v2.119.0/packages/stack/src/host/Endpoints.ts
+(apiRoute only REST/Auth/storage/functions/realtime; no hosted GraphQL alias).
+Official mapping https://github.com/supabase/supabase/blob/master/apps/docs/content/guides/self-hosting/self-hosted-envoy.mdx
+maps /graphql/v1 to PostgREST /rpc/graphql with Content-Profile graphql_public.
+Next fixture uses actual local PostgREST /rest/v1/rpc/graphql with exact profile
+and genuine JWT; ordinary positive baseline required. No raw DB impersonation
+or relaxing role checks. Realtime stays same bounded real transport gate.
