@@ -29,20 +29,34 @@ Public tables and SECURITY DEFINER RPCs can bypass UI. Dedicated NOINHERIT JWT
 database role wch_referent with explicit access only; custom auth hook maps by
 authoritative profile (not user_metadata); first login password update required
 by a server-side check against initial auth hash and initial phone credential.
-The role must not inherit PUBLIC grants. The DRAFT SQL raises if existing PUBLIC
-ACLs exist, retains rollback, and does not enable hook or modify any existing
-roles. Verify actual hook config before composing/integrating, and fail closed
-if hook unavailable. No global revokes or unrelated configuration without a
-separately audited migration preserving exact existing-role privileges.
-Check profile role constraint, pgcrypto schema, auth JWT claim configuration,
-PostgREST exposed schemas, storage and realtime ACL, all SECURITY DEFINER
-functions callable by PUBLIC/role, privileged views/functions/table grants, and
-use actual role cookies in synthetic tests. Do not activate accounts until
-review verifies no payroll, personnel/RH, discipline, user administration,
-raw PSM or other teams' operational data via direct endpoint. Test existing
-accounts' login/actions before deployment. Database introspection was partial:
-schema fetched successfully once, but full ACL/function audit timed out, so
-this is not a validated migration.
+Live ACL audit: public has 315 PUBLIC EXECUTE functions of 438 (269
+SECURITY DEFINER), and PUBLIC schema USAGE. Legacy auth/storage/etc have no
+PUBLIC schema USAGE. A blanket per-function revoke risks existing services.
+Draft now separates API schema pmr_api (only wch_referent USAGE) and private
+pmr_gateway (Auth hook and proposed PostgREST pre-request). The preflight
+continues to fail closed until a separate reviewed migration removes legacy
+PUBLIC schema USAGE while preserving every legitimate existing role's effective
+permissions. No such migration is applied or included automatically. PostgreSQL
+schema USAGE alone is not sufficient: cached lookups in existing sessions and
+PostgREST pooled/prepared plans require actual tests. Gateway guard restricts
+PMR to the named PMR POST RPCs and rejects legacy stale restricted/pending JWTs.
+Audit existing db_pre_request before configuring; changes affect all routes.
+Live user-verified Auth Hooks page was empty; no activation performed. The
+trusted admin-only app_metadata pending marker is recognized by hook and
+pre-request; user_metadata is never authority. Real onboarding requires
+supported Auth admin create with a random secret inaccessible to candidate,
+disabled membership and restricted profile, complete gates verified before
+setting initial credential and capturing initial hash, activate last. Do not
+copy raw passwords or hashes into files/reports. No native account creation RPC
+was found; use supported Auth admin API, never raw password inserts.
+Check actual schema exposure, Auth hook configuration, pgcrypto location,
+Storage, Realtime, GraphQL, Edge routes and all existing roles. Public legacy
+functions can be reachable via anonymous key or Edge service-role calls; all
+41 deployed edge sources were reviewed read-only and ten gateway-only
+endpoints need targeted guards before activation (see EDGE-AUDIT.md). No edge
+endpoint has been modified. Synthetic tests do not establish production JWT
+delivery, API header semantics, or pooled prepared-plan behavior. Preserve
+existing account behavior, schedule/webhook access and exact permissions.
 
 ## Local candidate and verification
 - build-ui.cjs generates a separate HTML from the version-locked approved prototype.
@@ -53,7 +67,7 @@ this is not a validated migration.
   basic profile identity, theme, password, push, logout and membership-scoped messaging.
 - DRAFT SQL implements scoped reads, revisions, immutable final and limited proof
   files; no writes or privileges were applied in production. Synthetic PGLite fixture
-  checks 25 denied actions (including MIME, wrong gate, wrong point type, wrong flight/team, empty departure desk, wrong chronology, final proof immutability). The migration deliberately rolls back.
+  checks 30 denied actions (including MIME, wrong gate, wrong point type, wrong flight/team, empty departure desk, wrong chronology, final proof immutability). The migration deliberately rolls back.
 - Run `node --test scripts/eps-v368/*.test.cjs`; SQL fixture requires `@electric-sql/pglite`.
 - `node scripts/eps-v368/ui-browser.mjs --serve` provides synthetic fixture at
   http://127.0.0.1:3680/ only. No production traffic; the mocked client is local.
@@ -66,10 +80,10 @@ this is not a validated migration.
   is activated in this isolated checkpoint.
 
 ## Remaining release gates (blocking)
-1. Confirm actual schema, deployed authentication hook/configuration, role
+1. Confirm actual schema, deployed authentication hook/pre-request configuration, role
    constraints and exposed schemas/ACLs. Preserve existing hook behavior and
    existing user roles. Production database aggregate audit timed out.
-2. Confirm direct storage/Realtime/Edge Function authorization as well as SQL
+2. Confirm direct Storage/Realtime/GraphQL/Edge Function authorization (including public anon-key fallback) as well as SQL
    role isolation; do not provision restricted accounts while these are unknown.
 3. Profile photo real mapping/storage, supervisor daily report/validation and
    missing-proof notification, immutable native final/Jotform linkage and actual

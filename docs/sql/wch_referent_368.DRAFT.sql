@@ -1,18 +1,23 @@
 -- REVIEW CANDIDATE ONLY. Never apply to production without the ACL/Auth hook audit
 -- documented in scripts/eps-v368/README.md. Intentionally fails on PUBLIC grants.
 begin;
-do $$
-begin
- if exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
- where n.nspname in ('public','storage') and exists(select 1 from aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a where a.grantee=0 and a.privilege_type='EXECUTE'))
- then raise exception 'PMR368 blocked: existing PUBLIC EXECUTE grants must be audited and remediated separately'; end if;
- if exists(select 1 from information_schema.table_privileges where table_schema in ('public','storage') and grantee='PUBLIC')
- then raise exception 'PMR368 blocked: existing PUBLIC table grants'; end if;
- if exists(select 1 from pg_roles where rolname='wch_referent') then raise exception 'PMR368 blocked: role already exists; review actual privileges'; end if;
+-- No global legacy ACL edits here. Separately audit and remove public schema
+-- USAGE from PUBLIC only after preserving all legitimate roles' access.
+do $$begin
+ if exists(select 1 from pg_namespace n where n.nspname in ('public','storage','auth','extensions','graphql','graphql_public','realtime') and exists(select 1 from aclexplode(coalesce(n.nspacl,acldefault('n',n.nspowner))) a where a.grantee=0 and a.privilege_type='USAGE')) then raise exception 'PMR368 blocked: legacy PUBLIC schema USAGE remains';end if;
+ if exists(select 1 from pg_roles where rolname='wch_referent') then raise exception 'PMR368 blocked: role already exists'; end if;
 end $$;
 create role wch_referent nologin noinherit nosuperuser nocreatedb nocreaterole nobypassrls;
 grant wch_referent to authenticator;
-grant usage on schema public to wch_referent;
+do $$begin
+ if exists(select 1 from pg_namespace n where n.nspname in ('public','storage','auth','extensions','graphql','graphql_public','realtime') and has_schema_privilege('wch_referent',n.oid,'USAGE')) then raise exception 'PMR368 blocked: restricted role sees legacy schema';end if;
+end $$;
+create schema pmr_api;
+revoke all on schema pmr_api from public,anon,authenticated,service_role;
+grant usage on schema pmr_api to wch_referent;
+create schema pmr_gateway;
+revoke all on schema pmr_gateway from public;
+grant usage on schema pmr_gateway to supabase_auth_admin,anon,authenticated,service_role,wch_referent;
 create schema pmr368;
 revoke all on schema pmr368 from public;
 create table pmr368.members(
@@ -54,15 +59,29 @@ alter table pmr368.photos enable row level security;
 -- Auth hook is not enabled by this migration. Deployment remains blocked until
 -- existing hook config has been audited and a controlled activation is approved.
 -- No grant to authenticated. The claim role is never sourced from user_metadata.
-create function public.pmr368_token_hook(event jsonb) returns jsonb language plpgsql stable security definer set search_path='' as $$
+create function pmr_gateway.pmr368_token_hook(event jsonb) returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare who uuid:=(event->>'user_id')::uuid; target text; claims jsonb:=event->'claims';
 begin
  select p.role into target from public.profiles p where p.id=who;
- if target='referent_wheelchairs' then claims:=jsonb_set(claims,'{role}','"wch_referent"'::jsonb); end if;
+ if target='referent_wheelchairs' or coalesce(claims#>>'{app_metadata,eps_restricted_pending}','false')='true' then claims:=jsonb_set(claims,'{role}','"wch_referent"'::jsonb); end if;
  return jsonb_set(event,'{claims}',claims);
 end $$;
-revoke all on function public.pmr368_token_hook(jsonb) from public,anon,authenticated;
-grant execute on function public.pmr368_token_hook(jsonb) to supabase_auth_admin;
+revoke all on function pmr_gateway.pmr368_token_hook(jsonb) from public,anon,authenticated;
+grant execute on function pmr_gateway.pmr368_token_hook(jsonb) to supabase_auth_admin;
+-- Proposed defense-in-depth PostgREST pre-request, NOT configured here.
+create function pmr_gateway.pmr368_pre_request() returns void language plpgsql stable security definer set search_path='' as $$
+declare claims jsonb:=coalesce(auth.jwt(),'{}'::jsonb); r text:=claims->>'role'; h jsonb:=coalesce(nullif(current_setting('request.headers',true),'')::jsonb,'{}'::jsonb); path text:=ltrim(coalesce(current_setting('request.path',true),''),'/'); method text:=upper(coalesce(current_setting('request.method',true),''));
+begin
+ if r='authenticated' and (coalesce(claims#>>'{app_metadata,eps_restricted_pending}','false')='true' or exists(select 1 from public.profiles x where x.id=auth.uid() and x.role='referent_wheelchairs')) then raise exception using errcode='42501',message='Session PMR à renouveler';end if;
+ if r='wch_referent' then
+  if method<>'POST' or coalesce(h->>'content-profile','')<>'pmr_api' or coalesce(h->>'accept-profile','pmr_api')<>'pmr_api' or path not in ('rpc/pmr368_me','rpc/pmr368_unlock','rpc/pmr368_bootstrap','rpc/pmr368_shift_save','rpc/pmr368_flight_save','rpc/pmr368_photo_add','rpc/pmr368_photo_get','rpc/pmr368_photo_remove','rpc/pmr368_history','rpc/pmr368_conversations','rpc/pmr368_messages','rpc/pmr368_message_send','rpc/pmr368_notifications','rpc/pmr368_notification_read','rpc/pmr368_vapid','rpc/pmr368_push') then raise exception using errcode='42501',message='Route PMR non autorisée';end if;
+ end if;
+end $$;
+revoke all on function pmr_gateway.pmr368_pre_request() from public;
+grant execute on function pmr_gateway.pmr368_pre_request() to anon,authenticated,service_role,wch_referent;
+-- PostgREST pre-request applies only to Data API. Storage/Realtime/Edge
+-- Functions require independent access audit. Validate actual headers/path and
+-- existing pre-request configuration before activating this callback.
 create function pmr368.shift_day() returns date language sql stable set search_path='' as $$
  select ((now() at time zone 'UTC')-interval '8 hours')::date
 $$;
@@ -87,7 +106,7 @@ begin
  if t is null or t<>pmr368.team_on(d) then raise exception using errcode='42501',message='Vacation hors affectation'; end if;
  return t;
 end $$;
-create function public.pmr368_me() returns jsonb language plpgsql stable security definer set search_path='' as $$
+create function pmr_api.pmr368_me() returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare p public.profiles:=pmr368.identity(false); t integer; 
 begin
  select m.team into t from pmr368.members m where m.user_id=p.id;
@@ -96,7 +115,7 @@ end $$;
 -- Provisioning must set initial_password_hash from auth.users.encrypted_password
 -- at account creation, never send it to UI. New hash must differ and must not
 -- match phone alias. Requires pgcrypto extensions.crypt location verification.
-create function public.pmr368_unlock() returns boolean language plpgsql security definer set search_path='' as $$
+create function pmr_api.pmr368_unlock() returns boolean language plpgsql security definer set search_path='' as $$
 declare p public.profiles:=pmr368.identity(false); current_hash text; first_hash text;
 begin
  select u.encrypted_password,m.initial_password_hash into current_hash,first_hash
@@ -109,7 +128,7 @@ begin
  update public.profiles set must_change=false where id=p.id;
  return true;
 end $$;
-create function public.pmr368_bootstrap(p_day date) returns jsonb language plpgsql stable security definer set search_path='' as $$
+create function pmr_api.pmr368_bootstrap(p_day date) returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare p public.profiles:=pmr368.identity(); d date:=coalesce(p_day,pmr368.shift_day()); t integer:=pmr368.scope(d); f jsonb; s jsonb;
 begin
  select jsonb_build_object('state',x.state,'revision',x.revision,'updated',x.updated_at) into s from pmr368.shifts x where x.shift_day=d and x.team=t;
@@ -145,7 +164,7 @@ $$;
 create function pmr368.keys(j jsonb, allowed text[]) returns boolean language sql immutable set search_path='' as $$
  select coalesce(jsonb_typeof(j)='object' and not exists(select 1 from jsonb_object_keys(j) k where not k=any(allowed)),false)
 $$;
-create function public.pmr368_shift_save(p_day date,p_revision bigint,p_action text,p_data jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
+create function pmr_api.pmr368_shift_save(p_day date,p_revision bigint,p_action text,p_data jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
 declare p public.profiles:=pmr368.identity(); t integer:=pmr368.scope(p_day,true); x pmr368.shifts; j jsonb;
 begin
  if octet_length(p_data::text)>12000 then raise exception 'Données excessives';end if;
@@ -212,7 +231,7 @@ create function pmr368.raster_ok(m text,b bytea) returns boolean language sql im
  when 'image/webp' then substring(b from 1 for 4)=decode('52494646','hex') and substring(b from 9 for 4)=decode('57454250','hex')
  else false end,false)
 $$;
-create function public.pmr368_flight_save(p_day date,p_vol uuid,p_revision bigint,p_action text,p_data jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
+create function pmr_api.pmr368_flight_save(p_day date,p_vol uuid,p_revision bigint,p_action text,p_data jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
 declare p public.profiles:=pmr368.identity(); t integer:=pmr368.scope(p_day,true); f public.vols:=pmr368.require_flight(p_day,p_vol); x pmr368.flights; j jsonb; has_photo boolean; boarding_count integer;
 begin
  if octet_length(p_data::text)>24000 then raise exception 'Données excessives';end if;
@@ -254,7 +273,7 @@ begin
  update pmr368.flights set state=x.state,report_ref=x.report_ref,revision=revision+1,author=p.id,updated_at=now() where shift_day=p_day and team=t and vol_id=p_vol returning * into x;
  return jsonb_build_object('state',x.state,'revision',x.revision,'ref',x.report_ref);
 end $$;
-create function public.pmr368_photo_add(p_day date,p_vol uuid,p_kind text,p_title text,p_mime text,p_base64 text) returns jsonb language plpgsql security definer set search_path='' as $$
+create function pmr_api.pmr368_photo_add(p_day date,p_vol uuid,p_kind text,p_title text,p_mime text,p_base64 text) returns jsonb language plpgsql security definer set search_path='' as $$
 declare p public.profiles:=pmr368.identity(); t integer:=pmr368.scope(p_day,true); f public.vols:=pmr368.require_flight(p_day,p_vol); x pmr368.photos; b bytea;
 begin
  if p_kind not in ('position','zone','boarding') or (p_kind='zone' and f.sens<>'D') or p_mime not in ('image/jpeg','image/png','image/webp') or length(p_base64)>2800000 then raise exception 'Justificatif invalide';end if;
@@ -265,7 +284,7 @@ begin
  insert into pmr368.photos(shift_day,team,vol_id,kind,title,mime,bytes,author) values(p_day,t,p_vol,p_kind,case when p_kind='boarding' then 'Carte d’embarquement' else 'Justificatif' end,p_mime,b,p.id) returning * into x;
  return jsonb_build_object('id',x.id,'kind',x.kind,'title',x.title,'at',x.created_at);
 end $$;
-create function public.pmr368_photo_remove(p_day date,p_vol uuid,p_photo uuid) returns boolean language plpgsql security definer set search_path='' as $$
+create function pmr_api.pmr368_photo_remove(p_day date,p_vol uuid,p_photo uuid) returns boolean language plpgsql security definer set search_path='' as $$
 declare p public.profiles:=pmr368.identity(); t integer:=pmr368.scope(p_day,true); f public.vols:=pmr368.require_flight(p_day,p_vol);
 begin
  perform 1 from pmr368.flights y where y.shift_day=p_day and y.team=t and y.vol_id=p_vol for update;
@@ -274,14 +293,14 @@ begin
  if not found then raise exception using errcode='42501',message='Justificatif indisponible';end if;
  return true;
 end $$;
-create function public.pmr368_photo_get(p_day date,p_vol uuid,p_photo uuid) returns jsonb language plpgsql stable security definer set search_path='' as $$
+create function pmr_api.pmr368_photo_get(p_day date,p_vol uuid,p_photo uuid) returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare t integer:=pmr368.scope(p_day); f public.vols:=pmr368.require_flight(p_day,p_vol); x pmr368.photos;
 begin
  select * into x from pmr368.photos y where y.shift_day=p_day and y.team=t and y.vol_id=p_vol and y.id=p_photo;
  if not found then raise exception using errcode='42501',message='Justificatif indisponible';end if;
  return jsonb_build_object('mime',x.mime,'base64',encode(x.bytes,'base64'));
 end $$;
-create function public.pmr368_history() returns jsonb language plpgsql stable security definer set search_path='' as $$
+create function pmr_api.pmr368_history() returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare p public.profiles:=pmr368.identity();
 begin
  return coalesce((select jsonb_agg(to_jsonb(x) order by x.shift_day desc)
@@ -296,19 +315,19 @@ create function pmr368.active_member(p_conv bigint) returns boolean language sql
  and ((to_jsonb(m)?'retire' and to_jsonb(m)->>'retire'='false')
  or (not to_jsonb(m)?'retire' and to_jsonb(m)?'retire_le' and to_jsonb(m)->>'retire_le' is null)))
 $$;
-create function public.pmr368_conversations() returns jsonb language plpgsql stable security definer set search_path='' as $$
+create function pmr_api.pmr368_conversations() returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare p public.profiles:=pmr368.identity();
 begin
  return coalesce((select jsonb_agg(jsonb_build_object('id',c.id,'nom',c.nom,'type',c.type,'dernier_le',c.dernier_le) order by c.dernier_le desc)
  from public.conversations c where not coalesce(c.archive,false) and pmr368.active_member(c.id)),'[]'::jsonb);
 end $$;
-create function public.pmr368_messages(p_conv bigint) returns jsonb language plpgsql stable security definer set search_path='' as $$
+create function pmr_api.pmr368_messages(p_conv bigint) returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare p public.profiles:=pmr368.identity();
 begin
  if not pmr368.active_member(p_conv) or not exists(select 1 from public.conversations c where c.id=p_conv and not coalesce(c.archive,false)) then raise exception using errcode='42501',message='Discussion indisponible';end if;
  return coalesce((select jsonb_agg(to_jsonb(x) order by x.id) from(select m.id,m.auteur_nom,m.texte,m.created_at from public.messages m where m.conv_id=p_conv and m.supprime_le is null order by m.id desc limit 80)x),'[]'::jsonb);
 end $$;
-create function public.pmr368_message_send(p_conv bigint,p_text text) returns boolean language plpgsql security definer set search_path='' as $$
+create function pmr_api.pmr368_message_send(p_conv bigint,p_text text) returns boolean language plpgsql security definer set search_path='' as $$
 declare p public.profiles:=pmr368.identity(); c public.conversations;
 begin
  select * into c from public.conversations x where x.id=p_conv and not coalesce(x.archive,false);
@@ -318,20 +337,20 @@ begin
  perform public.msg_envoyer_v2(p_conv=>p_conv,p_texte=>trim(p_text),p_pj_chemin=>null,p_pj_type=>null,p_pj_nom=>null,p_reponse=>null,p_mentions=>array[]::uuid[]);
  return true;
 end $$;
-create function public.pmr368_notifications() returns jsonb language plpgsql stable security definer set search_path='' as $$
+create function pmr_api.pmr368_notifications() returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare p public.profiles:=pmr368.identity();
 begin
  return coalesce((select jsonb_agg(to_jsonb(x) order by x.id desc) from(select n.id,n.titre,n.corps,n.categorie,n.ref,n.lu,n.created_at from public.notifications n where n.user_id=p.id and (n.ref like 'pmr:%' or (n.categorie='messages' and n.ref ~ '^msg:[0-9]+:[0-9]+$' and pmr368.active_member(split_part(n.ref,':',2)::bigint))) order by n.id desc limit 100)x),'[]'::jsonb);
 end $$;
-create function public.pmr368_notification_read(p_id bigint) returns boolean language plpgsql security definer set search_path='' as $$
+create function pmr_api.pmr368_notification_read(p_id bigint) returns boolean language plpgsql security definer set search_path='' as $$
 declare p public.profiles:=pmr368.identity();
 begin
  update public.notifications n set lu=true where n.id=p_id and n.user_id=p.id and (n.ref like 'pmr:%' or (n.categorie='messages' and n.ref ~ '^msg:[0-9]+:[0-9]+$' and pmr368.active_member(split_part(n.ref,':',2)::bigint)));
  if not found then raise exception using errcode='42501',message='Alerte indisponible';end if;return true;
 end $$;
-create function public.pmr368_vapid() returns text language plpgsql stable security definer set search_path='' as $$
+create function pmr_api.pmr368_vapid() returns text language plpgsql stable security definer set search_path='' as $$
 begin perform pmr368.identity();return public.vapid_public()::text;end $$;
-create function public.pmr368_push(p_endpoint text,p_p256dh text,p_auth text,p_device text,p_enable boolean) returns boolean language plpgsql security definer set search_path='' as $$
+create function pmr_api.pmr368_push(p_endpoint text,p_p256dh text,p_auth text,p_device text,p_enable boolean) returns boolean language plpgsql security definer set search_path='' as $$
 declare p public.profiles:=pmr368.identity();
 begin
  if p_endpoint not like 'https://%' or length(p_endpoint)>2500 then raise exception 'Abonnement invalide';end if;
@@ -349,6 +368,6 @@ end $$;
 -- Supervisor validation/messaging need existing production RPC+ACL audit before use.
 -- Keep the migration non-applying until then.
 revoke all on all functions in schema pmr368 from public,anon,authenticated,wch_referent;
-revoke all on function public.pmr368_me(),public.pmr368_unlock(),public.pmr368_bootstrap(date),public.pmr368_shift_save(date,bigint,text,jsonb),public.pmr368_flight_save(date,uuid,bigint,text,jsonb),public.pmr368_photo_add(date,uuid,text,text,text,text),public.pmr368_photo_get(date,uuid,uuid),public.pmr368_photo_remove(date,uuid,uuid),public.pmr368_history(),public.pmr368_conversations(),public.pmr368_messages(bigint),public.pmr368_message_send(bigint,text),public.pmr368_notifications(),public.pmr368_notification_read(bigint),public.pmr368_vapid(),public.pmr368_push(text,text,text,text,boolean) from public,anon,authenticated;
-grant execute on function public.pmr368_me(),public.pmr368_unlock(),public.pmr368_bootstrap(date),public.pmr368_shift_save(date,bigint,text,jsonb),public.pmr368_flight_save(date,uuid,bigint,text,jsonb),public.pmr368_photo_add(date,uuid,text,text,text,text),public.pmr368_photo_get(date,uuid,uuid),public.pmr368_photo_remove(date,uuid,uuid),public.pmr368_history(),public.pmr368_conversations(),public.pmr368_messages(bigint),public.pmr368_message_send(bigint,text),public.pmr368_notifications(),public.pmr368_notification_read(bigint),public.pmr368_vapid(),public.pmr368_push(text,text,text,text,boolean) to wch_referent;
+revoke all on function pmr_api.pmr368_me(),pmr_api.pmr368_unlock(),pmr_api.pmr368_bootstrap(date),pmr_api.pmr368_shift_save(date,bigint,text,jsonb),pmr_api.pmr368_flight_save(date,uuid,bigint,text,jsonb),pmr_api.pmr368_photo_add(date,uuid,text,text,text,text),pmr_api.pmr368_photo_get(date,uuid,uuid),pmr_api.pmr368_photo_remove(date,uuid,uuid),pmr_api.pmr368_history(),pmr_api.pmr368_conversations(),pmr_api.pmr368_messages(bigint),pmr_api.pmr368_message_send(bigint,text),pmr_api.pmr368_notifications(),pmr_api.pmr368_notification_read(bigint),pmr_api.pmr368_vapid(),pmr_api.pmr368_push(text,text,text,text,boolean) from public,anon,authenticated;
+grant execute on function pmr_api.pmr368_me(),pmr_api.pmr368_unlock(),pmr_api.pmr368_bootstrap(date),pmr_api.pmr368_shift_save(date,bigint,text,jsonb),pmr_api.pmr368_flight_save(date,uuid,bigint,text,jsonb),pmr_api.pmr368_photo_add(date,uuid,text,text,text,text),pmr_api.pmr368_photo_get(date,uuid,uuid),pmr_api.pmr368_photo_remove(date,uuid,uuid),pmr_api.pmr368_history(),pmr_api.pmr368_conversations(),pmr_api.pmr368_messages(bigint),pmr_api.pmr368_message_send(bigint,text),pmr_api.pmr368_notifications(),pmr_api.pmr368_notification_read(bigint),pmr_api.pmr368_vapid(),pmr_api.pmr368_push(text,text,text,text,boolean) to wch_referent;
 rollback; -- hard guard: review version cannot be accidentally applied.

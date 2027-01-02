@@ -5,7 +5,7 @@ const require=createRequire(import.meta.url),{build}=require('./build-ui.cjs'),{
 const html=build(),fixtureScript=`
 window.__calls=[];window.__data={profile:{nom:'TEST ONE',matricule:'TEST'},day:'2027-01-01',team:1,shift:{state:{},revision:0},flights:[{id:'00000000-0000-4000-8000-000000000010',num:'XX123',air:'TEST',dir:'D',city:'TEST',scheduled:'2027-01-01T18:00:00Z',eta:null,stand:'4',gate:'2',request:null,status:'scheduled',state:{},revision:0,photos:[]}]};
 const result=data=>({data,error:null});
-window.supabase={createClient(){return {auth:{getSession:async()=>({data:{session:{user:{id:'test'}}}}),updateUser:async()=>({error:null}),signOut:async()=>({error:null})},rpc:async(name,args={})=>{
+window.supabase={createClient(){return {schema(){return this},auth:{getSession:async()=>({data:{session:{user:{id:'test'}}}}),updateUser:async()=>({error:null}),signOut:async()=>({error:null})},rpc:async(name,args={})=>{
 window.__calls.push({name,args});let x=window.__data;
 if(name==='pmr368_me')return result({nom:'TEST ONE',id:'test',must_change:false,team:1});
 if(name==='pmr368_bootstrap')return result(structuredClone(x));

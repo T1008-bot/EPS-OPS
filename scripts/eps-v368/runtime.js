@@ -2,7 +2,7 @@ const sbPMR=supabase.createClient("https://gkvavxjwcdyicvqgqzut.supabase.co","sb
 let S=null,serverSnapshot=null,page="home",filter="all",back="home",chairBack="home",keyBack="home",saving=false,saveAgain=false,saveTimer=null,saveFailure=null,firstUnlock=false,authEpoch=0;
 const dataUrls=new Map();let proofPending=0;
 let readyPMR=false;
-const pRpc=async(name,args={})=>{const r=await sbPMR.rpc(name,args);if(r.error)throw Error(r.error.message||'Accès indisponible');return r.data};
+const pRpc=async(name,args={})=>{const r=await sbPMR.schema("pmr_api").rpc(name,args);if(r.error)throw Error(r.error.message||'Accès indisponible');return r.data};
 function pmrStatus(t){const x=document.getElementById('pmrSave');if(x)x.textContent=t}
 function lockPMR(message){readyPMR=false;document.querySelector('.shell').hidden=true;document.getElementById('bottom').hidden=true;document.querySelector('.top').style.display='none';const x=document.createElement('main');x.id='pmrGate';x.style.cssText='max-width:480px;margin:40px auto;padding:20px';x.textContent=message;document.getElementById('pmrGate')?.remove();document.body.append(x);return x}
 async function bootPMR(){
