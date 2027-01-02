@@ -31,7 +31,7 @@ export function apply367(html){
  html=html.replaceAll('html.match(/<body>([\\s\\S]*)<\\/body>/)','html.match(/<body(?: class="de-doc")?>([\\s\\S]*)<\\/body>/)');
  html=html.replaceAll('.replace(/body\\{/', '.replace(/body\\.de-doc/g, ".pdfb.de-doc").replace(/body\\{/');
  html=html.replaceAll('<div class="pdfb">\${body.replace','<div class="pdfb\${d.type==="DE"?" de-doc":""}">\${body.replace');
- html=html.replaceAll("'<div class=\"pdfb\">'+body.replace", "'<div class=\"pdfb'+(d.type===\"DE\"?' de-doc':'')+'\">'+body.replace");
+ html=html.replaceAll("'</style><div class=\"pdfb\">'+body.replace", "'</style><div class=\"pdfb'+(d.type===\"DE\"?' de-doc':'')+'\">'+body.replace");
  if(html===beforeBody)throw Error('DE PDF fragment introuvable');
  return html;
 }
