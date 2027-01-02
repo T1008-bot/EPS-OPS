@@ -53,6 +53,17 @@ Path('supabase/functions/pmr-legacy-fixture/index.ts').write_text('import {legac
 PY
 if [ "${PMR_CI_PREP_ONLY:-0}" = 1 ]; then echo "Prepared synthetic local fixture: $WORK"; trap - EXIT; exit 0; fi
 export SUPABASE_EXPERIMENTAL_STACK=1
-"${CLI[@]}" start --runtime native --preparation on-demand > "$WORK/start.log" 2>&1 || { echo "Local stack startup failed"; grep -Ei 'error|failed|denied' "$WORK/start.log" | sed -E 's/(sb_secret_|sb_publishable_)[A-Za-z0-9_-]+/[redacted]/g;s/eyJ[A-Za-z0-9_.-]+/[redacted-jwt]/g' | tail -15; exit 1; }
-"${CLI[@]}" status -o json > "$WORK/local-status.json"
+"${CLI[@]}" start --runtime native --preparation on-demand --eager --exclude studio,mail,analytics,pooler > "$WORK/start.log" 2>&1 || { echo "Local stack startup failed"; grep -Ei 'error|failed|denied' "$WORK/start.log" | sed -E 's/(sb_secret_|sb_publishable_)[A-Za-z0-9_-]+/[redacted]/g;s/eyJ[A-Za-z0-9_.-]+/[redacted-jwt]/g' | tail -15; exit 1; }
+"${CLI[@]}" status --env --output-format text > "$WORK/local-status.env"
+python - "$WORK" <<'PY_STATUS'
+from pathlib import Path
+import json,sys
+p=Path(sys.argv[1]);allowed={"API_URL","ANON_KEY","SERVICE_ROLE_KEY"};out={}
+for line in (p/"local-status.env").read_text().splitlines():
+ if "=" not in line: continue
+ k,v=line.split("=",1)
+ if k in allowed: out[k]=v.strip().strip(chr(34)).strip(chr(39))
+assert all(out.get(k) for k in allowed),"Native status omitted required local legacy API credentials"
+(p/"local-status.json").write_text(json.dumps(out))
+PY_STATUS
 node "$ROOT/scripts/eps-wch-v369/ci-http-test.cjs" "$WORK"

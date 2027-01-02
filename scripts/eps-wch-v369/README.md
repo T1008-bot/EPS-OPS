@@ -151,3 +151,7 @@ Realtime/actual iPhone push and live production non-regression remain separate.
 Archive linkage is read-only and exact form ID 252936581138565 plus exact flight UUID; count and last import only. A linked report is not evidence of PS Ops transmission; missing linkage does not prove absence of submission. Refresh on return and explicit refresh, warn before duplicate new entry; correction is not blocked. Supervisor daily view includes the same metadata.
 
 First isolated GitHub Actions run (53264618993) failed before HTTP checks: public ECR postgres-meta pull returned HTTP 429, and PostgREST initially saw the uncreated pmr_api schema. One corrected native run uses an isolated temporary SUPABASE_HOME and creates schemas via local fixture migrations before exposing through PostgREST role configuration. No production changes.
+
+Second isolated run (53265254118) started the native local stack, then failed on the legacy status -o option, before HTTP checks. Native status --env parser corrected in the candidate without further execution. Actual Auth/PostgREST/Edge/Storage/GraphQL acceptance remains pending.
+
+CLI v2.119.0 executable help verified native status --env --output-format text example, db query --local --file, start --runtime native --preparation on-demand --eager --exclude and managed stop. Third run approved, uses eager required capabilities only (no studio/mail/analytics/pooler), with local credential parsing and no secret logging.
