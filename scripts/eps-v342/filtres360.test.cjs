@@ -25,7 +25,7 @@ function create(){
   const s={AG:agents,SE:{},siteOk:()=>true,agVis:a=>a.site!=='prive',siteNom:v=>v,N:x=>x.toLowerCase(),select,
     F:{eq:'',sv:'',q:'',st:'',bd:''},SF:{dp:'',g:'',sv:'',seuil:'1'},RHF:{site:'aino',sv:''},ACT:{},
     V:{},BOOT:Promise.resolve(),RH310:{load:async()=>{}},EQS:[],head:()=>'',infosCard:async()=>'',demCard:async()=>'',
-    CLL:[],AGW:[],ME:{role:'direction'},ACC:{direction:[]},navGo(){},lab(){},supN:()=>false,
+    CLL:[],AGW:[],ME:{role:'direction'},ACC:{direction:[]},epsAccessNav371:()=>[],navGo(){},lab(){},supN:()=>false,
     $:key=>key==='select[data-f="eq"]'?select:{},eT:()=>s.flt().map(a=>a.matricule).join(','),
     skp:()=>'',sfLab:()=>'',sfPer:()=>({d:'debut',f:''}),fd:x=>x,
     PSD:{per:'debut|',t:Date.now(),sui:{},dcn:{},rows:agents.map(a=>({matricule:a.matricule,statut:'nj',jour:'2027-01-01'}))}};

@@ -1,10 +1,10 @@
 {
   "name": "eps-ops",
   "private": true,
-  "version": "371.0.0",
+  "version": "372.0.0",
   "scripts": {
     "build": "node scripts/eps-ops-v266/build.mjs",
-    "test": "node --test scripts/eps-v342/paie343.test.cjs scripts/eps-v342/justificatif348.test.cjs scripts/eps-v342/conges349-ui.test.cjs scripts/eps-v342/conges349-export.test.cjs scripts/eps-v342/caisse350-*.test.cjs scripts/eps-v342/controle353.test.cjs scripts/eps-v342/*354.test.cjs scripts/eps-v342/heures358.test.cjs scripts/eps-v342/filtres360.test.cjs scripts/eps-v342/*362.test.cjs scripts/eps-v342/occasions363.test.cjs scripts/eps-v342/vols364.test.cjs scripts/eps-v342/cartes365.test.cjs scripts/eps-v366/shared.test.cjs scripts/eps-v342/*366.test.cjs scripts/eps-v342/appro367.test.cjs scripts/eps-v369/integration.test.mjs scripts/eps-v370/*.test.cjs scripts/eps-v371/*.test.cjs",
+    "test": "node --test scripts/eps-v342/paie343.test.cjs scripts/eps-v342/justificatif348.test.cjs scripts/eps-v342/conges349-ui.test.cjs scripts/eps-v342/conges349-export.test.cjs scripts/eps-v342/caisse350-*.test.cjs scripts/eps-v342/controle353.test.cjs scripts/eps-v342/*354.test.cjs scripts/eps-v342/heures358.test.cjs scripts/eps-v342/filtres360.test.cjs scripts/eps-v342/*362.test.cjs scripts/eps-v342/occasions363.test.cjs scripts/eps-v342/vols364.test.cjs scripts/eps-v342/cartes365.test.cjs scripts/eps-v366/shared.test.cjs scripts/eps-v342/*366.test.cjs scripts/eps-v342/appro367.test.cjs scripts/eps-v369/integration.test.mjs scripts/eps-v370/*.test.cjs scripts/eps-v371/*.test.cjs scripts/eps-access-v371/*.test.cjs",
     "verify": "node scripts/eps-v342/verify.cjs"
   },
   "dependencies": {

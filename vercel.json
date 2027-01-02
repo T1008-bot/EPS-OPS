@@ -3,5 +3,10 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "framework": null,
-  "installCommand": "npm ci --ignore-scripts --no-audit --no-fund"
+  "installCommand": "npm ci --ignore-scripts --no-audit --no-fund",
+  "git": {
+    "deploymentEnabled": {
+      "dot/wch-referent-373": false
+    }
+  }
 }
