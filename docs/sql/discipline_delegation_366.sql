@@ -13,7 +13,7 @@ begin
   select * into d from discipline where id = p_id for update;
   if not found or d.type not in ('DE','AVT','MAP') then raise exception 'Document introuvable'; end if;
   if not (auth.uid() in (d.etabli_par, d.delegue_uid) or (d.type='DE' and d.delegue2_uid=auth.uid() and exists(select 1 from profiles p where p.id=auth.uid() and p.actif and not coalesce(p.sans_acces_app,false) and p.role in ('chef_nettoyage','chef_bagages'))) or (d.delegue_dir and mon_role() in ('direction','responsable_ops','coordinateur_ops','responsable_rh','assistante_rh','approvisionnement','responsable_comptabilite')) or mon_role() in ('direction','responsable_ops','coordinateur_ops','responsable_rh','assistante_rh','approvisionnement','responsable_comptabilite')) then raise exception 'Non autorisé'; end if;
-  if d.remise_app_le is not null or d.a_signer_282 is true or d.de_etape <> 'redigee' then raise exception 'Document déjà signé'; end if;
+  if (d.type='DE' and (d.remise_app_le is not null or d.a_signer_282 is true)) or d.de_etape <> 'redigee' then raise exception 'Document déjà signé'; end if;
   if d.type = 'DE' and not coalesce(p_atteste, false) then raise exception 'Attestez avoir lu et fait comprendre les faits à l’agent'; end if;
   if p_refus then
     if coalesce(trim(p_temoin),'') = '' or p_sig_temoin is null then raise exception 'Témoin et signature du témoin requis'; end if;
