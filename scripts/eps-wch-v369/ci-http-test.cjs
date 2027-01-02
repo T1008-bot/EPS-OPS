@@ -29,29 +29,43 @@ async function makeUser(which,pending=false){
 }
 async function login(u){const d=ok(await req('/auth/v1/token?grant_type=password',anon,{method:'POST',body:{email:u.email,password:u.password}}),'Real Auth password grant');assert.ok(d.access_token);return d.access_token}
 function role(jwt){return JSON.parse(Buffer.from(jwt.split('.')[1],'base64url')).role}
-// Local synthetic Phoenix protocol, no production subscription or payloads.
+// Real local gateway, official SDK and diagnostic ws transport. No external
+// host accepted; logs contain only status and category, never URL/JWT.
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function realtime(token,label){
+const sdkRequire=require('node:module').createRequire(path.join(work,'sdk','package.json'));
+const {createClient}=sdkRequire('@supabase/supabase-js'),Ws=sdkRequire('ws');
+async function realtimeHandshake(){
  const url=api.replace(/^http/,'ws')+'/realtime/v1/websocket?apikey='+encodeURIComponent(anon)+'&vsn=1.0.0';
- const ws=new WebSocket(url),events=[];let acknowledged=false,refused=false;
- ws.addEventListener('message',ev=>{try{const m=JSON.parse(ev.data);if(m.event==='phx_reply'&&m.ref==='1'){acknowledged=m.payload?.status==='ok';refused=!acknowledged}
- if(m.event==='postgres_changes'&&m.payload?.data?.table==='vols')events.push(m.payload.data.record?.numero);
- if(m.event==='phx_error'||m.event==='phx_close')refused=true}catch{}});
- await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Realtime connect timeout '+label)),12000);ws.addEventListener('open',()=>{clearTimeout(timer);resolve()},{once:true});ws.addEventListener('error',()=>{clearTimeout(timer);refused=true;resolve()},{once:true})});
- if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({topic:'realtime:pmr-fixture-'+label,event:'phx_join',payload:{config:{broadcast:{ack:false,self:false},presence:{key:''},postgres_changes:[{event:'INSERT',schema:'public',table:'vols'}],private:false},access_token:token},ref:'1'}));
- for(let i=0;i<24&&!acknowledged&&!refused;i++)await sleep(500);
- return {ws,events,get acknowledged(){return acknowledged},get refused(){return refused},close(){try{ws.close()}catch{}}};
+ return await new Promise(resolve=>{
+  const socket=new Ws(url,{handshakeTimeout:45000});let done=false;
+  const finish=status=>{if(done)return;done=true;clearTimeout(timer);try{socket.terminate()}catch{}resolve(status)};
+  const timer=setTimeout(()=>finish('timeout'),46000);
+  socket.once('open',()=>finish('101'));
+  socket.once('unexpected-response',(_,res)=>{const code=res.statusCode;res.resume();finish('HTTP '+code)});
+  socket.once('error',e=>finish(/timeout/i.test(e.message)?'timeout':/ECONNREFUSED/i.test(e.message)?'connection-refused':'transport-error'));
+ });
+}
+async function realtime(token,label){
+ const c=createClient(api,anon,{accessToken:async()=>token,auth:{persistSession:false,autoRefreshToken:false},realtime:{transport:Ws,timeout:45000,params:{eventsPerSecond:10}}});
+ await c.realtime.setAuth(token);
+ let acknowledged=false,refused=false,last='connecting',events=[];
+ const channel=c.channel('pmr-fixture-'+label).on('postgres_changes',{event:'INSERT',schema:'public',table:'vols'},payload=>events.push(payload.new?.numero));
+ channel.subscribe(status=>{last=status;if(status==='SUBSCRIBED')acknowledged=true;else if(['TIMED_OUT','CHANNEL_ERROR','CLOSED'].includes(status))refused=true},45000);
+ for(let i=0;i<92&&!acknowledged&&!refused;i++)await sleep(500);
+ console.log('Synthetic Realtime channel '+label+': '+last);
+ return {events,get acknowledged(){return acknowledged},get refused(){return refused},close(){try{c.realtime.disconnect()}catch{}}};
 }
 async function waitEvent(c,record){for(let i=0;i<40&&!c.events.includes(record);i++)await sleep(500);assert.ok(c.events.includes(record),'Ordinary real Realtime INSERT baseline missing')}
 function flightFixture(code){const id=crypto.randomUUID();sql(`insert into public.vols values('${id}','${code}','TEST','A','TEST',now(),null,null,'test')`);}
 (async()=>{
- const legacy=await makeUser('legacy'),pmr=await makeUser('restricted',true),stale=await makeUser('stale'),pending=await makeUser('pending',true);
+ const legacy=await makeUser('legacy'),pmr=await makeUser('restricted',true),stale=await makeUser('stale'),pending=await makeUser('pending',true),other=await makeUser('other-team',true),staleRT=await makeUser('stale-realtime');
  const pendingToken=await login(pending);assert.equal(role(pendingToken),'wch_referent');deny(await rpc('legacy_confidential',pendingToken,{},{}),'Pending user default RPC');deny(await rpc('pmr369_me',pendingToken),'Pending user without provisioned membership');
- sql(`insert into public.profiles(id,role,nom,tel,matricule,actif,must_change,site,sans_acces_app) values ('${legacy.id}','superviseur_bagages','SYNTHETIC SUP','','LEGACY',true,false,null,false),('${pmr.id}','referent_wheelchairs','SYNTHETIC PMR','01010101','PMR',true,true,null,false),('${stale.id}','superviseur_bagages','SYNTHETIC STALE','','STALE',true,false,null,false);
+ sql(`insert into public.profiles(id,role,nom,tel,matricule,actif,must_change,site,sans_acces_app) values ('${legacy.id}','superviseur_bagages','SYNTHETIC SUP','','LEGACY',true,false,null,false),('${pmr.id}','referent_wheelchairs','SYNTHETIC PMR','01010101','PMR',true,true,null,false),('${stale.id}','superviseur_bagages','SYNTHETIC STALE','','STALE',true,false,null,false),('${other.id}','referent_wheelchairs','SYNTHETIC OTHER','','OTHER',true,false,null,false),('${staleRT.id}','superviseur_bagages','SYNTHETIC STALE RT','','STALERT',true,false,null,false);
  insert into public.agents values('PMR','0000',true);
- insert into pmr369.members(user_id,team,initial_password_hash,enabled) select id,pmr369.team_on(pmr369.shift_day()),encrypted_password,true from auth.users where id='${pmr.id}';`);
- const legacyToken=await login(legacy),token=await login(pmr),staleToken=await login(stale);
- assert.equal(role(legacyToken),'authenticated');assert.equal(role(token),'wch_referent');assert.equal(role(staleToken),'authenticated');
+ insert into pmr369.members(user_id,team,initial_password_hash,enabled) select id,pmr369.team_on(pmr369.shift_day()),encrypted_password,true from auth.users where id='${pmr.id}';
+ insert into pmr369.members(user_id,team,enabled) values('${other.id}',1+mod(pmr369.team_on(pmr369.shift_day()),3),true);`);
+ const legacyToken=await login(legacy),token=await login(pmr),staleToken=await login(stale),otherToken=await login(other),staleRTToken=await login(staleRT);
+ assert.equal(role(legacyToken),'authenticated');assert.equal(role(token),'wch_referent');assert.equal(role(staleToken),'authenticated');assert.equal(role(otherToken),'wch_referent');assert.equal(role(staleRTToken),'authenticated');
  const before=ok(await rpc('pmr369_me',token),'Restricted first-login identity');assert.equal(before.must_change,true);assert.ok(!before.badge&&!before.nom);
  deny(await rpc('pmr369_bootstrap',token,{p_day:null}),'Pre-password bootstrap');
  deny(await rpc('legacy_confidential',token,{},{}),'Default public RPC');
@@ -73,34 +87,48 @@ function flightFixture(code){const id=crypto.randomUUID();sql(`insert into publi
  ok(await rpc('pmr369_unlock',nextToken),'Server verified password unlock');
  const after=ok(await rpc('pmr369_me',nextToken),'Unlocked own profile');assert.equal(after.badge,'0000');assert.equal(after.must_change,false);
  ok(await rpc('pmr369_bootstrap',nextToken,{p_day:null}),'Authorized restricted bootstrap');
+ const m=ok(await rpc('pmr369_me',otherToken),'Other team own profile');assert.equal(m.must_change,false);
+ deny(await rpc('pmr369_bootstrap',otherToken,{p_day:null}),'Other team current shift denied');
+ console.log('PASS real Auth custom claims, forced password/unlock, default/profile REST and other-team denial.');
  deny(await rpc('pmr369_daily_review',nextToken,{p_day:new Date().toISOString().slice(0,10)},supProfile),'Restricted supervisor API');
- const normalStream=await realtime(legacyToken,'normal'),staleStream=await realtime(staleToken,'stale-before');
- assert.ok(normalStream.acknowledged&&staleStream.acknowledged,'Ordinary Realtime channels not acknowledged');
- const syntheticBaseline='SYNTHETIC-RT1';flightFixture(syntheticBaseline);
- await waitEvent(normalStream,syntheticBaseline);await waitEvent(staleStream,syntheticBaseline);
  sql("update public.profiles set role='referent_wheelchairs' where id='"+stale.id+"'");
  deny(await rpc('legacy_confidential',staleToken,{},{}),'Stale ordinary JWT');
- const staleFresh=await realtime(staleToken,'stale-after'),restrictedStream=await realtime(nextToken,'restricted');
- const syntheticAfter='SYNTHETIC-RT2';flightFixture(syntheticAfter);await waitEvent(normalStream,syntheticAfter);await sleep(2500);
- for(const c of [staleStream,staleFresh,restrictedStream])assert.ok(!c.events.includes(syntheticAfter),'Restricted/converted stale Realtime received published record');
- for(const c of [normalStream,staleStream,staleFresh,restrictedStream])c.close();
- console.log('Synthetic Realtime baseline and denied active stale channel/reconnect/custom role passed.');
+ console.log('PASS stale authoritative REST denial and normal legacy baseline.');
  // Edge guard using real local Auth validation, no external AI/data services.
  const edge='/functions/v1/pmr-legacy-fixture';
  ok(await req(edge,legacyToken,{method:'POST',body:{}}),'Legacy Edge');
  deny(await req(edge,nextToken,{method:'POST',body:{}}),'Restricted Edge');
  deny(await req(edge,staleToken,{method:'POST',body:{}}),'Stale profile Edge');
  deny(await req(edge,anon,{method:'POST',body:{}}),'Anonymous Edge fallback');
+ console.log('PASS actual synthetic Edge normal and restricted/stale/anonymous denial.');
  // Storage private bucket with synthetic bytes. Baseline must succeed.
  ok(await req('/storage/v1/bucket',service,{method:'POST',headers:{apikey:service},body:{id:'pmr-ci-private',name:'pmr-ci-private',public:false}}),'Synthetic bucket');
  const up=await fetch(api+'/storage/v1/object/pmr-ci-private/test.txt',{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'text/plain'},body:'SYNTHETIC ONLY'});assert.ok(up.ok,'Synthetic upload');
- ok(await req('/storage/v1/object/list/pmr-ci-private',legacyToken,{method:'POST',body:{prefix:'',limit:10}}),'Legacy storage list');
+ assert.equal(ok(await req('/storage/v1/object/list/pmr-ci-private',legacyToken,{method:'POST',body:{prefix:'',limit:10}}),'Legacy storage list').length,1);
  const restrictedList=await req('/storage/v1/object/list/pmr-ci-private',nextToken,{method:'POST',body:{prefix:'',limit:10}});assert.ok(restrictedList.status>=400||(restrictedList.status===200&&Array.isArray(restrictedList.data)&&restrictedList.data.length===0),'Restricted storage list leak');
  deny(await req('/storage/v1/object/authenticated/pmr-ci-private/test.txt',nextToken),'Restricted exact private object');
  deny(await req('/storage/v1/object/authenticated/pmr-ci-private/test.txt',staleToken),'Stale exact private object');
+ console.log('PASS actual private Storage normal and restricted/stale deny.');
+ // Positive normal GraphQL baseline: avoid false success on unavailable service.
+ const gnormal=ok(await req('/graphql/v1',legacyToken,{method:'POST',body:{query:'{ agentsCollection { edges { node { matricule badge } } } }'}}),'Normal GraphQL');assert.ok(gnormal.data?.agentsCollection?.edges?.length>0,'Normal GraphQL fixture absent');
  // GraphQL: no synthetic data may escape even on HTTP 200 with errors.
  const graph=await req('/graphql/v1',nextToken,{method:'POST',body:{query:'{ agentsCollection { edges { node { matricule badge } } } }'}});
  assert.ok(graph.status>=400||(graph.status===200&&Array.isArray(graph.data?.errors)&&!graph.data?.data?.agentsCollection),'Restricted GraphQL data leak');
  const staleGraph=await req('/graphql/v1',staleToken,{method:'POST',body:{query:'{ volsCollection { edges { node { numero } } } }'}});assert.ok(staleGraph.status>=400||(staleGraph.status===200&&(!staleGraph.data?.data?.volsCollection||staleGraph.data.data.volsCollection.edges.length===0)),'Stale GraphQL data leak');
+ console.log('PASS actual GraphQL normal and restricted/stale deny.');
+ // Dedicated Realtime block last, so transport failure cannot hide other gates.
+ const handshake=await realtimeHandshake();console.log('Synthetic Realtime gateway websocket upgrade: '+handshake);assert.equal(handshake,'101','Normal local realtime gateway did not upgrade');
+ const channels=[];
+ try{
+  const normalStream=await realtime(legacyToken,'normal');channels.push(normalStream);
+  const staleStream=await realtime(staleRTToken,'stale-before');channels.push(staleStream);
+  assert.ok(normalStream.acknowledged&&staleStream.acknowledged,'Ordinary Realtime channels not acknowledged');
+  const baseline='SYNTHETIC-RT1';flightFixture(baseline);await waitEvent(normalStream,baseline);await waitEvent(staleStream,baseline);
+  sql("update public.profiles set role='referent_wheelchairs' where id='"+staleRT.id+"'");
+  const staleFresh=await realtime(staleRTToken,'stale-after'),restrictedStream=await realtime(nextToken,'restricted');channels.push(staleFresh,restrictedStream);
+  const afterCode='SYNTHETIC-RT2';flightFixture(afterCode);await waitEvent(normalStream,afterCode);await sleep(2500);
+  for(const c of [staleStream,staleFresh,restrictedStream])assert.ok(!c.events.includes(afterCode),'Restricted/converted stale Realtime received published record');
+  console.log('PASS real Realtime normal authorized and active stale/reconnect/custom-role denied.');
+ }finally{for(const c of channels)c.close()}
  console.log('PASS: real local Auth claims + forced password, REST/default/profile headers, stale token, Edge, Storage, GraphQL and Realtime denial.');
 })().catch(e=>{console.error('Synthetic acceptance failed:',e.message);process.exitCode=1});

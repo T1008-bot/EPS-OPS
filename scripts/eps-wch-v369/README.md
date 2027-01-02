@@ -186,3 +186,16 @@ Native CI 53274039885 reached real catalogue preflight, failed solely
 because the native DB owner cannot SET ROLE supabase_auth_admin. Corrected
 owner-only synthetic function invocation; existing role grants untouched.
 Actual Auth service password grant is required to demonstrate real hook.
+
+CI 53274452343 passed actual catalogue, real Auth custom token/pending,
+first-login password change/unlock and restricted REST before failing on
+ordinary Realtime gateway WebSocket handshake timeout (12s). No evidence of
+Realtime authorization failure; transport baseline was never established.
+Next fixture runs independent stale REST, Edge, private Storage and normal/
+restricted/stale GraphQL before Realtime; adds real other-team referent deny,
+normal GraphQL fixture PK, official pinned Supabase JS transport + ws handshake
+status diagnostic (45s), explicit local IPv4 Realtime enable, sanitized
+gateway/realtime/Auth logs. No permission weakening. Legacy anon fixture
+surface remains a distinct pre-existing public access risk requiring audit
+before activation; custom-role success does not establish overall production
+safety. All network URLs are validated loopback fixture, no provider.

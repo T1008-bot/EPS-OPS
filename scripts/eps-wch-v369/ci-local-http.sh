@@ -23,6 +23,12 @@ s=re.sub(r"(?m)^\s*(?:port|shadow_port|inspector_port|smtp_port|pop3_port) = \d+
 if "[experimental]" in s: s=s.replace("[experimental]", "[experimental]\nstack = true",1)
 else: s+="\n[experimental]\nstack = true\n"
 s+='\n[auth.hook.custom_access_token]\nenabled = true\nuri = "pg-functions://postgres/pmr_gateway/pmr369_token_hook"\n\n[functions.pmr-legacy-fixture]\nverify_jwt = true\n'
+# Local fixture only: explicit IPv4 rather than ambiguous IPv6 listener default.
+rt=re.search(r'(?ms)^\[realtime\]\n.*?(?=^\[|\Z)',s)
+assert rt,'Realtime config section absent'
+block=re.sub(r'(?m)^\s*#?\s*ip_version\s*=.*$','',rt.group(0))
+block=re.sub(r'(?m)^\s*enabled\s*=.*$','',block).rstrip()+"\nenabled = true\nip_version = \"IPv4\"\n\n"
+s=s[:rt.start()]+block+s[rt.end():]
 cfg.write_text(s)
 # Reuse verified PGLite schema fixture only (no user rows, no production values).
 # Use REAL local Auth schemas/functions and PostgreSQL pgcrypto instead of stubs.
@@ -38,7 +44,7 @@ do $$declare x record;begin
 end $$;
 drop table ci_old_usage;
 """+fixture
-fixture+="\ngrant select on public.agents to authenticated;alter table public.agents enable row level security;create policy fixture_agents_read on public.agents for select to authenticated using(true);\n"
+fixture+="\nalter table public.agents add primary key(matricule);grant select on public.agents to authenticated;alter table public.agents enable row level security;create policy fixture_agents_read on public.agents for select to authenticated using(true);\n"
 fixture+="\ninsert into public.agents values('LEGACY','SYNTHETIC',true);grant execute on function public.legacy_confidential() to authenticated;\n"
 fixture+="\ncreate policy fixture_bucket_read on storage.objects for select to authenticated using(bucket_id='pmr-ci-private');\n"
 fixture+="""
@@ -109,9 +115,10 @@ node "$ROOT/scripts/eps-access-v371/psql-local.cjs" "$WORK/local-status.json" -f
 echo "Synthetic catalogue and Auth hook SQL preflight passed."
 # CLI's native logs retain no history: stream only the Auth service while
 # running actual fixture requests; do not print raw log bodies or credentials.
-"${CLI[@]}" stack logs --service auth --output-format stream-json > "$WORK/auth-live.log" 2>&1 &
+"${CLI[@]}" stack logs --service auth --service realtime --service gateway --follow --output-format stream-json > "$WORK/auth-live.log" 2>&1 &
 LOG_PID=$!
 set +e
+npm install --prefix "$WORK/sdk" --ignore-scripts --no-audit --no-fund --package-lock=false @supabase/supabase-js@2.112.4 ws@8.18.3 >/dev/null 2>&1 || { echo "Local fixture SDK install failed"; exit 1; }
 node "$ROOT/scripts/eps-wch-v369/ci-http-test.cjs" "$WORK"
 RC=$?
 kill "$LOG_PID" >/dev/null 2>&1 || true
@@ -123,8 +130,8 @@ from pathlib import Path
 import re,sys
 # Only error classification fields, no request bodies, URLs, tokens or user metadata.
 for l in Path(sys.argv[1]).read_text(errors="replace").splitlines()[-100:]:
- if not re.search(r'error|failed|permission|SQLSTATE|hook',l,re.I): continue
- tags=re.findall(r'SQLSTATE[ :]+[0-9A-Z]{5}|(?:function|schema|relation) [a-z_.]+ does not exist|permission denied for (?:schema|function|relation) [a-z_.]+|custom access token hook|hook (?:execution|validation) (?:failed|error)|invalid claims|invalid role|invalid token|timeout',l,re.I)
+ if not re.search(r'error|failed|permission|SQLSTATE|hook|websocket|upgrade|realtime|timeout',l,re.I): continue
+ tags=re.findall(r'SQLSTATE[ :]+[0-9A-Z]{5}|(?:function|schema|relation) [a-z_.]+ does not exist|permission denied for (?:schema|function|relation) [a-z_.]+|custom access token hook|hook (?:execution|validation) (?:failed|error)|invalid claims|invalid role|invalid token|timeout|connection refused|ECONNREFUSED|websocket (?:upgrade|handshake)|HTTP (?:101|401|403|404|502|503)|realtime (?:startup|unavailable)',l,re.I)
  if tags: print("Auth diagnostic:",", ".join(dict.fromkeys(tags)))
 PY_LOG
 fi
