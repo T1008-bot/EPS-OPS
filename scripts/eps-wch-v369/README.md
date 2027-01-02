@@ -219,3 +219,13 @@ disable pg_graphql by default (official Supabase PostgreSQL 17 upgrade docs);
 fixture now explicitly enables actual extension before ACL snapshot, asserts
 installed and non-placeholder wrapper, logs only safe error classifications.
 GraphQL and Realtime independent gates both run even if one fails.
+
+CI 53278308539 (640ab122) achieved real ordinary GraphQL positive,
+restricted/stale GraphQL deny, and genuine Realtime websocket 101 + normal
+channels SUBSCRIBED. Published INSERT ordinary baseline absent within 20s,
+so Realtime row-level denial NOT proved. Official protocol distinguishes
+channel join from `system` postgres_changes status=ok (subscription live).
+Next local-only diagnostic waits for this exact readiness message, records
+WAL level / active slots / publication count on baseline failure, and tests
+fresh admin-controlled pending metadata with ordinary stale JWT through both
+REST and refreshed caller-scoped Edge guard. No push until coordinated.

@@ -9,7 +9,7 @@ cd "$WORK"
 CLI=(npx --yes supabase@2.119.0)
 trap '"${CLI[@]}" stop >/dev/null 2>&1 || true' EXIT
 "${CLI[@]}" init >/dev/null
-mkdir -p supabase/migrations supabase/functions/pmr-legacy-fixture
+mkdir -p supabase/migrations supabase/functions/pmr-legacy-fixture supabase/functions/pmr-active-fixture
 python - "$ROOT" <<'PY'
 from pathlib import Path
 import sys
@@ -22,7 +22,7 @@ import re
 s=re.sub(r"(?m)^\s*(?:port|shadow_port|inspector_port|smtp_port|pop3_port) = \d+\s*$", "", s)
 if "[experimental]" in s: s=s.replace("[experimental]", "[experimental]\nstack = true",1)
 else: s+="\n[experimental]\nstack = true\n"
-s+='\n[auth.hook.custom_access_token]\nenabled = true\nuri = "pg-functions://postgres/pmr_gateway/pmr369_token_hook"\n\n[functions.pmr-legacy-fixture]\nverify_jwt = true\n'
+s+='\n[auth.hook.custom_access_token]\nenabled = true\nuri = "pg-functions://postgres/pmr_gateway/pmr369_token_hook"\n\n[functions.pmr-legacy-fixture]\nverify_jwt = true\n[functions.pmr-active-fixture]\nverify_jwt = true\n'
 # Local fixture only: explicit IPv4 rather than ambiguous IPv6 listener default.
 rt=re.search(r'(?ms)^\[realtime\]\n.*?(?=^\[|\Z)',s)
 assert rt,'Realtime config section absent'
@@ -46,7 +46,7 @@ do $$declare x record;begin
 end $$;
 drop table ci_old_usage;
 """+fixture
-fixture+="\nalter table public.agents add primary key(matricule);grant select on public.agents to authenticated;alter table public.agents enable row level security;create policy fixture_agents_read on public.agents for select to authenticated using(true);\n"
+fixture+="\nalter table public.profiles enable row level security;grant select on public.profiles to authenticated;create policy fixture_profile_self on public.profiles for select to authenticated using(id=auth.uid());\nalter table public.agents add primary key(matricule);grant select on public.agents to authenticated;alter table public.agents enable row level security;create policy fixture_agents_read on public.agents for select to authenticated using(true);\n"
 fixture+="\ninsert into public.agents values('LEGACY','SYNTHETIC',true);grant execute on function public.legacy_confidential() to authenticated;\n"
 fixture+="\ncreate policy fixture_bucket_read on storage.objects for select to authenticated using(bucket_id='pmr-ci-private');\n"
 fixture+="""
@@ -67,6 +67,14 @@ Path('supabase/migrations/20270102000003_gateway.sql').write_text("alter role au
 guard=(root/'scripts/eps-wch-v369/legacy-edge-guard.DRAFT.ts').read_text()
 Path('supabase/functions/pmr-legacy-fixture/guard.ts').write_text(guard)
 Path('supabase/functions/pmr-legacy-fixture/index.ts').write_text('import {legacyEdgeDenial} from "./guard.ts"; Deno.serve(async req=>{if(req.method==="OPTIONS")return new Response(null,{status:204});const deny=await legacyEdgeDenial(req);return new Response(deny?"denied":"SYNTHETIC ALLOW",{status:deny||200})});')
+# Actual caller-scoped v372 shared guard with authoritative pending correction.
+active=(root/'scripts/eps-access-v371/edge-scope.DRAFT.ts').read_text()
+old='if(u.error||!u.data.user||u.data.user.id!==claims.data.claims.sub)'
+new='if(u.error||!u.data.user||u.data.user.id!==claims.data.claims.sub||String(u.data.user.app_metadata?.eps_restricted_pending)==="true")'
+assert active.count(old)==1
+Path('supabase/functions/pmr-active-fixture/guard.ts').write_text(active.replace(old,new))
+Path('supabase/functions/pmr-active-fixture/index.ts').write_text('import {epsGuard} from "./guard.ts"; Deno.serve(async req=>{if(req.method==="OPTIONS")return new Response(null,{status:204});const result=await epsGuard(req,"active",{});return result instanceof Response?result:Response.json({mock:true})});')
+
 PY
 if [ "${PMR_CI_PREP_ONLY:-0}" = 1 ]; then echo "Prepared synthetic local fixture: $WORK"; trap - EXIT; exit 0; fi
 export SUPABASE_EXPERIMENTAL_STACK=1

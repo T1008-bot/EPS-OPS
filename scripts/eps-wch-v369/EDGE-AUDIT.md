@@ -44,3 +44,34 @@ was explicitly logged. Missing telemetry is not evidence of authenticated
 use; this short window is insufficient to authorize an anonymous behavior
 change. Inspect actual app caller path and internal service schedules, then
 validate with representative authorized real legacy sessions.
+
+## Post-v372 update (read-only / draft)
+Four v372 functions deployed guard and verified exact active source:
+rapport-pdf v8, wch-carte v5, bon-carburant v4, ia-texte v16. PMR must
+refresh only their shared guard (candidate in legacy-active-patches.DRAFT.cjs)
+to reject fresh Auth admin pending marker even while JWT is stale. Ordinary
+user ownership/active/must_change/capability enforcement unchanged.
+Financial v5 still old scheduler gate while independent HMAC fix reviewed.
+
+Six remaining exact version/hash sources prepared in memory, no deployment:
+- domaine-ia v3: classification of title/category/description text.
+- tache-ia v4: drafting task/briefing/training report; author/animator,
+  attendance counts/objectives/notes.
+- ia-conditionnement v3: article, catalog unit, quantity/unit, observations
+  text formatting (no price/image input).
+- occ-ia v3: festive occasion banner theme design; free-text request, current
+  title/French/Arabic/color/icon/animation JSON, not business opportunities.
+- msg-helpdesk v3: drafting message from location/incident/urgency/category/
+  intervention/language.
+These five existing OpenAI/Anthropic text routes are within informed existing
+operational text scope including possible names; no new payload. Actual
+frontend callers use authenticated sb.functions.invoke; no active cron refs.
+- ldm-ia v4: raw airline LDM/CPM, flight/date/route/observations forwarded to
+  external AI. No current built app invocation, active cron or inspected
+  relay reference found. HOLD publication pending explicit user scope choice;
+  preparation only. Cannot claim no external consumer from absence of refs.
+
+Draft generator exact anchors and latest version/hash metadata; six synthetic
+guard tests pass, including fresh admin metadata denial and old role support.
+No change to existing business code or provider route. Actual real fresh
+admin pending marker case planned in isolated CI fixture, real user untouched.

@@ -48,23 +48,27 @@ async function realtimeHandshake(){
 async function realtime(token,label){
  const c=createClient(api,anon,{accessToken:async()=>token,auth:{persistSession:false,autoRefreshToken:false},realtime:{transport:Ws,timeout:45000,params:{eventsPerSecond:10}}});
  await c.realtime.setAuth(token);
- let acknowledged=false,refused=false,last='connecting',events=[];
- const channel=c.channel('pmr-fixture-'+label).on('postgres_changes',{event:'INSERT',schema:'public',table:'vols'},payload=>events.push(payload.new?.numero));
+ let acknowledged=false,refused=false,last='connecting',systemReady=false,systemStatus='waiting',events=[];
+ const channel=c.channel('pmr-fixture-'+label).on('system',{},payload=>{if(payload.extension==='postgres_changes'){systemStatus=String(payload.status||'unknown');if(payload.status==='ok')systemReady=true;else if(payload.status==='error')systemStatus='error';}}).on('postgres_changes',{event:'INSERT',schema:'public',table:'vols'},payload=>events.push(payload.new?.numero));
  channel.subscribe(status=>{last=status;if(status==='SUBSCRIBED')acknowledged=true;else if(['TIMED_OUT','CHANNEL_ERROR','CLOSED'].includes(status))refused=true},45000);
- for(let i=0;i<92&&!acknowledged&&!refused;i++)await sleep(500);
- console.log('Synthetic Realtime channel '+label+': '+last);
- return {events,get acknowledged(){return acknowledged},get refused(){return refused},close(){try{c.realtime.disconnect()}catch{}}};
+ for(let i=0;i<92&&(!acknowledged||!systemReady)&&!refused;i++)await sleep(500);
+ console.log('Synthetic Realtime channel '+label+': '+last+' postgres_changes_system='+systemStatus);
+ return {events,get acknowledged(){return acknowledged},get systemReady(){return systemReady},get refused(){return refused},close(){try{c.realtime.disconnect()}catch{}}};
 }
-async function waitEvent(c,record){for(let i=0;i<40&&!c.events.includes(record);i++)await sleep(500);assert.ok(c.events.includes(record),'Ordinary real Realtime INSERT baseline missing')}
+async function waitEvent(c,record){for(let i=0;i<60&&!c.events.includes(record);i++)await sleep(500);if(!c.events.includes(record)){
+ const d=runLocalPsql(dbUrl,['-At','-c',"select current_setting('wal_level'),(select count(*) from pg_replication_slots where active),(select count(*) from pg_publication_tables where pubname='supabase_realtime' and tablename='vols')"]);
+ const result=String(d.stdout||'').trim();if(/^[a-z]+\|\d+\|\d+$/.test(result))console.log('Synthetic WAL level/active slots/vols publication: '+result);
+ console.log('Synthetic ordinary Realtime received event count '+c.events.length);
+ }assert.ok(c.events.includes(record),'Ordinary real Realtime INSERT baseline missing')}
 function flightFixture(code){const id=crypto.randomUUID();sql(`insert into public.vols values('${id}','${code}','TEST','A','TEST',now(),null,null,'test')`);}
 (async()=>{
- const legacy=await makeUser('legacy'),pmr=await makeUser('restricted',true),stale=await makeUser('stale'),pending=await makeUser('pending',true),other=await makeUser('other-team',true),staleRT=await makeUser('stale-realtime');
+ const legacy=await makeUser('legacy'),pmr=await makeUser('restricted',true),stale=await makeUser('stale'),pending=await makeUser('pending',true),other=await makeUser('other-team',true),staleRT=await makeUser('stale-realtime'),stalePending=await makeUser('stale-pending');
  const pendingToken=await login(pending);assert.equal(role(pendingToken),'wch_referent');deny(await rpc('legacy_confidential',pendingToken,{},{}),'Pending user default RPC');deny(await rpc('pmr369_me',pendingToken),'Pending user without provisioned membership');
- sql(`insert into public.profiles(id,role,nom,tel,matricule,actif,must_change,site,sans_acces_app) values ('${legacy.id}','superviseur_bagages','SYNTHETIC SUP','','LEGACY',true,false,null,false),('${pmr.id}','referent_wheelchairs','SYNTHETIC PMR','01010101','PMR',true,true,null,false),('${stale.id}','superviseur_bagages','SYNTHETIC STALE','','STALE',true,false,null,false),('${other.id}','referent_wheelchairs','SYNTHETIC OTHER','','OTHER',true,false,null,false),('${staleRT.id}','superviseur_bagages','SYNTHETIC STALE RT','','STALERT',true,false,null,false);
+ sql(`insert into public.profiles(id,role,nom,tel,matricule,actif,must_change,site,sans_acces_app) values ('${legacy.id}','superviseur_bagages','SYNTHETIC SUP','','LEGACY',true,false,null,false),('${pmr.id}','referent_wheelchairs','SYNTHETIC PMR','01010101','PMR',true,true,null,false),('${stale.id}','superviseur_bagages','SYNTHETIC STALE','','STALE',true,false,null,false),('${other.id}','referent_wheelchairs','SYNTHETIC OTHER','','OTHER',true,false,null,false),('${staleRT.id}','superviseur_bagages','SYNTHETIC STALE RT','','STALERT',true,false,null,false),('${stalePending.id}','superviseur_bagages','SYNTHETIC PENDING','','STALEP',true,false,null,false);
  insert into public.agents values('PMR','0000',true);
  insert into pmr369.members(user_id,team,initial_password_hash,enabled) select id,pmr369.team_on(pmr369.shift_day()),encrypted_password,true from auth.users where id='${pmr.id}';
  insert into pmr369.members(user_id,team,enabled) values('${other.id}',1+mod(pmr369.team_on(pmr369.shift_day()),3),true);`);
- const legacyToken=await login(legacy),token=await login(pmr),staleToken=await login(stale),otherToken=await login(other),staleRTToken=await login(staleRT);
+ const legacyToken=await login(legacy),token=await login(pmr),staleToken=await login(stale),otherToken=await login(other),staleRTToken=await login(staleRT),stalePendingToken=await login(stalePending);
  assert.equal(role(legacyToken),'authenticated');assert.equal(role(token),'wch_referent');assert.equal(role(staleToken),'authenticated');assert.equal(role(otherToken),'wch_referent');assert.equal(role(staleRTToken),'authenticated');
  const before=ok(await rpc('pmr369_me',token),'Restricted first-login identity');assert.equal(before.must_change,true);assert.ok(!before.badge&&!before.nom);
  deny(await rpc('pmr369_bootstrap',token,{p_day:null}),'Pre-password bootstrap');
@@ -101,6 +105,18 @@ function flightFixture(code){const id=crypto.randomUUID();sql(`insert into publi
  deny(await req(edge,staleToken,{method:'POST',body:{}}),'Stale profile Edge');
  deny(await req(edge,anon,{method:'POST',body:{}}),'Anonymous Edge fallback');
  console.log('PASS actual synthetic Edge normal and restricted/stale/anonymous denial.');
+ const activeEdge='/functions/v1/pmr-active-fixture';
+ ok(await req(activeEdge,legacyToken,{method:'POST',body:{}}),'Caller-scoped active Edge normal');
+ ok(await req(activeEdge,stalePendingToken,{method:'POST',body:{}}),'Old session initial ordinary active');
+ // Real admin metadata change only on synthetic account; do not change its
+ // profile role, so only authoritative fresh trusted marker can deny old JWT.
+ ok(await req('/auth/v1/admin/users/'+stalePending.id,service,{method:'PUT',headers:{apikey:service},body:{app_metadata:{eps_restricted_pending:true}}}),'Synthetic pending marker assigned');
+ deny(await rpc('legacy_confidential',stalePendingToken,{},{}),'Fresh pending stale REST');
+ deny(await req(activeEdge,stalePendingToken,{method:'POST',body:{}}),'Fresh current pending metadata denies old JWT Edge');
+ deny(await req(activeEdge,nextToken,{method:'POST',body:{}}),'Caller-scoped active Edge restricted');
+ deny(await req(activeEdge,anon,{method:'POST',body:{}}),'Caller-scoped active Edge anonymous');
+ assert.equal(role(await login(stalePending)),'wch_referent');
+ console.log('PASS actual current trusted pending metadata denies stale ordinary JWT at REST and caller-scoped Edge; normal preserved.');
  // Storage private bucket with synthetic bytes. Baseline must succeed.
  ok(await req('/storage/v1/bucket',service,{method:'POST',headers:{apikey:service},body:{id:'pmr-ci-private',name:'pmr-ci-private',public:false}}),'Synthetic bucket');
  const up=await fetch(api+'/storage/v1/object/pmr-ci-private/test.txt',{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'text/plain'},body:'SYNTHETIC ONLY'});assert.ok(up.ok,'Synthetic upload');
@@ -130,6 +146,7 @@ function flightFixture(code){const id=crypto.randomUUID();sql(`insert into publi
   const normalStream=await realtime(legacyToken,'normal');channels.push(normalStream);
   const staleStream=await realtime(staleRTToken,'stale-before');channels.push(staleStream);
   assert.ok(normalStream.acknowledged&&staleStream.acknowledged,'Ordinary Realtime channels not acknowledged');
+  assert.ok(normalStream.systemReady&&staleStream.systemReady,'Ordinary postgres_changes subscription not confirmed live by system event');
   const baseline='SYNTHETIC-RT1';flightFixture(baseline);await waitEvent(normalStream,baseline);await waitEvent(staleStream,baseline);
   sql("update public.profiles set role='referent_wheelchairs' where id='"+staleRT.id+"'");
   const staleFresh=await realtime(staleRTToken,'stale-after'),restrictedStream=await realtime(nextToken,'restricted');channels.push(staleFresh,restrictedStream);
