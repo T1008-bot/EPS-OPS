@@ -416,3 +416,7 @@ if(chunks367.length!==files367.length)throw Error('Découpage DE367 inattendu');
 chunks367.forEach((s,i)=>{new Function(s);fs.writeFileSync(path.join(out,files367[i]),s)});
 for(const file of ['index.html','sw.js']){const f=path.join(out,file),s=fs.readFileSync(f,'utf8');if(!s.includes('367-approvisionnement'))throw Error('Version de cache inattendue');fs.writeFileSync(f,s.replaceAll('367-approvisionnement','368-de-rh-avis'))}
 console.log('EPS 368 · Remise RH, avis hiérarchique et document DE A4');
+
+import {apply369} from '../eps-v369/apply.mjs';
+apply369(out,source);
+console.log('EPS 369 · Gestion des congés en paie et dans les dossiers RH');
