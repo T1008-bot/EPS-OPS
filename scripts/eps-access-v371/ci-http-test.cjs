@@ -1,5 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),assert=require('node:assert/strict'),{spawnSync}=require('node:child_process');
+const {runLocalPsql,cleanPsqlError}=require('./psql-local.cjs');
 const work=path.resolve(process.argv[2]),conf=JSON.parse(fs.readFileSync(path.join(work,'local-status.json'),'utf8'));
 for(const [k,proto] of [['API_URL',['http:','https:']],['DB_URL',['postgres:','postgresql:']]]){const u=new URL(conf[k]);assert.ok(proto.includes(u.protocol)&&['127.0.0.1','localhost'].includes(u.hostname)&&u.port,'Not a synthetic loopback URL')}
 const api=conf.API_URL.replace(/\/$/,''),anon=conf.ANON_KEY,service=conf.SERVICE_ROLE_KEY;
@@ -11,7 +12,7 @@ function ok(r,label){if(r.status<200||r.status>=300){let code=typeof r.data?.cod
 function deny(r,label){assert.ok(r.status>=400&&r.status<500,label+' expected denial HTTP '+r.status)}
 const count=async(route,token,n,label)=>{const a=ok(await req('/rest/v1/'+route,token),label);assert.equal(a.length,n,label+' rows');return a}
 const rpc=(name,token,body={},headers={})=>req('/rest/v1/rpc/'+name,token,{method:'POST',body,headers});
-function sql(s){const f=path.join(work,'seed.sql');fs.writeFileSync(f,s);const r=spawnSync('psql',['-X','-v','ON_ERROR_STOP=1','-f',f],{cwd:work,encoding:'utf8',env:{...process.env,PGDATABASE:conf.DB_URL}});if(r.status!==0)throw Error('Synthetic database seed failed (exit '+r.status+')');}
+function sql(s){const f=path.join(work,'seed.sql');fs.writeFileSync(f,s);const r=runLocalPsql(conf.DB_URL,['-f',f]);if(r.status!==0){const d=cleanPsqlError(r.stderr,conf.DB_URL);throw Error('Synthetic database seed failed (exit '+r.status+') '+d);}}
 async function account(k,role){const email='access-fixture-'+k+'@example.invalid',password=crypto.randomUUID()+'-TEST!';const v=ok(await req('/auth/v1/admin/users',service,{method:'POST',headers:{apikey:service},body:{email,password,email_confirm:true}}),'Synthetic Auth creation');const id=v.id||v.user?.id;assert.match(id,/^[a-f0-9-]{36}$/i);const login=ok(await req('/auth/v1/token?grant_type=password',anon,{method:'POST',body:{email,password}}),'Synthetic real login');assert.ok(login.access_token);return {id,token:login.access_token,role};}
 (async()=>{
  const users={};for(const [k,r] of Object.entries({finance:'coordinateur_ops',sameRole:'coordinateur_ops',anna:'responsable_rh',supN:'superviseur_nettoyage',supM:'superviseur_bagages',chiefN:'chef_nettoyage',chiefM:'chef_bagages',owner:'assistante_rh',inactive:'direction'}))users[k]=await account(k,r);

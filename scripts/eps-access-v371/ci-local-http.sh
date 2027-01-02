@@ -68,8 +68,8 @@ for k,schemes in [("API_URL",("http","https")),("DB_URL",("postgres","postgresql
  u=urlsplit(out[k]);assert u.scheme in schemes and u.hostname in ("127.0.0.1","localhost") and u.port,"Not a loopback fixture"
 (p/"local-status.json").write_text(json.dumps(out))
 PY
-"${CLI[@]}" migration up --local > "$WORK/migrations.log" 2>&1 || { echo "Synthetic migrations failed"; grep -Ei 'error|failed|denied|SQLSTATE' "$WORK/migrations.log" | tail -12; exit 1; }
 command -v psql >/dev/null || { echo "psql unavailable"; exit 1; }
-export PGDATABASE="$(python -c 'import json,sys;print(json.load(open(sys.argv[1]))["DB_URL"])' "$WORK/local-status.json")"
-psql -X -v ON_ERROR_STOP=1 -c "do \$\$begin if to_regprocedure('public.eps_access_matrix371()') is null or to_regprocedure('public.eps_stock_task371(integer,bigint)') is null or to_regclass('public.eps_commandes_read371') is null then raise exception 'Local fixture missing';end if;end\$\$" > "$WORK/preflight.log" 2>&1 || { echo "Synthetic catalogue preflight failed"; grep -Ei 'error|failed|missing' "$WORK/preflight.log"; exit 1; }
+node "$ROOT/scripts/eps-access-v371/psql-local.cjs" "$WORK/local-status.json" -c "select 1" || { echo "Synthetic loopback psql connection preflight failed"; exit 1; }
+"${CLI[@]}" migration up --local > "$WORK/migrations.log" 2>&1 || { echo "Synthetic migrations failed"; grep -Ei 'error|failed|denied|SQLSTATE' "$WORK/migrations.log" | tail -12; exit 1; }
+node "$ROOT/scripts/eps-access-v371/psql-local.cjs" "$WORK/local-status.json" -c "do \$\$begin if to_regprocedure('public.eps_access_matrix371()') is null or to_regprocedure('public.eps_stock_task371(integer,bigint)') is null or to_regclass('public.eps_commandes_read371') is null then raise exception 'Local fixture missing';end if;end\$\$" > "$WORK/preflight.log" 2>&1 || { echo "Synthetic catalogue preflight failed"; grep -Ei 'error|failed|missing' "$WORK/preflight.log"; exit 1; }
 node "$ROOT/scripts/eps-access-v371/ci-http-test.cjs" "$WORK"

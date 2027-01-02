@@ -91,3 +91,5 @@ metadata helpers and historical stock receipts need exact caller review;
 do not infer that all legacy anon functions are covered by these targeted
 changes. Existing broader public API audit and PMR custom role isolation
 remain distinct gates. No global ACL revoke or secret rotation in this draft.
+
+First real HTTP CI 53271224423: native startup/migration up succeeded, psql preflight attempted default Unix socket because PGDATABASE URI was not parsed as connection string. Corrected explicit host/port/username/dbname flags from validated loopback URI, password environment only, encoded usernames/passwords/databases tested, SELECT 1 connection preflight before explicit migration up. Single corrected run authorized; no production.
