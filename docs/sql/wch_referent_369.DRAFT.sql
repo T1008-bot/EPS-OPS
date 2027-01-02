@@ -106,11 +106,18 @@ begin
  if t is null or t<>pmr369.team_on(d) then raise exception using errcode='42501',message='Vacation hors affectation'; end if;
  return t;
 end $$;
+-- Only the caller's own confirmed active directory badge; never return
+-- another employee's record or guess from an ambiguous matricule.
+create function pmr369.own_badge(p_matricule text) returns text language sql stable security definer set search_path='' as $$
+ select case when count(*)=1 then max(nullif(trim(a.badge),'')) else null end
+ from public.agents a where a.matricule=p_matricule and a.actif
+$$;
 create function pmr_api.pmr369_me() returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare p public.profiles:=pmr369.identity(false); t integer;
 begin
+ if coalesce(p.must_change,true) then return jsonb_build_object('id',p.id,'must_change',true);end if;
  select m.team into t from pmr369.members m where m.user_id=p.id;
- return jsonb_build_object('id',p.id,'nom',p.nom,'matricule',p.matricule,'must_change',p.must_change,'team',t,'shift_day',pmr369.shift_day());
+ return jsonb_build_object('id',p.id,'nom',p.nom,'matricule',p.matricule,'badge',pmr369.own_badge(p.matricule),'must_change',p.must_change,'team',t,'shift_day',pmr369.shift_day());
 end $$;
 -- Provisioning must set initial_password_hash from auth.users.encrypted_password
 -- at account creation, never send it to UI. New hash must differ and must not
@@ -146,7 +153,7 @@ begin
    from (select distinct on (m.brut) m.parse,m.recu_le from public.messages_vol m where m.vol_id=v.id and m.type='PSM' order by m.brut,m.recu_le desc) z
  ) ps on true
  where v.heure_prevue>=(d::timestamp at time zone 'UTC')+interval '8 hours' and v.heure_prevue<((d+1)::timestamp at time zone 'UTC')+interval '8 hours';
- return jsonb_build_object('profile',jsonb_build_object('id',p.id,'nom',p.nom,'matricule',p.matricule),'day',d,'team',t,'shift',coalesce(s,'{"state":{},"revision":0}'::jsonb),'flights',f,'readOnly',d<>pmr369.shift_day());
+ return jsonb_build_object('profile',jsonb_build_object('id',p.id,'nom',p.nom,'matricule',p.matricule,'badge',pmr369.own_badge(p.matricule)),'day',d,'team',t,'shift',coalesce(s,'{"state":{},"revision":0}'::jsonb),'flights',f,'readOnly',d<>pmr369.shift_day());
 end $$;
 create function pmr369.require_flight(d date,v uuid) returns public.vols language plpgsql stable security definer set search_path='' as $$
 declare f public.vols;

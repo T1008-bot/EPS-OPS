@@ -1,5 +1,5 @@
 # EPS 369 — Référent PMR (candidate isolated; not deployable)
-Remote branch baseline: d1cf004609cb0e359d0b21fd804de03f3b7a00f5 (published EPS 368 discipline). Exact d1cf source fetched read-only in clean isolated worktree; baseline build/135 tests/42 manifest hashes passed. The PMR explicit integrated draft build runs after all current v368 patches; 43 deterministic artifacts verified, 16 PMR static/unit tests and 36 SQL denies/ACL fixture passed.
+Remote branch baseline: d1cf004609cb0e359d0b21fd804de03f3b7a00f5 (published EPS 368 discipline). Exact d1cf source fetched read-only in clean isolated worktree; baseline build/135 tests/42 manifest hashes passed. The PMR explicit integrated draft build runs after all current v368 patches; 43 deterministic artifacts verified, 20 PMR static/unit tests and 37 SQL denies/ACL fixture passed.
 No main changes, accounts, SQL or auth configuration applied.
 
 ## Integration boundary
@@ -15,7 +15,7 @@ Existing native operational sources:
 - public.wch_rapports stores rotation and individual card-level assistance.
   Separate aggregate count reports are not fake cards; must expose to supervisors
   and reconcile original sources; no claim to be a native final until approved.
-- Jotform connector verified both active forms: 263407095231554 (Rapport Opération Wheelchairs, 41 questions, created Dec 7, zero submissions) and 252936581138565 (Wheelchairs Report, 20 questions, 4,797 submissions, updated Jan 1, established PDF/email archive). The existing operational circuit is the latter. The new aggregate prefill mapping in model.cjs targets the first, not the established one. The user requested preservation of the existing workflow: do not select a replacement without explicit confirmation of intended target, verified field compatibility, signatures and archive handling. Candidate does not open the unconfirmed destination or send any Jotform submission.
+- Jotform connector verified both active forms: 263407095231554 (new detailed model, 41 questions, zero submissions) and 252936581138565 (historic Wheelchairs Report, 20 questions, 4,797 submissions, updated Jan 1, established PDF/email archive). User explicitly selected 252936581138565. Public input metadata and existing EPS prefill link verified; only compatible values: date19, airline, exact free-text flight number (dynamic rotation checkbox deliberately left for manual verification), Arrival/Départure, PSM time, direction-specific on/off block, declared/actual totals with category breakdown, original observations, and full reporter name + own uniquely active verified directory badge; exact known supervisor/team lead only. Limited archive aggregate read confirmed historical total-plus-R/S/C notation, without reading passenger/name values. Opposite direction, unknown PSM, unverified names, unavailable fields remain blank. Agents, assistance start/end, EPS internal reference remain in EPS; original observations preserved in EPS and copied unchanged only on explicit user action into authorized form, never in URL query. No boarding image, signature, seat/assist details or passenger names in URL. No auto-submit and no actual historical form submission. Root verified actual Jotform browser prefill twice on synthetic data without submit: correct date, airline, flight number, direction, declared/actual total+categories, PSM/off-block times, complete reporter Name, Badge N, synthetic query encoding including accents/spaces/literal plus. Operational free-text observations are now deliberately excluded from URL for privacy, with explicit copy control. Dynamic Flight(s) checkbox visually inconsistent despite query; deliberately omit it and ask to verify manually. No real Jotform form submission.
 - Shift 08:00 UTC to 08:00 UTC, existing ROT [3,1,2] starting 2026-11-03.
   Relief referent requires explicit coverage; use no invented identity/team.
 - Existing app login is phone alias last eight digits @eps-ops.mr or email.
@@ -111,7 +111,7 @@ existing account behavior, schedule/webhook access and exact permissions.
    role isolation; do not provision restricted accounts while these are unknown.
 3. Initials/avatar fallback (native photo only when mapping verified), supervisor daily report/validation and
    missing-proof notification, immutable native final/Jotform linkage and actual
-   submission receipt and selection of the established historical/new Jotform target are not verified/complete. Candidate aggregate field mapping
+   actual submission receipt remains unverified. Historic target selection and synthetic browser input prefill confirmed; dynamic checkbox omitted by design. Candidate aggregate field mapping
    does not establish a submitted Jotform. Reconcile multi-PSM requests and history
    with actual legacy/native Wheelchairs sources without fabricated totals.
 4. Integrate route and warm/cold deep link with existing EPS service worker,
@@ -128,10 +128,23 @@ existing account behavior, schedule/webhook access and exact permissions.
   1/2/4 change; pmr.html added. All other published artifacts match exactly.
 - npm run verify:pmr-draft verifies 43 deterministic checksums. Build checks
   the checked-in draft-release.json; refreshing it is an explicit draft operation,
-  not a publication. npm run test:pmr-draft (16) and existing npm test (135)
-  passed against d1cf. Synthetic SQL fixture (36 denials), ACL transaction
-  fixture passed. Local headless Chromium executable unavailable; official browser download returned HTTP 403. Root verified synthetic Sites browser flow: key reception, inventory 30/25/3/2 and 28 physical distribution, flight without PSM, planned agents, mandatory departure desk, absent photo tracking, progressive actual staff/assistances/times and internal final. No actual production session. Synthetic mobile wrapper now supplies 360/390 px screen and mock messaging/alerts, pending verification of those additions.
+  not a publication. npm run test:pmr-draft (20) and existing npm test (135)
+  passed against d1cf. Synthetic SQL fixture (37 denials), ACL transaction
+  fixture passed. Local headless Chromium executable unavailable; official browser download returned HTTP 403. Root verified synthetic Sites browser flow: key reception, inventory 30/25/3/2 and 28 physical distribution, flight without PSM, planned agents, mandatory departure desk, absent photo tracking, progressive actual staff/assistances/times and internal final. No actual production session. Synthetic mobile wrapper now supplies 360/390 px screen and mock messaging/alerts, verified by root in synthetic CUA: message group, sending and exact flight/message alert read badge at 360/390. Group title and nonshrinking stand/gate verified at both 360 and 390px. Actual camera/OS push and real sessions remain unverified.
 - Actual login route only cosmetic, native RPCs still gated by reviewed backend;
   no production accounts, hooks, ACL changes, edge guards, scheduler, messages or
-  notifications have been created for this PMR role. No Jotform target selected
+  notifications have been created for this PMR role. Historic Jotform target selected
   while user confirmation is pending.
+
+## One-shot synthetic HTTP acceptance (isolated branch)
+Native Supabase CLI 2.119.0 installed successfully but local stack could not
+download PostgreSQL 17.11 artifact manifests: DNS ETIMEOUT github.com and S3
+fallback. No database started. The marker-gated GitHub Actions workflow is
+restricted to dot/wch-referent-369, 15 minutes, standard Ubuntu runner, no
+production secrets or deployments. It compiles a temporary throwaway local
+Supabase project and real Auth test identities, never links to the EPS project.
+The fixture tests own-badge unlock, default/explicit profile denial, stale and
+pending JWT, ordinary legacy behavior, Edge guard, private Storage and
+GraphQL. Existing anonymous legacy exposure is reported separately from
+restricted-role access; no global anonymous allowlist or production change.
+Realtime/actual iPhone push and live production non-regression remain separate.
