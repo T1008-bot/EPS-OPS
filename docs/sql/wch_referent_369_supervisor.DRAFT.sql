@@ -55,7 +55,7 @@ begin
  'actual',f.state->'final'->'counts','agentsPlanned',f.state->'plan'->'agents','agentsActual',f.state->'final'->'agentsActual',
  'reportRef',f.report_ref,'internalStatus',case when f.state->'final' is not null then 'finalise_interne' when f.state->'draft' is not null then 'brouillon' when f.state->'plan' is not null then 'prepare' else 'non_documente' end,
  'receiptCount',(select count(*) from pmr369.review_receipts x where x.report_ref=f.report_ref),
- 'myReceipt',exists(select 1 from pmr369.review_receipts x where x.report_ref=f.report_ref and x.reviewed_by=auth.uid()),
+ 'myReceipt',exists(select 1 from pmr369.review_receipts x where x.report_ref=f.report_ref and x.reviewed_by=auth.uid()),'historicArchive',pmr369.archive_linked(v.id),
  'native',coalesce((select jsonb_agg(jsonb_build_object('ref',n.ref,'status',n.statut)) from public.wch_rapports n where n.vol_a=v.id or n.vol_d=v.id),'[]'::jsonb)
  ) order by v.heure_prevue),'[]'::jsonb) into result
  from public.vols v left join pmr369.flights f on f.shift_day=p_day and f.team=t and f.vol_id=v.id

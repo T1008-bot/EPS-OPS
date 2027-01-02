@@ -4,9 +4,10 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 WORK="$(mktemp -d "$RUNNER_TEMP/pmr369-http.XXXX")"
 export SUPABASE_EXPERIMENTAL_STACK=0
+export SUPABASE_HOME="$WORK/.supabase-test"
 cd "$WORK"
 CLI=(npx --yes supabase@2.119.0)
-trap '"${CLI[@]}" stop --no-backup >/dev/null 2>&1 || true' EXIT
+trap '"${CLI[@]}" stop >/dev/null 2>&1 || true' EXIT
 "${CLI[@]}" init >/dev/null
 mkdir -p supabase/migrations supabase/functions/pmr-legacy-fixture
 python - "$ROOT" <<'PY'
@@ -15,8 +16,12 @@ import sys
 root=Path(sys.argv[1])
 cfg=Path('supabase/config.toml')
 s=cfg.read_text()
-s=s.replace('schemas = ["public", "graphql_public"]','schemas = ["public", "graphql_public", "pmr_api", "pmr_supervisor_api"]')
-assert '"pmr_api"' in s,'API exposed schemas anchor missing'
+assert 'schemas = ["public", "graphql_public"]' in s,'Default API exposed schemas anchor missing'
+# Native runtime assigns isolated ports; leave legacy schemas until SQL migration exists.
+import re
+s=re.sub(r"(?m)^\s*(?:port|shadow_port|inspector_port|smtp_port|pop3_port) = \d+\s*$", "", s)
+if "[experimental]" in s: s=s.replace("[experimental]", "[experimental]\nstack = true",1)
+else: s+="\n[experimental]\nstack = true\n"
 s+='\n[auth.hook.custom_access_token]\nenabled = true\nuri = "pg-functions://postgres/pmr_gateway/pmr369_token_hook"\n\n[functions.pmr-legacy-fixture]\nverify_jwt = true\n'
 cfg.write_text(s)
 # Reuse verified PGLite schema fixture only (no user rows, no production values).
@@ -41,12 +46,13 @@ for n,f in [('01','wch_referent_369.DRAFT.sql'),('02','wch_referent_369_supervis
  s=(root/'docs/sql'/f).read_text().replace('rollback; -- hard guard','commit; -- local synthetic runner only')
  Path('supabase/migrations/202701020000'+n+'.sql').write_text(s)
 Path('supabase/migrations/20270102000000.sql').write_text(fixture)
-Path('supabase/migrations/20270102000003.sql').write_text("alter role authenticator set pgrst.db_pre_request='pmr_gateway.pmr369_pre_request';notify pgrst,'reload config';\n")
+Path('supabase/migrations/20270102000003.sql').write_text("alter role authenticator set pgrst.db_schemas='public,graphql_public,pmr_api,pmr_supervisor_api';alter role authenticator set pgrst.db_pre_request='pmr_gateway.pmr369_pre_request';notify pgrst,'reload config';\n")
 guard=(root/'scripts/eps-wch-v369/legacy-edge-guard.DRAFT.ts').read_text()
 Path('supabase/functions/pmr-legacy-fixture/guard.ts').write_text(guard)
 Path('supabase/functions/pmr-legacy-fixture/index.ts').write_text('import {legacyEdgeDenial} from "./guard.ts"; Deno.serve(async req=>{if(req.method==="OPTIONS")return new Response(null,{status:204});const deny=await legacyEdgeDenial(req);return new Response(deny?"denied":"SYNTHETIC ALLOW",{status:deny||200})});')
 PY
 if [ "${PMR_CI_PREP_ONLY:-0}" = 1 ]; then echo "Prepared synthetic local fixture: $WORK"; trap - EXIT; exit 0; fi
-"${CLI[@]}" start > "$WORK/start.log" 2>&1 || { echo "Local stack startup failed"; grep -Ei 'error|failed|denied' "$WORK/start.log" | sed -E 's/(sb_secret_|sb_publishable_)[A-Za-z0-9_-]+/[redacted]/g;s/eyJ[A-Za-z0-9_.-]+/[redacted-jwt]/g' | tail -15; exit 1; }
+export SUPABASE_EXPERIMENTAL_STACK=1
+"${CLI[@]}" start --runtime native --preparation on-demand > "$WORK/start.log" 2>&1 || { echo "Local stack startup failed"; grep -Ei 'error|failed|denied' "$WORK/start.log" | sed -E 's/(sb_secret_|sb_publishable_)[A-Za-z0-9_-]+/[redacted]/g;s/eyJ[A-Za-z0-9_.-]+/[redacted-jwt]/g' | tail -15; exit 1; }
 "${CLI[@]}" status -o json > "$WORK/local-status.json"
 node "$ROOT/scripts/eps-wch-v369/ci-http-test.cjs" "$WORK"

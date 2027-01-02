@@ -16,6 +16,7 @@ if(name==='pmr369_notification_read'){const n=window.__notices.find(n=>n.id===ar
 if(name==='pmr369_conversations')return result([{id:11,nom:'Assistance PMR · groupe fictif'}]);
 if(name==='pmr369_messages'){if(args.p_conv!==11)return {error:{message:'Conversation indisponible'}};return result(structuredClone(window.__messages))}
 if(name==='pmr369_message_send'){if(args.p_conv!==11)return {error:{message:'Conversation indisponible'}};window.__messages.push({id:101+window.__messages.length,auteur_nom:'TEST ONE',texte:args.p_text,created_at:new Date().toISOString()});return result(true)}
+if(name==='pmr369_archive_status')return result({linkedCount:1,lastImported:'2027-01-01T18:30:00Z'});
 if(name==='pmr369_history')return result([{shift_day:'2026-12-31',team:1}]);
 if(name==='pmr369_shift_save'){x.shift.revision++;x.shift.state[args.p_action]={...args.p_data,at:new Date().toISOString()};return result(x.shift)}
 if(name==='pmr369_flight_save'){const f=x.flights.find(z=>z.id===args.p_vol);f.revision++;f.state[args.p_action]={...args.p_data,at:new Date().toISOString()};if(args.p_action==='final'){f.ref='PMR-TEST';f.state.final.ref=f.ref}return result({revision:f.revision,state:f.state,ref:f.ref})}

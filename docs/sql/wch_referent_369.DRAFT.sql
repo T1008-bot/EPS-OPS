@@ -74,7 +74,7 @@ declare claims jsonb:=coalesce(auth.jwt(),'{}'::jsonb); r text:=claims->>'role';
 begin
  if r='authenticated' and (coalesce(claims#>>'{app_metadata,eps_restricted_pending}','false')='true' or exists(select 1 from public.profiles x where x.id=auth.uid() and x.role='referent_wheelchairs')) then raise exception using errcode='42501',message='Session PMR à renouveler';end if;
  if r='wch_referent' then
-  if method<>'POST' or coalesce(h->>'content-profile','')<>'pmr_api' or coalesce(h->>'accept-profile','pmr_api')<>'pmr_api' or path not in ('rpc/pmr369_me','rpc/pmr369_unlock','rpc/pmr369_bootstrap','rpc/pmr369_shift_save','rpc/pmr369_flight_save','rpc/pmr369_photo_add','rpc/pmr369_photo_get','rpc/pmr369_photo_remove','rpc/pmr369_history','rpc/pmr369_conversations','rpc/pmr369_messages','rpc/pmr369_message_send','rpc/pmr369_notifications','rpc/pmr369_notification_read','rpc/pmr369_vapid','rpc/pmr369_push') then raise exception using errcode='42501',message='Route PMR non autorisée';end if;
+  if method<>'POST' or coalesce(h->>'content-profile','')<>'pmr_api' or coalesce(h->>'accept-profile','pmr_api')<>'pmr_api' or path not in ('rpc/pmr369_me','rpc/pmr369_unlock','rpc/pmr369_bootstrap','rpc/pmr369_archive_status','rpc/pmr369_shift_save','rpc/pmr369_flight_save','rpc/pmr369_photo_add','rpc/pmr369_photo_get','rpc/pmr369_photo_remove','rpc/pmr369_history','rpc/pmr369_conversations','rpc/pmr369_messages','rpc/pmr369_message_send','rpc/pmr369_notifications','rpc/pmr369_notification_read','rpc/pmr369_vapid','rpc/pmr369_push') then raise exception using errcode='42501',message='Route PMR non autorisée';end if;
  end if;
 end $$;
 revoke all on function pmr_gateway.pmr369_pre_request() from public;
@@ -135,6 +135,12 @@ begin
  update public.profiles set must_change=false where id=p.id;
  return true;
 end $$;
+-- Existing historical Jotform archive: exact form and exact flight UUID only.
+-- No submission IDs, PDF URLs, raw answers, passenger or seat details exposed.
+create function pmr369.archive_linked(p_vol uuid) returns jsonb language sql stable security definer set search_path='' as $$
+ select jsonb_build_object('linkedCount',count(*),'lastImported',max(r.recu_le))
+ from public.rapports_staff r where r.form_id='252936581138565' and r.vol_id=p_vol
+$$;
 create function pmr_api.pmr369_bootstrap(p_day date) returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare p public.profiles:=pmr369.identity(); d date:=coalesce(p_day,pmr369.shift_day()); t integer:=pmr369.scope(d); f jsonb; s jsonb;
 begin
@@ -142,7 +148,7 @@ begin
  select coalesce(jsonb_agg(jsonb_build_object('id',v.id,'num',v.numero,'air',v.compagnie,'dir',v.sens,'city',v.provenance_destination,'scheduled',v.heure_prevue,'eta',v.heure_estimee,'actualTime',v.heure_reelle,'status',v.statut,'stand',a.poste,'gate',a.gate,'state',r.state,'revision',coalesce(r.revision,0),'ref',r.report_ref,
  -- The latest single unique parsed body is conservative: complex multisource PSM remains unavailable,
  -- rather than summing duplicate retransmissions. Only normalized counts; never raw names.
- 'request',ps.req,'psmReceived',ps.recu,'photos',coalesce((select jsonb_agg(jsonb_build_object('id',y.id,'kind',y.kind,'title',y.title,'at',y.created_at)) from pmr369.photos y where y.shift_day=d and y.team=t and y.vol_id=v.id),'[]'::jsonb))
+ 'request',ps.req,'psmReceived',ps.recu,'archive',pmr369.archive_linked(v.id),'photos',coalesce((select jsonb_agg(jsonb_build_object('id',y.id,'kind',y.kind,'title',y.title,'at',y.created_at)) from pmr369.photos y where y.shift_day=d and y.team=t and y.vol_id=v.id),'[]'::jsonb))
  order by v.heure_prevue),'[]'::jsonb) into f
  from public.vols v
  left join lateral(select to_jsonb(x)->>'poste' poste,coalesce(to_jsonb(x)->>'porte',to_jsonb(x)->>'gate') gate from public.allocation_vol x where x.vol_id=v.id limit 1) a on true
@@ -165,6 +171,8 @@ begin
  if not found then raise exception using errcode='42501',message='Vol hors vacation';end if;
  return f;
 end $$;
+create function pmr_api.pmr369_archive_status(p_day date,p_vol uuid) returns jsonb language plpgsql stable security definer set search_path='' as $$
+begin perform pmr369.require_flight(p_day,p_vol);return pmr369.archive_linked(p_vol);end $$;
 create function pmr369.valid_num(n jsonb,max_num integer) returns boolean language sql immutable set search_path='' as $$
  select coalesce(case when jsonb_typeof(n)='number' then (n#>>'{}') ~ '^[0-9]+$' and (n#>>'{}')::numeric between 0 and max_num else false end,false)
 $$;
@@ -375,6 +383,6 @@ end $$;
 -- Supervisor validation/messaging need existing production RPC+ACL audit before use.
 -- Keep the migration non-applying until then.
 revoke all on all functions in schema pmr369 from public,anon,authenticated,wch_referent;
-revoke all on function pmr_api.pmr369_me(),pmr_api.pmr369_unlock(),pmr_api.pmr369_bootstrap(date),pmr_api.pmr369_shift_save(date,bigint,text,jsonb),pmr_api.pmr369_flight_save(date,uuid,bigint,text,jsonb),pmr_api.pmr369_photo_add(date,uuid,text,text,text,text),pmr_api.pmr369_photo_get(date,uuid,uuid),pmr_api.pmr369_photo_remove(date,uuid,uuid),pmr_api.pmr369_history(),pmr_api.pmr369_conversations(),pmr_api.pmr369_messages(bigint),pmr_api.pmr369_message_send(bigint,text),pmr_api.pmr369_notifications(),pmr_api.pmr369_notification_read(bigint),pmr_api.pmr369_vapid(),pmr_api.pmr369_push(text,text,text,text,boolean) from public,anon,authenticated;
-grant execute on function pmr_api.pmr369_me(),pmr_api.pmr369_unlock(),pmr_api.pmr369_bootstrap(date),pmr_api.pmr369_shift_save(date,bigint,text,jsonb),pmr_api.pmr369_flight_save(date,uuid,bigint,text,jsonb),pmr_api.pmr369_photo_add(date,uuid,text,text,text,text),pmr_api.pmr369_photo_get(date,uuid,uuid),pmr_api.pmr369_photo_remove(date,uuid,uuid),pmr_api.pmr369_history(),pmr_api.pmr369_conversations(),pmr_api.pmr369_messages(bigint),pmr_api.pmr369_message_send(bigint,text),pmr_api.pmr369_notifications(),pmr_api.pmr369_notification_read(bigint),pmr_api.pmr369_vapid(),pmr_api.pmr369_push(text,text,text,text,boolean) to wch_referent;
+revoke all on function pmr_api.pmr369_me(),pmr_api.pmr369_unlock(),pmr_api.pmr369_bootstrap(date),pmr_api.pmr369_archive_status(date,uuid),pmr_api.pmr369_shift_save(date,bigint,text,jsonb),pmr_api.pmr369_flight_save(date,uuid,bigint,text,jsonb),pmr_api.pmr369_photo_add(date,uuid,text,text,text,text),pmr_api.pmr369_photo_get(date,uuid,uuid),pmr_api.pmr369_photo_remove(date,uuid,uuid),pmr_api.pmr369_history(),pmr_api.pmr369_conversations(),pmr_api.pmr369_messages(bigint),pmr_api.pmr369_message_send(bigint,text),pmr_api.pmr369_notifications(),pmr_api.pmr369_notification_read(bigint),pmr_api.pmr369_vapid(),pmr_api.pmr369_push(text,text,text,text,boolean) from public,anon,authenticated;
+grant execute on function pmr_api.pmr369_me(),pmr_api.pmr369_unlock(),pmr_api.pmr369_bootstrap(date),pmr_api.pmr369_archive_status(date,uuid),pmr_api.pmr369_shift_save(date,bigint,text,jsonb),pmr_api.pmr369_flight_save(date,uuid,bigint,text,jsonb),pmr_api.pmr369_photo_add(date,uuid,text,text,text,text),pmr_api.pmr369_photo_get(date,uuid,uuid),pmr_api.pmr369_photo_remove(date,uuid,uuid),pmr_api.pmr369_history(),pmr_api.pmr369_conversations(),pmr_api.pmr369_messages(bigint),pmr_api.pmr369_message_send(bigint,text),pmr_api.pmr369_notifications(),pmr_api.pmr369_notification_read(bigint),pmr_api.pmr369_vapid(),pmr_api.pmr369_push(text,text,text,text,boolean) to wch_referent;
 rollback; -- hard guard: review version cannot be accidentally applied.

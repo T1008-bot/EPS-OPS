@@ -128,13 +128,12 @@ existing account behavior, schedule/webhook access and exact permissions.
   1/2/4 change; pmr.html added. All other published artifacts match exactly.
 - npm run verify:pmr-draft verifies 43 deterministic checksums. Build checks
   the checked-in draft-release.json; refreshing it is an explicit draft operation,
-  not a publication. npm run test:pmr-draft (20) and existing npm test (135)
+  not a publication. npm run test:pmr-draft (21) and existing npm test (135)
   passed against d1cf. Synthetic SQL fixture (37 denials), ACL transaction
   fixture passed. Local headless Chromium executable unavailable; official browser download returned HTTP 403. Root verified synthetic Sites browser flow: key reception, inventory 30/25/3/2 and 28 physical distribution, flight without PSM, planned agents, mandatory departure desk, absent photo tracking, progressive actual staff/assistances/times and internal final. No actual production session. Synthetic mobile wrapper now supplies 360/390 px screen and mock messaging/alerts, verified by root in synthetic CUA: message group, sending and exact flight/message alert read badge at 360/390. Group title and nonshrinking stand/gate verified at both 360 and 390px. Actual camera/OS push and real sessions remain unverified.
 - Actual login route only cosmetic, native RPCs still gated by reviewed backend;
   no production accounts, hooks, ACL changes, edge guards, scheduler, messages or
-  notifications have been created for this PMR role. Historic Jotform target selected
-  while user confirmation is pending.
+  notifications have been created for this PMR role. Historic Jotform target selected and confirmed by the user.
 
 ## One-shot synthetic HTTP acceptance (isolated branch)
 Native Supabase CLI 2.119.0 installed successfully but local stack could not
@@ -148,3 +147,7 @@ pending JWT, ordinary legacy behavior, Edge guard, private Storage and
 GraphQL. Existing anonymous legacy exposure is reported separately from
 restricted-role access; no global anonymous allowlist or production change.
 Realtime/actual iPhone push and live production non-regression remain separate.
+
+Archive linkage is read-only and exact form ID 252936581138565 plus exact flight UUID; count and last import only. A linked report is not evidence of PS Ops transmission; missing linkage does not prove absence of submission. Refresh on return and explicit refresh, warn before duplicate new entry; correction is not blocked. Supervisor daily view includes the same metadata.
+
+First isolated GitHub Actions run (53264618993) failed before HTTP checks: public ECR postgres-meta pull returned HTTP 429, and PostgREST initially saw the uncreated pmr_api schema. One corrected native run uses an isolated temporary SUPABASE_HOME and creates schemas via local fixture migrations before exposing through PostgREST role configuration. No production changes.

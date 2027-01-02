@@ -6,3 +6,5 @@ test('boarding photos are camera/gallery, private RPC retrieval, no upload after
 test('long destination can truncate while position/gate remain nonshrinking and conversation label derives from membership',()=>{const h=build();a.match(h,/route-city\{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis/);a.match(h,/route-position,\.route-gate\{flex:0 0 auto;white-space:nowrap/);a.match(h,/pmrPanel\(String\(conv\.nom/);a.match(h,/const convs=await pRpc\('pmr369_conversations'\)/)});
 
 test('exact notification must open before read and warm acknowledgment',()=>{const h=build();a.match(h,/if\(!opened\).*notification reste non lue/);a.match(h,/await pRpc\('pmr369_notification_read'.*n.read=true;refreshBell/)});
+
+test('historic archive status is refreshed and never treated as transmission',()=>{const h=build();a.match(h,/pmr369_archive_status/);a.match(h,/Actualiser le statut/);a.match(h,/Archive liée ≠ transmission PS Ops/);a.match(h,/data-jotform-open=/);a.match(h,/visibilitychange/)});
