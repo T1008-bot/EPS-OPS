@@ -144,8 +144,8 @@ test('Congés · cumul des montants en attente et des hausses exclues sans doubl
 });
 
 test('Congés · la planification indique le brut, uniquement pour le congé annuel éligible',()=>{
-  const fields={'#cgd':{value:'2027-01-01'},'#cgt':{value:'annuel'},'#cgp':{dataset:{}},'#cgm':{},'#cgmx':{}};
-  const ctx={$:s=>fields[s]};
+  const fields={'#cgd':{value:'2027-01-01'},'#cgt':{value:'annuel'},'#cgp':{dataset:{}},'#cgm':{parentElement:{}},'#cgmx':{}};
+  let finance=true;const ctx={$:s=>fields[s],epsAccessFinance371:()=>finance};
   vm.runInNewContext(part('function moisAvance349(','async function presConges() {'),ctx);
   assert.equal(ctx.regleConges349(),true);
   assert.match(fields['#cgmx'].textContent,/brut de base du mois précédent, hors augmentation, primes et renforts/);
@@ -155,6 +155,8 @@ test('Congés · la planification indique le brut, uniquement pour le congé ann
   assert.equal(ctx.regleConges349(),false);
   assert.equal(fields['#cgmx'].textContent,'');
   assert.equal(fields['#cgm'].disabled,false);
+  // Draft/production restriction is exercised only when the built module includes it.
+  if(ctx.regleConges349.toString().includes('epsAccessFinance371')){finance=false;fields['#cgm'].value='123';ctx.regleConges349();assert.equal(fields['#cgm'].value,'');assert.equal(fields['#cgm'].disabled,true);assert.equal(fields['#cgm'].parentElement.hidden,true);assert.equal(fields['#cgmx'].textContent,'');}
 });
 
 test('Congé · une base inférieure ne crée pas de dette et le cumul conserve le brut précédent',async()=>{
