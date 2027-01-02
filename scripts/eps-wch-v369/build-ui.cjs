@@ -44,6 +44,8 @@ function build({fixture=false}={}){
  // Replace old local photo handling with async scoped RPC.
  section('if(e.target.classList.contains("photoUpload"))','if(e.target.id==="pointMode")','if(e.target.classList.contains("photoUpload")){uploadEvidence(e.target);return}');
 
+ one('Notification simulée uniquement.','Le récapitulatif distingue les preuves absentes des informations non documentées.');
+ one('Maquette : photo locale uniquement, aucune transmission réelle.','La photo est enregistrée avec la vacation et le vol, puis consultable dans le périmètre autorisé.');
  one('Comptoir (si connu)','Comptoir d’enregistrement (obligatoire)');
  one('if(f.dir==="D")f.checkinDesk=$("#checkinDesk")?.value.trim()||"";', 'if(f.dir==="D"){f.checkinDesk=$("#checkinDesk")?.value.trim()||"";if(!f.checkinDesk){$("#pos-error").textContent="Renseignez le comptoir d’enregistrement.";return}}');
  one('function photoList(k){', 'function originalPhotoList(k){');
@@ -61,7 +63,7 @@ function build({fixture=false}={}){
  html=html.replace('</style>','html.pmr-dark{color-scheme:dark;--ink:#e5edf8;--muted:#b0c1d8;--blue:#9dc9ff;--deep:#152b46;--sky:#243b58;--bg:#101a29;--white:#19293d;--line:#35475e;--ok:#bbebd1;--okbg:#224939;--warning:#ffd997;--warnbg:#534428}.pmr-dark .bottom,.pmr-dark input,.pmr-dark textarea,.pmr-dark select{background:var(--white);color:var(--ink)}</style>');
  html=html.replace(/ \(simulation\)/g,'').replace('Inventaire et contrôle à la relève · données fictives.','Inventaire et contrôle à la relève.').replace('Brouillon conservé dans cette session.','Sauvegarde demandée.').replace('Aucun nom de passager dans ce prototype.','Aucun nom de passager affiché.');
  // A candidate must not reference the demo seed, dummy flight or mock storage.
- if(/const seed=|sessionStorage|DEMO-PMR-|Photo fictive|MAQUETTE INTERACTIVE|KP 014 et L6 114/.test(html))throw Error('Mock content not removed');
+ if(/const seed=|sessionStorage|DEMO-PMR-|Photo fictive|MAQUETTE INTERACTIVE|Notification simulée|Maquette : photo locale|KP 014 et L6 114/.test(html))throw Error('Mock content not removed');
  return html;
 }
 if(require.main===module){const out=process.argv[2];if(!out)throw Error('Output path required; candidate only');fs.writeFileSync(out,build())}

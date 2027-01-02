@@ -130,8 +130,7 @@ existing account behavior, schedule/webhook access and exact permissions.
   the checked-in draft-release.json; refreshing it is an explicit draft operation,
   not a publication. npm run test:pmr-draft (16) and existing npm test (135)
   passed against d1cf. Synthetic SQL fixture (36 denials), ACL transaction
-  fixture passed. Local headless Chromium executable unavailable; official
-  browser download returned HTTP 403, so real browser flow not confirmed yet.
+  fixture passed. Local headless Chromium executable unavailable; official browser download returned HTTP 403. Root verified synthetic Sites browser flow: key reception, inventory 30/25/3/2 and 28 physical distribution, flight without PSM, planned agents, mandatory departure desk, absent photo tracking, progressive actual staff/assistances/times and internal final. No actual production session. Synthetic mobile wrapper now supplies 360/390 px screen and mock messaging/alerts, pending verification of those additions.
 - Actual login route only cosmetic, native RPCs still gated by reviewed backend;
   no production accounts, hooks, ACL changes, edge guards, scheduler, messages or
   notifications have been created for this PMR role. No Jotform target selected
