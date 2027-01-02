@@ -403,4 +403,5 @@ const de366File=path.join(out,'eps-app-v266-2.js');
 const de366=apply366(fs.readFileSync(de366File,'utf8'));
 new Function(de366);
 fs.writeFileSync(de366File,de366);
+for(const file of ['index.html','sw.js']){const f=path.join(out,file),s=fs.readFileSync(f,'utf8');if(!s.includes('365-flight-allocation'))throw Error('Version de cache inattendue');fs.writeFileSync(f,s.replaceAll('365-flight-allocation','366-de-partage'))}
 console.log('EPS 366 · Remise partagée et compteur personnel');
