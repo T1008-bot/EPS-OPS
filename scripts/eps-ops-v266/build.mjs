@@ -383,8 +383,6 @@ import {apply321} from "../eps-v321/apply.mjs";
 html=apply321(html);
 import {apply323} from "../eps-v323/apply.mjs";
 html=apply323(html);
-import {apply366} from '../eps-v366/apply.mjs';
-html=apply366(html);
 const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).sort((a,b)=>b.length-a.length);
 const code=scripts[0];if(!code||code.length<1000000)throw Error('Main app script not found');
 const pieces=safeCuts(code);if(pieces.some(x=>x.length>900000))throw Error('Oversized script chunk');
@@ -400,3 +398,9 @@ brandWebFiles(out);
 const ase=path.join(out,'asecna.html');if(fs.existsSync(ase)){let s=brand(fs.readFileSync(ase,'utf8'));s=s.replace('Ce lien fonctionne une seule fois et autorise cet appareil pour 30 jours.','Ce lien à usage unique expire après 24 h. Une fois activé, cet appareil reste autorisé sans limite de durée jusqu’à révocation.');const i=s.indexOf('<script>'),j=s.indexOf('</script>',i),script=s.slice(i+8,j);s=s.replace(/sha256-[^']+/,'sha256-'+crypto.createHash('sha256').update(script).digest('base64'));fs.writeFileSync(ase,s)}
 console.log('EPS OPERTAIONS build complete',pieces.map(x=>x.length),out);
 await import('../eps-v342/build.cjs');
+import {apply366} from '../eps-v366/apply.mjs';
+const de366File=path.join(out,'eps-app-v266-2.js');
+const de366=apply366(fs.readFileSync(de366File,'utf8'));
+new Function(de366);
+fs.writeFileSync(de366File,de366);
+console.log('EPS 366 · Remise partagée et compteur personnel');
