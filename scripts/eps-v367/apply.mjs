@@ -9,6 +9,7 @@ export function apply367(html){
  edit('d.type == "DE" && !d.avis_mesure && (d.etabli_par == UID || DE_AV.includes(ME.role))','canAvis367(d)');
  edit('d.signe_le&&!d.avis_mesure&&(d.etabli_par===UID||DE_AV.includes(ME.role))','d.signe_le&&canAvis367(d)');
  edit('if(can366(d))b+=action("Second366","Ajouter un second chef","p");','if(can366(d))b+=action("Second366","Ajouter un second chef","p");\n   if(canDelegateAvis367(d))b+=action("AvisDeleguer367","Déléguer l’avis","w");');
+ edit('Object.entries(MESL).map(([k, l]) =>','Object.entries(MESL).filter(([k])=>!(d.avis_delegue_uid===UID&&["superviseur_nettoyage","superviseur_bagages"].includes(ME.role)&&["classement","convocation"].includes(k))).map(([k, l]) =>');
  edit('async function deAvis(id) {','async function deAvis(id) { const auth367=await sb.rpc("de_avis_autorise367",{p_id:id});if(auth367.error||!auth367.data)return toast("Avis hiérarchique non autorisé.");');
  edit('pth = `de/${id}/${nom}.png`','pth = nom==="avis"?`de/${id}/avis-${UID}-${crypto.randomUUID()}.png`:`de/${id}/${nom}.png`');
  edit('d.delegue_dir&&DE_DIRN.includes(ME.role)','d.delegue_dir&&rhMember367()');
