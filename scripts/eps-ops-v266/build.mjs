@@ -422,3 +422,21 @@ apply369(out,source);
 console.log('EPS 369 · Gestion des congés en paie et dans les dossiers RH');
 
 await import('../eps-v370/apply.cjs');
+
+// Correctif isolé du panneau partagé, après toutes les transformations RH de la 370.
+{
+  const tag = '370.0.1-conges';
+  const file = path.join(out,'eps-app-v266-3.js');
+  const before = fs.readFileSync(file,'utf8');
+  const src = '/leave-panel.js?v=369-conges';
+  if (before.split(src).length !== 2) throw Error('Référence du panneau de congés absente ou en double');
+  const after = before.replace(src,'/leave-panel.js?v='+tag);
+  new Function(after);
+  fs.writeFileSync(file,after);
+  for (const name of ['index.html','sw.js']) {
+    const target = path.join(out,name), original = fs.readFileSync(target,'utf8');
+    if (!original.includes('370-fiche-agent')) throw Error('Cache EPS 370 introuvable');
+    fs.writeFileSync(target,original.replaceAll('370-fiche-agent',tag));
+  }
+  console.log('EPS 370.0.1 · Mise à jour du panneau des congés');
+}

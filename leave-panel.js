@@ -31,14 +31,21 @@ function number(value,integer=false){
   integer?'Nombre de jours incorrect.':'Montant incorrect. Deux décimales maximum.');
  return n;
 }
+function periodDays(from,to){
+ const next=new Date(dateStamp(to)+day).toISOString().slice(0,10);
+ if(from.endsWith('-01')&&next.endsWith('-01')&&from.slice(0,7)===to.slice(0,7))return 30;
+ return Math.min(30,1+(dateStamp(to)-dateStamp(from))/day);
+}
 function schedule(start,end,span,period,epoch1904=false){
  const from=asDate(start,epoch1904),duration=has(span)?number(span,true):null;
  if(duration!==null)need(duration>0,'La durée doit être positive.');
  need(has(end)||duration,'Fin ou durée manquante.');
- const to=has(end)?asDate(end,epoch1904):new Date(dateStamp(from)+(duration-1)*day).toISOString().slice(0,10);
+ const to=has(end)?asDate(end,epoch1904):duration===30&&from.endsWith('-01')?
+  new Date(Date.UTC(period.year,period.month,0)).toISOString().slice(0,10):
+  new Date(dateStamp(from)+(duration-1)*day).toISOString().slice(0,10);
  need(from<=to,'La fin précède le début.');
  need([from,to].every(d=>d.startsWith(monthKey(period)+'-')),'Les dates doivent appartenir au mois sélectionné.');
- need(duration===null||duration===1+(dateStamp(to)-dateStamp(from))/day,'La durée contredit les dates.');
+ need(duration===null||duration===1+(dateStamp(to)-dateStamp(from))/day||duration===periodDays(from,to),'La durée contredit les dates.');
  return {start:from,end:to};
 }
 const uniqueRows=rows=>{
@@ -109,6 +116,7 @@ function preview(matrix,rows,mode,period,epoch1904=false){
     need(!(r.start||r.end)||(r.start===next.start&&r.end===next.end),'Congé déjà prévu. Corrigez la fiche séparément.');
     fields=changes(r,next);detail=fmtDay(next.start)+' → '+fmtDay(next.end);
    }else{
+    need(r.start&&r.end,'Enregistrez le planning du mois avant de modifier son avance.');
     const advance=number(field('advance'));
     fields=changes(r,{advance});detail=money(r.advance)+' → '+money(advance);
    }
@@ -155,7 +163,7 @@ function template(mode,rows){
  const index=uniqueRows(rows);
  for(const r of rows)if(controls(r,mode)&&index.get(clean(r.mat))===r){
   if(planning&&!r.start&&!r.end)data.push([r.mat,r.name]);
-  if(!planning)data.push([r.mat,r.name,r.advance??'']);
+  if(!planning&&r.start&&r.end)data.push([r.mat,r.name,r.advance??'']);
  }
  const ns='http://schemas.openxmlformats.org/',rels=ns+'package/2006/relationships',doc=ns+'officeDocument/2006/relationships',
    book=ns+'spreadsheetml/2006/main',type='application/vnd.openxmlformats-officedocument.spreadsheetml.';
@@ -309,9 +317,10 @@ function formChanges(r,values,p){
    else need(r[k]==null,'Conservez les jours déjà renseignés ou indiquez zéro.');
   }
   const from=updates.start||r.start,to=updates.end||r.end;
-  if(updates.days!=null&&from&&to)need(updates.days<=1+(dateStamp(to)-dateStamp(from))/day,'Le nombre de jours dépasse la période.');
+  if(updates.days!=null&&from&&to)need(updates.days<=periodDays(from,to),'Le nombre de jours dépasse la période.');
   const nb=updates.days??r.days,worked=updates.worked??r.worked;
-  if(nb!=null&&worked!=null)need(worked<=nb,'Le travail déclaré dépasse les jours du congé.');
+  if(worked!=null&&from&&to)need(worked<=periodDays(from,to),'Le travail déclaré dépasse la période.');
+  need((nb??0)+(worked??0)<=30,'Le cumul dépasse les 30 jours de paie.');
  }
  for(const k of ['advance','sent','paid'])if(hasKey(k)){
   need(r.can_pay===true,'Modification des montants non autorisée.');
@@ -401,7 +410,7 @@ function open(options={}){
    if(s.filter==='checks'&&!checkRow(r,s.period)||s.filter==='planned'&&!r.start||s.filter==='anniv'&&!isAnniv(r,s.period))return;
    visible.push('<button class="person" data-action="row" data-i="'+i+'"><span><b>'+esc(r.name||'Nom manquant')+'</b><small>'+esc(['MAT '+(r.mat??'—'),r.team].filter(Boolean).join(' · '))+'</small></span>'+
     '<span>'+(r.start?fmtDay(r.start)+' – '+fmtDay(r.end):'Non planifié')+'<small>'+esc(r.start?days(r.days):'Dates du congé')+'</small></span>'+
-    '<span>'+esc(days(r.remaining))+'<small>Restants</small></span><span>'+esc(money(r.advance))+'<small>Avance prévue</small></span>'+
+    '<span>'+esc(days(r.remaining))+'<small>Restants</small></span><span>'+esc(money(r.start?r.advance:null))+'<small>Avance prévue</small></span>'+
     tone(r,s.period)+'<i aria-hidden="true">›</i></button>');
   });
   $('#people').innerHTML=visible.join('')||'<p class="empty">Aucun dossier pour cette sélection.</p>';
@@ -416,10 +425,10 @@ function open(options={}){
   const marker=!unique?'Matricule non unique. Consultation uniquement.':!hasCycle?'Date d’embauche ou cycle manquant. Consultation uniquement.':clean(r.reason);
   const yearMonth=monthKey(s.period),maxDay=new Date(Date.UTC(s.period.year,s.period.month,0)).getUTCDate();
   const dateAttrs='type="date" min="'+yearMonth+'-01" max="'+yearMonth+'-'+maxDay+'"';
-  const nbAttrs='type="number" min="0" step="1" inputmode="numeric" max="'+maxDay+'" placeholder="À préciser"';
+  const nbAttrs='type="number" min="0" step="1" inputmode="numeric" max="30" placeholder="À préciser"';
   const financial=(k,label)=>canPay?field(k,label+' (MRU)',r[k],'type="text" inputmode="decimal" autocomplete="off" placeholder="Non renseigné"'):stat(label,money(r[k]));
   const planning=canEdit?field('start','Début',r.start,dateAttrs)+field('end','Fin incluse',r.end,dateAttrs)+
-   field('days','Jours de congé',r.days,nbAttrs)+field('worked','Jours travaillés en congé',r.worked,nbAttrs):
+   field('days','Jours réellement pris',r.days,nbAttrs)+field('worked','Jours travaillés à la place du congé',r.worked,nbAttrs):
    stat('Début',fmtDay(r.start))+stat('Fin incluse',fmtDay(r.end))+stat('Jours de congé',days(r.days))+stat('Travaillés en congé',days(r.worked));
   const hist=Array.isArray(r.history)?r.history:[];
   const heading='<div class="split"><div><h2>'+esc(r.name)+'</h2><small>'+esc(['MAT '+(r.mat??'—'),r.team].filter(Boolean).join(' · '))+'</small></div>'+tone(r,s.period)+'</div>';
@@ -439,9 +448,9 @@ function open(options={}){
     (marker?'<p class="notice warn">'+esc(marker)+'</p>':'')+
     '<form id="record"><section class="block"><h3>Planning · '+esc(monthLabel(s.period))+'</h3><div class="grid">'+planning+'</div></section>'+
     '<section class="block"><h3>Avance et versements du mois</h3><div class="grid">'+financial('advance','Avance prévue')+financial('sent','Avance versée')+financial('paid','Travail en congé versé')+'</div>'+
-    (canPay?'<p class="hint">Saisissez 0 pour confirmer qu’aucun montant n’a été versé. Une case vide reste à vérifier.</p>':'')+'</section>'+
+    (canPay?'<p class="hint">'+(!r.start?'Avance indicative tant que le départ n’est pas planifié. ':'')+'Saisissez 0 pour confirmer qu’aucun montant n’a été versé. Une case vide reste à vérifier.</p>':'')+'</section>'+
     review+(r.note?'<p class="record">Dernière note · '+esc(r.note)+'</p>':'')+
-    (canEdit||canPay||canApprove?'<label class="block">Note de suivi<textarea maxlength="400" name="note" rows="2" placeholder="Motif requis pour modifier une avance ou vérifier une reprise"></textarea></label>':'')+
+    (canEdit||canPay||canApprove?'<section class="block"><label>Observation<textarea maxlength="400" name="note" rows="2" placeholder="Motif requis pour tout écart"></textarea></label><div class="row">'+button('partial','Congé partiel','link')+button('service','Nécessité de service','link')+'</div></section>':'')+
     '</form>'+history,
     (canApprove?button('confirm','Vérifier l’indemnité'):'')+(canEdit||canPay?button('save','Enregistrer','primary'):'')+
     (!canEdit&&!canPay&&!canApprove?'<small>Consultation uniquement</small>':''));
@@ -550,6 +559,11 @@ function open(options={}){
    case 'import':{
     const items=importItems(picks(),$('#batchNote')?.value,s.excel.mode);
     return commit('save',{items},'','Import enregistré · '+items.length+' dossier(s).');
+   }
+   case 'partial':case 'service':{
+    const el=$('#record textarea'),why=action==='partial'?'Congé partiel au lieu de congé complet':'Nécessité de service';
+    if(!el.value.includes(why))el.value=[clean(el.value),why].filter(Boolean).join(' · ');
+    el.focus();return;
    }
    case 'save':{
     const f=$('#record');if(!f.reportValidity())return;
