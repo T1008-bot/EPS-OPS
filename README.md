@@ -2,6 +2,14 @@
 
 La branche `main` est la référence de production de [EPS OPERATIONS](https://eps-ops-nkc.vercel.app/). Le dépôt contient les sources web. Les dossiers d’agents, les classeurs de paie, les identifiants privés et les données d’exploitation restent hors du dépôt.
 
+## Version 370 · Fiche agent et demandes RH
+
+Dans la fiche agent, les actions rapides regroupent les demandes RH et la discipline. Les droits du compte et la visibilité du dossier déterminent les actions proposées. « Changer » permet de passer d'un document disciplinaire à un autre avant envoi. La saisie de chaque document reste en mémoire temporairement, sans copie des signatures. Un avertissement nécessite une demande d’explication signée ou un refus de signer enregistré. Une mise à pied manuelle suit le circuit de validation.
+
+Les nouvelles permissions de départ et de plusieurs jours exigent un choix avec ou sans solde. Une ancienne permission sans indication reste non précisée. Le congé sans solde validé alimente le planning. Un transfert précise le service et le site actuels, la destination et la date souhaitée. La décision laisse l'affectation inchangée pour un traitement séparé par les RH. Aucune nouvelle règle de calcul de paie n’est introduite.
+
+La migration `docs/sql/fiche_agent_370.sql` s’applique une fois avant le client, en transaction. Le format des anciens documents est conservé. Utiliser `coalesce(sous_type_rh,type)` pour lire le type de demande. Le panneau de gestion des congés de la version 369 reste disponible.
+
 ## Version 367 · Approvisionnement
 
 Dans Magasins, la Ville prépare une demande approuvée ou un envoi libre. La signature de départ débite Ville. Une décharge crédite uniquement les quantités reçues et affectées à un magasin. Une livraison différée conserve le solde du bon. Une différence définitive exige une décision motivée en Ville. Les anciennes pièces restent disponibles. Lorsque Ville et la réserve utilisent la même unité, celle-ci est conservée sur le bon, y compris si le catalogue emploie une autre unité. Si les deux magasins utilisent des unités différentes ou si l’expression de besoin utilise une unité incompatible, la ligne reste à vérifier. La conversion Réserve vers Piste exige une équivalence confirmée quand les unités diffèrent.

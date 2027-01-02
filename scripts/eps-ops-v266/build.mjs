@@ -420,3 +420,5 @@ console.log('EPS 368 · Remise RH, avis hiérarchique et document DE A4');
 import {apply369} from '../eps-v369/apply.mjs';
 apply369(out,source);
 console.log('EPS 369 · Gestion des congés en paie et dans les dossiers RH');
+
+await import('../eps-v370/apply.cjs');

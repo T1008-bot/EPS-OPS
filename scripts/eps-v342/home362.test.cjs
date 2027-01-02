@@ -48,6 +48,8 @@ function demo(){
     lignesVisibles359:x=>x,suiviVisible362:()=>!c.CPY&&!c.VUE,
     suiviLigne362:x=>({realise:x.cle==='1'?x.net:0,observation:x.net?'Note <test':'Congé'})
   };
+  Object.assign(c,{UID:'test',ACT:{},ntRouteOk:()=>true});
+  vm.runInNewContext(fs.readFileSync('scripts/eps-v369/integration.js','utf8'),c);
   vm.runInNewContext(src,c);
   const render=()=>c.cpRender337(c.cpFilter349(rows),{data:[{matricule:1,fin_essai:'2027-01-29'}]}).split('</style>').pop();
   return {rows,c,render};

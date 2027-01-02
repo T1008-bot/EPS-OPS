@@ -27,6 +27,8 @@ function simulate(byMonth) {
       return {data:{mois:'2025-01-01',lignes:[],autorise:true,...byMonth[p.p_mois]}};
     }},
   };
+  Object.assign(session,{ACT:{},ntRouteOk:()=>true});
+  vm.runInNewContext(fs.readFileSync('scripts/eps-v369/integration.js','utf8'),session);
   vm.runInNewContext(
     part('const ventilation359=', 'async function preparerRenforts359(')+
     part('const NUMF =','let cpQueue337')+

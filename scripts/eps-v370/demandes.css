@@ -1,0 +1,30 @@
+#mf .dm370,#mf .dm370 .dmStep370,#mf .dm370 #dmsw{display:flex;flex-direction:column;gap:12px;min-width:0;overflow-wrap:anywhere}
+#mf .dm370 [hidden],#mf .dm370 [role="alert"]:empty{display:none!important}
+#mf .dm370 [role="alert"]{color:#a32c20;background:#fff3ed;border-radius:10px;padding:10px 12px;font-weight:650}
+#mf .dm370 .dmAgent370,#mf .dm370 .dmMark370,#mf .dm370 .dmSummary370{border:1px solid var(--b);border-radius:12px;padding:11px 12px;background:var(--pl)}
+#mf .dm370 .dmSummary370>div{display:grid;grid-template-columns:minmax(96px,35%) minmax(0,1fr);gap:10px;align-items:baseline}
+#mf .dm370 .dmSummary370>div+div{padding-top:7px;margin-top:7px;border-top:1px solid var(--b)}
+#mf .dm370 .dmSummary370 b{white-space:pre-wrap}
+#mf .dm370 .dmCols370,#mf .dm370 .dmReg370>div:first-of-type{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#mf .dm370 fieldset{margin:0;border:0;padding:0;min-width:0}
+#mf .dm370 label,#mf .dm370 legend{font-size:13px;font-weight:700}
+#mf .dm370 legend{margin-bottom:6px;padding:0}
+#mf .dm370 .dmReg370 label{min-height:46px;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--b);border-radius:11px;cursor:pointer;padding:8px 5px;background:var(--s)}
+#mf .dm370 .dmReg370 label:has(input:checked){background:var(--pl);border-color:var(--p);color:var(--p)}
+#mf .dm370 :is(input,textarea,select){min-width:0;max-width:100%}
+#mf .dm370 input[type="radio"],#mf .dm370 input[type="checkbox"]{width:17px;height:17px;flex:none;accent-color:var(--p);margin:0}
+#mf .dm370 input[type="checkbox"]{vertical-align:middle}
+#mf .dm370 :is(input:not([type=radio],[type=checkbox]),select,textarea){width:100%;min-height:44px;font-size:16px}
+#mf .dm370 select:disabled,#mf .dm370 input[readonly]{background:var(--pl);opacity:1;color:var(--t)}
+#mf .dm370 .dmFoot370{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+#mf .dm370 .btn{min-height:44px;white-space:normal;text-align:center}
+#mf .dm370 .dmFoot370 .p{flex:1 1 145px}
+#mf .dm370 #dmcal .btn{min-width:44px}
+#mf .dm370 #dmcal [data-d]{min-width:0;min-height:38px}
+#mf .dm370 #dmpa,#mf .dm370 #dmps{width:100%;height:150px;background:#fff;border:1px dashed var(--p);border-radius:12px}
+@media(max-width:400px){
+ #mf .dm370 .dmCols370,#mf .dm370 .dmSummary370>div{grid-template-columns:minmax(0,1fr);gap:5px}
+ #mf .dm370 .btn{padding:9px 10px;font-size:13px}
+ #mf .dm370 h2{font-size:16px}
+ #mf .dm370 input[type=file]{padding:9px 5px;font-size:14px}
+}

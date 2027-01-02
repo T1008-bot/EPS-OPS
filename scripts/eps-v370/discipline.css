@@ -1,0 +1,15 @@
+#mf .disc370{display:grid;gap:9px;min-width:0;overflow-wrap:anywhere}
+#mf .disc370 h2{margin:0;line-height:1.25;font-size:19px}
+#mf .disc370 .btn,#mf .d370Submit .btn{min-height:44px;max-width:100%;white-space:normal;text-align:center;font-size:14px;line-height:1.25;padding:10px 12px}
+#mf .d370Row,#mf .d370Submit{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+#mf #d370Switch{color:var(--p);border-color:var(--b)}
+#mf #d370Menu:not([hidden]){display:grid;gap:7px}
+#mf #d370Msg:empty{display:none}
+#mf:has(.disc370){overflow-wrap:anywhere}
+#mf:has(.disc370) :is(label,textarea,input,select,.row>*,.fc>*){min-width:0;max-width:100%;box-sizing:border-box}
+#mf:has(.disc370) :is(#dcok,#no2){min-height:44px;white-space:normal}
+@media(max-width:420px){#mf:has(.disc370) .row:has(#dcok),#mf .d370Submit{flex-wrap:wrap}#mf .d370Submit .btn{width:100%}}
+#mf:has(.disc370)>*{min-width:0;max-width:100%}
+#mf:has(.disc370) #dcck .bd{white-space:normal;max-width:100%;height:auto;overflow-wrap:anywhere;line-height:1.4;text-align:left}
+#mf:has(.disc370) .fc{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:460px){#mf:has(.disc370) .fc{grid-template-columns:minmax(0,1fr)}}

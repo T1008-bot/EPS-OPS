@@ -1,0 +1,16 @@
+#eps-rh-quick{flex:none;border-top:1px solid var(--b);padding-top:12px;scroll-margin:6px;min-width:0}
+#eps-rh-quick .svt{margin:0 0 9px}
+#mf .q370pair{display:flex;gap:8px}
+#mf [data-q370]{font:inherit;color:var(--t,inherit);cursor:pointer;background:var(--s);text-align:left;border:1px solid var(--b);border-radius:12px;display:flex;align-items:center;gap:9px;font-size:14px;font-weight:750;line-height:1.25;min-height:48px;padding:10px 12px;overflow-wrap:anywhere;min-width:0}
+#mf .q370pair button{flex:1 1 0;justify-content:center}
+#mf [data-q370] svg{flex:none;color:var(--p)}
+#mf [data-q370]:is([aria-expanded=true],:hover,:focus-visible){border-color:var(--p);background:color-mix(in srgb,var(--p) 9%, var(--s))}
+#mf [data-q370][aria-expanded=true]{box-shadow:inset 0 0 0 1px var(--p)}
+#mf [data-q370] small{display:block;font-weight:500;font-size:12px;margin-top:3px;color:var(--m)}
+#mf [data-q370] span[aria-hidden]{margin-left:auto;color:var(--m);font-size:20px}
+#eps-rh-options:not([hidden]),#mf .q370chooser{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;margin-top:10px;outline:none;overflow-wrap:anywhere}
+#mf .q370sub{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#mf .q370sub .btn{white-space:normal;min-height:42px;max-width:100%}
+#mf:has(#eps-rh-quick) #no{min-width:42px;min-height:42px;flex:none}
+#mf:has(#eps-rh-quick) #fx,#mf:has(#eps-rh-quick) #fx .li>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+@media(max-width:400px){#mf .q370pair button{font-size:13px;padding:9px 4px;gap:5px}#mf .q370pair svg{width:17px}}

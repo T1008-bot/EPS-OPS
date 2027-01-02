@@ -1,3 +1,4 @@
+-- EPS 370 · Complément demandes RH dans fiche_agent_370.sql, après la version 369.
 -- EPS OPS — Module « Appel dans l'app » (en essai, désactivable).
 -- Appliqué le 18/11/2026. À exécuter une fois dans Supabase : Dashboard → SQL Editor → New query → coller ce fichier → Run.
 -- Jotform reste la situation officielle : l'appel est enregistré à part (table appels) et ne modifie pas les statuts.
