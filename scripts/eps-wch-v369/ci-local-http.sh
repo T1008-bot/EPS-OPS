@@ -36,6 +36,8 @@ raw=(root/'scripts/eps-wch-v369/sql-fixture.mjs').read_text()
 fixture=raw.split('await db.exec('+chr(96),1)[1].split(chr(96)+');',1)[0]
 fixture=fixture[fixture.index('create table public.profiles'):]
 fixture="""create extension if not exists pgcrypto with schema extensions;
+-- Fresh PG17 disables GraphQL; enable only in this throwaway fixture.
+create extension if not exists pg_graphql;
 create temporary table ci_old_usage as select r.rolname,n.nspname,has_schema_privilege(r.oid,n.oid,'USAGE') as had
  from pg_roles r cross join pg_namespace n where n.nspname in ('public','storage','auth','extensions','graphql','graphql_public','realtime');
 do $$declare x record;begin
@@ -90,6 +92,8 @@ PY_STATUS
 }
 cat > "$WORK/preflight.sql" <<'SQL_PREFLIGHT'
 do $$begin
+ if not exists(select 1 from pg_extension where extname='pg_graphql') then raise exception 'GraphQL fixture extension missing';end if;
+ if not exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='graphql_public' and p.proname='graphql' and position('extension is not enabled' in pg_get_functiondef(p.oid))=0) then raise exception 'GraphQL wrapper placeholder';end if;
  if to_regprocedure('pmr_gateway.pmr369_token_hook(jsonb)') is null then raise exception 'Fixture hook missing'; end if;
  if to_regnamespace('pmr_api') is null or to_regnamespace('pmr_supervisor_api') is null then raise exception 'Fixture API schema missing'; end if;
  if to_regrole('wch_referent') is null then raise exception 'Fixture role missing'; end if;

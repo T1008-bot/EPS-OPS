@@ -109,17 +109,21 @@ function flightFixture(code){const id=crypto.randomUUID();sql(`insert into publi
  deny(await req('/storage/v1/object/authenticated/pmr-ci-private/test.txt',nextToken),'Restricted exact private object');
  deny(await req('/storage/v1/object/authenticated/pmr-ci-private/test.txt',staleToken),'Stale exact private object');
  console.log('PASS actual private Storage normal and restricted/stale deny.');
+ let graphFailure=null,realtimeFailure=null;
+ try{
  // CLI v2.119 native host/Endpoints.ts does not expose /graphql/v1.
  // Official hosted mapping forwards to exactly /rpc/graphql with
  // Content-Profile graphql_public. Use the real local PostgREST equivalent,
  // same JWT, not a separate DB connection/simulation.
  const graphReq=(jwt,query)=>req('/rest/v1/rpc/graphql',jwt,{method:'POST',headers:{'Content-Profile':'graphql_public','Accept-Profile':'graphql_public'},body:{query}});
- const gnormal=ok(await graphReq(legacyToken,'{ agentsCollection { edges { node { matricule badge } } } }'),'Normal GraphQL through local graphql_public');assert.ok(gnormal.data?.agentsCollection?.edges?.length>0,'Normal GraphQL fixture absent');
+ const gnormal=ok(await graphReq(legacyToken,'{ agentsCollection { edges { node { matricule badge } } } }'),'Normal GraphQL through local graphql_public');if(!gnormal.data?.agentsCollection?.edges?.length){const e=(gnormal.errors||[]).map(x=>String(x.message||'')).join(' ');const type=/extension.*not enabled/i.test(e)?'extension-disabled':/unknown field|cannot query field|does not exist/i.test(e)?'schema-field':/permission|access|authorization/i.test(e)?'permissions':'other';console.log('Synthetic GraphQL normal response class '+type+' keys '+Object.keys(gnormal).join(','));}assert.ok(gnormal.data?.agentsCollection?.edges?.length>0,'Normal GraphQL fixture absent');
  const graph=await graphReq(nextToken,'{ agentsCollection { edges { node { matricule badge } } } }');
  assert.ok(graph.status>=400||(graph.status===200&&Array.isArray(graph.data?.errors)&&!graph.data?.data?.agentsCollection),'Restricted GraphQL data leak');
  const staleGraph=await graphReq(staleToken,'{ volsCollection { edges { node { numero } } } }');assert.ok(staleGraph.status>=400||(staleGraph.status===200&&(!staleGraph.data?.data?.volsCollection||staleGraph.data.data.volsCollection.edges.length===0)),'Stale GraphQL data leak');
  console.log('PASS actual GraphQL normal and restricted/stale deny.');
+ }catch(e){graphFailure=e.message;console.log("GraphQL independent gate failed: "+graphFailure)}
  // Dedicated Realtime block last, so transport failure cannot hide other gates.
+ try{
  const handshake=await realtimeHandshake();console.log('Synthetic Realtime gateway websocket upgrade: '+handshake);assert.equal(handshake,'101','Normal local realtime gateway did not upgrade');
  const channels=[];
  try{
@@ -133,5 +137,7 @@ function flightFixture(code){const id=crypto.randomUUID();sql(`insert into publi
   for(const c of [staleStream,staleFresh,restrictedStream])assert.ok(!c.events.includes(afterCode),'Restricted/converted stale Realtime received published record');
   console.log('PASS real Realtime normal authorized and active stale/reconnect/custom-role denied.');
  }finally{for(const c of channels)c.close()}
+ }catch(e){realtimeFailure=e.message;console.log("Realtime independent gate failed: "+realtimeFailure)}
+ if(graphFailure||realtimeFailure)throw Error("Independent gates failed: "+[graphFailure&&("GraphQL "+graphFailure),realtimeFailure&&("Realtime "+realtimeFailure)].filter(Boolean).join("; "));
  console.log('PASS: real local Auth claims + forced password, REST/default/profile headers, stale token, Edge, Storage, GraphQL and Realtime denial.');
 })().catch(e=>{console.error('Synthetic acceptance failed:',e.message);process.exitCode=1});

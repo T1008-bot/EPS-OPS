@@ -211,3 +211,11 @@ maps /graphql/v1 to PostgREST /rpc/graphql with Content-Profile graphql_public.
 Next fixture uses actual local PostgREST /rest/v1/rpc/graphql with exact profile
 and genuine JWT; ordinary positive baseline required. No raw DB impersonation
 or relaxing role checks. Realtime stays same bounded real transport gate.
+
+CI 53278010077 / job 164993958281 (13f2ac2a) passed the same real Auth,
+team scope, stale REST, Edge and Storage gates. Local GraphQL equivalent
+responded HTTP200 but ordinary baseline lacked data. Fresh PG17 installs
+disable pg_graphql by default (official Supabase PostgreSQL 17 upgrade docs);
+fixture now explicitly enables actual extension before ACL snapshot, asserts
+installed and non-placeholder wrapper, logs only safe error classifications.
+GraphQL and Realtime independent gates both run even if one fails.
