@@ -45,7 +45,7 @@ declare d public.discipline; p public.profiles;
 begin
  if not exists(select 1 from public.profiles where id=auth.uid() and role='superviseur_principal' and actif and sans_acces_app is not true) then raise insufficient_privilege;end if;
  select * into d from public.discipline where id=p_id for update;
- if not found or d.type<>'DE' or d.revision_282 is distinct from p_revision or d.de_etape not in ('signee','refus') or d.avis_mesure is not null or d.avis_le is not null or coalesce(d.suite,'') in ('decide','sans_suite') then raise exception 'Dossier non disponible pour avis.';end if;
+ if not found or d.type<>'DE' or d.revision_282 is distinct from p_revision or coalesce(d.de_etape,'') not in ('signee','refus') or d.avis_mesure is not null or d.avis_le is not null or coalesce(d.suite,'') in ('decide','sans_suite') then raise exception 'Dossier non disponible pour avis.';end if;
  select * into p from public.profiles where id=p_dest and role=public.de_avis_role367(p_id) and actif and sans_acces_app is not true for share;
  if not found then raise exception 'Le superviseur doit relever du service concerné.';end if;
  if d.avis_delegue_uid=p_dest and d.avis_delegue_par=auth.uid() and d.avis_delegue_revision=p_revision then return jsonb_build_object('nom',p.nom,'already',true);end if;
@@ -126,7 +126,7 @@ begin
   if not found or d.type <> 'DE' then raise exception 'Demande introuvable'; end if;
   if not public.de_avis_autorise367(d.id) then raise insufficient_privilege; end if;
   if d.avis_mesure is not null or d.avis_le is not null then raise exception 'Avis déjà enregistré'; end if;
-  if d.de_etape not in ('signee','refus') then raise exception 'La réponse de l’agent doit d’abord être recueillie'; end if;
+  if coalesce(d.de_etape,'') not in ('signee','refus') or coalesce(d.suite,'') in ('decide','sans_suite') then raise exception 'La réponse de l’agent doit d’abord être recueillie'; end if;
   if p_mesure not in ('classement','avertissement','map','convocation','licenciement') then raise exception 'Mesure inconnue'; end if;
   if p_mesure = 'map' and coalesce(p_jours,0) < 1 then raise exception 'Précisez la durée de mise à pied proposée'; end if;
   select * into me from profiles where id = auth.uid(); select nom into an from agents where matricule = d.matricule;
@@ -165,6 +165,7 @@ begin
  select * into d from public.discipline where id=p_id and etabli_par=u for update;
  if not found or d.type is null or d.type not in ('MAP','DE') then
     raise exception 'Seul l’émetteur peut organiser la remise.'; end if;
+ if d.type='DE' and not public.de_creer_autorise367() then raise insufficient_privilege; end if;
  if d.revision_282 is distinct from p_version or coalesce(p_version,0)<1
     or d.a_signer_282 is not false or not exists (
       select 1 from public.discipline_revisions_282 h
